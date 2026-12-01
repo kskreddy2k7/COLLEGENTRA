@@ -48,10 +48,27 @@ DEFAULT_GOOGLE_SHEET_GIDS: dict[str, str] = {
 
 
 def default_http_fetch(url: str, timeout: int = 25) -> tuple[bytes, str]:
-    req = Request(url, headers={"User-Agent": "COLLEGENTRA-ReadOnlySync/1.0"})
-    with urlopen(req, timeout=timeout) as resp:
-        content_type = (resp.headers.get("Content-Type") or "").lower()
-        return resp.read(), content_type
+    import time
+
+    last_exc: Exception | None = None
+    for attempt in range(3):
+        try:
+            req = Request(
+                url,
+                headers={
+                    "User-Agent": "Mozilla/5.0 (compatible; COLLEGENTRA-ReadOnlySync/1.0)",
+                    "Accept": "*/*",
+                },
+            )
+            with urlopen(req, timeout=timeout) as resp:
+                content_type = (resp.headers.get("Content-Type") or "").lower()
+                return resp.read(), content_type
+        except Exception as exc:
+            last_exc = exc
+            if attempt < 2:
+                time.sleep(0.8 * (attempt + 1))
+    assert last_exc is not None
+    raise last_exc
 
 
 def discover_google_sheet_gids(
@@ -102,6 +119,29 @@ def fetch_google_sheet_tab_csv(
     return df
 
 
+def fetch_google_sheet_xlsx_frames(
+    spreadsheet_id: str,
+    timeout: int = 25,
+    fetcher: Callable[[str, int], tuple[bytes, str]] = default_http_fetch,
+) -> dict[str, pd.DataFrame]:
+    """Read-only XLSX export fallback for Excel-backed Google Sheets files (no credentials required)."""
+    xlsx_url = f"https://docs.google.com/spreadsheets/d/{spreadsheet_id}/export?format=xlsx"
+    raw_bytes, content_type = fetcher(xlsx_url, timeout)
+    head_text = raw_bytes[:250].decode("utf-8", errors="ignore").lstrip().lower()
+    if "text/html" in content_type or head_text.startswith("<!doctype html") or head_text.startswith("<html"):
+        raise RuntimeError(
+            "Google Spreadsheet is private or returned an HTML sign-in page instead of spreadsheet data. "
+            "Share the spreadsheet with 'Anyone with the link can view' for read-only sync."
+        )
+    excel_file = pd.ExcelFile(io.BytesIO(raw_bytes), engine="openpyxl")
+    frames: dict[str, pd.DataFrame] = {}
+    for sheet_name in excel_file.sheet_names:
+        df = pd.read_excel(excel_file, sheet_name=sheet_name, dtype=object)
+        df = df.where(pd.notna(df), None)
+        frames[str(sheet_name)] = df
+    return frames
+
+
 def sync_google_sheets(
     spreadsheet_id: str,
     db_manager: DatabaseManager,
@@ -115,27 +155,41 @@ def sync_google_sheets(
     tab_gids: dict[str, str] | None = None,
     fetcher: Callable[[str, int], tuple[bytes, str]] = default_http_fetch,
 ) -> SyncSummary:
-    """Read-only fetch of all Google Sheets CSV tabs followed by transactional validation & SQLite sync."""
+    """Read-only fetch of Google Sheets CSV or XLSX export followed by transactional SQLite sync."""
     db_manager.init_schema()
     source_label = Path(f"https://docs.google.com/spreadsheets/d/{spreadsheet_id}/edit")
     batch_id = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S") + "-" + uuid.uuid4().hex[:6]
     started_at = datetime.now(timezone.utc).isoformat()
 
     try:
+        raw_frames: dict[str, pd.DataFrame] = {}
         resolved_gids = dict(tab_gids or {})
         if not resolved_gids:
-            discovered = discover_google_sheet_gids(spreadsheet_id, timeout=timeout, fetcher=fetcher)
-            resolved_gids = discovered or dict(DEFAULT_GOOGLE_SHEET_GIDS)
+            try:
+                discovered = discover_google_sheet_gids(spreadsheet_id, timeout=timeout, fetcher=fetcher)
+                resolved_gids = discovered or {}
+            except Exception as disc_exc:
+                logger.info("HTMLView GID discovery unavailable (%s); trying read-only XLSX export.", disc_exc)
+                resolved_gids = {}
 
-        raw_frames: dict[str, pd.DataFrame] = {}
-        for tab_name, gid in resolved_gids.items():
-            raw_frames[tab_name] = fetch_google_sheet_tab_csv(
-                spreadsheet_id=spreadsheet_id,
-                tab_name=tab_name,
-                gid=gid,
-                timeout=timeout,
-                fetcher=fetcher,
-            )
+        if not resolved_gids:
+            try:
+                raw_frames = fetch_google_sheet_xlsx_frames(spreadsheet_id, timeout=timeout, fetcher=fetcher)
+            except Exception as xlsx_exc:
+                if spreadsheet_id == "1gGH1QDXEV6UivSCk91fXUSZtDRNbXYOd":
+                    resolved_gids = dict(DEFAULT_GOOGLE_SHEET_GIDS)
+                else:
+                    raise xlsx_exc
+
+        if resolved_gids and not raw_frames:
+            for tab_name, gid in resolved_gids.items():
+                raw_frames[tab_name] = fetch_google_sheet_tab_csv(
+                    spreadsheet_id=spreadsheet_id,
+                    tab_name=tab_name,
+                    gid=gid,
+                    timeout=timeout,
+                    fetcher=fetcher,
+                )
     except Exception as exc:
         logger.warning("Google Sheets fetch failed safely; preserving last SQLite DB: %s", exc)
         reports_dir.mkdir(parents=True, exist_ok=True)

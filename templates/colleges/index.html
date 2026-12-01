@@ -3,38 +3,78 @@
 {% block title %}All-India College Discovery — COLLEGENTRA{% endblock %}
 {% block content %}
 {{ page_hero(
-  eyebrow="EXCEL-DRIVEN COLLEGE DIRECTORY",
+  eyebrow="GOOGLE SHEETS + VERIFIED COLLEGE DIRECTORY",
   title_html="Explore recognized colleges across India — <em>transparently.</em>",
-  subtitle="Search private, state government, central, autonomous, affiliated, and deemed institutions across all states and Union Territories. Missing numbers are shown honestly as Not published or Not verified.",
+  subtitle="Compare private, deemed, autonomous, and state institutions across 10 non-medical departments. Verified official fees and indicative estimates are always clearly separated, and missing figures are honestly shown as Not published.",
   image_file="hero-campus.jpg",
   pills=[
-    "Directory exclusion active: " ~ (excluded_college_types | join(', ')),
-    "Runtime source: SQLite (synced from Excel)"
+    "Directory scope: Non-medical UG institutions",
+    "Active records: Synced via Google Sheets & SQLite"
   ]
 ) }}
 
 <section class="section">
   <!-- Visual Decision Connection Flow -->
   <div class="decision-pipeline" aria-label="How college discovery connects to your decision">
-    <a class="pipe-node" href="{{ url_for('courses.explore_map') }}"><b>1. Course</b><small>Pick your interest</small></a>
+    <a class="pipe-node" href="{{ url_for('courses.explore_map') }}"><b>1. Course &amp; Dept</b><small>Pick your interest</small></a>
     <span>→</span>
-    <div class="pipe-node active"><b>2. Colleges Offering It</b><small>Filter by state &amp; type</small></div>
+    <div class="pipe-node active"><b>2. Colleges Offering It</b><small>Filter by state, tier &amp; fee</small></div>
     <span>→</span>
-    <a class="pipe-node" href="{{ url_for('admissions.admissions_index') }}"><b>3. Admission Routes</b><small>Counselling &amp; merit</small></a>
+    <a class="pipe-node" href="{{ url_for('admissions.admissions_index') }}"><b>3. Admission Routes</b><small>Exams &amp; counselling</small></a>
     <span>→</span>
-    <div class="pipe-node"><b>4. Fees &amp; Placements</b><small>Verified &amp; dated evidence</small></div>
+    <div class="pipe-node"><b>4. Full Breakdown (A–I)</b><small>Fees, placements &amp; sources</small></div>
     <span>→</span>
     <a class="pipe-node" href="{{ url_for('comparison.compare_colleges') }}"><b>5. Decision Studio</b><small>Compare trade-offs</small></a>
   </div>
 
+  <!-- Mobile filter drawer toggle -->
+  <div class="mobile-filter-bar">
+    <button type="button" class="button button-outline btn-sm" id="toggleCollegeFilters" aria-expanded="false" aria-controls="collegeFilterSidebar">
+      Filter Colleges {% if active_filter_count %}({{ active_filter_count }} active){% endif %} ▾
+    </button>
+    <span class="muted-text"><strong>{{ results.total }}</strong> college(s) found</span>
+  </div>
+
   <div class="college-layout">
-    <aside class="filter-sidebar">
-      <form method="get" action="{{ url_for('colleges.colleges_index') }}" class="filter-form">
-        <h3>Search &amp; Filter</h3>
+    <aside class="filter-sidebar" id="collegeFilterSidebar">
+      <form method="get" action="{{ url_for('colleges.colleges_index') }}" class="filter-form" id="collegeFilterForm">
+        <div class="filter-head-row">
+          <h3>Search &amp; Filter</h3>
+          {% if active_filter_count %}
+          <a href="{{ url_for('colleges.colleges_index') }}" class="clear-filters-link">Clear all ({{ active_filter_count }})</a>
+          {% endif %}
+        </div>
+
+        <div class="field suggest-field-wrap">
+          <label class="field">
+            <span>Search college, city, district, dept, exam</span>
+            <input type="search" name="q" id="collegeSearchInput" autocomplete="off"
+                   value="{{ filters.q }}" placeholder="BITS, VIT, Computing, EAPCET, Pune...">
+          </label>
+          <div class="search-suggest-menu" id="collegeSuggestMenu" hidden role="listbox"></div>
+        </div>
+
         <label class="field">
-          <span>Search name, city, course, exam</span>
-          <input type="search" name="q" value="{{ filters.q }}" placeholder="College, city, course, EAPCET...">
+          <span>Department / Course Category</span>
+          <select name="department">
+            <option value="">All Departments</option>
+            {% for dep in options.departments %}<option value="{{ dep }}" {% if filters.department == dep %}selected{% endif %}>{{ dep }}</option>{% endfor %}
+          </select>
         </label>
+
+        <label class="field">
+          <span>Course / Specialisation</span>
+          <input type="text" name="course" value="{{ filters.course }}" placeholder="e.g. Computer Science, ECE, BBA">
+        </label>
+
+        <label class="field">
+          <span>Degree Type</span>
+          <select name="degree">
+            <option value="">Any degree</option>
+            {% for deg in options.degrees %}<option value="{{ deg }}" {% if filters.degree == deg %}selected{% endif %}>{{ deg }}</option>{% endfor %}
+          </select>
+        </label>
+
         <label class="field">
           <span>State / UT</span>
           <select name="state">
@@ -42,51 +82,54 @@
             {% for st in options.states %}<option value="{{ st }}" {% if filters.state == st %}selected{% endif %}>{{ st }}</option>{% endfor %}
           </select>
         </label>
+
         <label class="field">
-          <span>Course / Branch</span>
-          <input type="text" name="course" value="{{ filters.course }}" placeholder="e.g. Computer Science, ECE">
-        </label>
-        <label class="field">
-          <span>Degree</span>
-          <select name="degree">
-            <option value="">Any degree</option>
-            {% for deg in options.degrees %}<option value="{{ deg }}" {% if filters.degree == deg %}selected{% endif %}>{{ deg }}</option>{% endfor %}
+          <span>District</span>
+          <select name="district">
+            <option value="">All Districts</option>
+            {% for dist in options.districts %}<option value="{{ dist }}" {% if filters.district == dist %}selected{% endif %}>{{ dist }}</option>{% endfor %}
           </select>
         </label>
-        <label class="field">
-          <span>Institution Category</span>
-          <select name="institution_type">
-            <option value="">All categories</option>
-            {% for t in options.institution_types %}<option value="{{ t }}" {% if filters.institution_type == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
-          </select>
-        </label>
+
         {% if options.tiers %}
         <label class="field">
           <span>COLLEGENTRA Tier</span>
           <select name="tier">
-            <option value="">All tiers</option>
+            <option value="">All Tiers</option>
             {% for tr in options.tiers %}<option value="{{ tr }}" {% if filters.tier == tr %}selected{% endif %}>{{ tr }}</option>{% endfor %}
           </select>
         </label>
         {% endif %}
+
         <label class="field">
-          <span>Management (Govt / Private)</span>
+          <span>College Type</span>
+          <select name="institution_type">
+            <option value="">All Types</option>
+            {% for t in options.institution_types %}<option value="{{ t }}" {% if filters.institution_type == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Ownership</span>
           <select name="management_type">
-            <option value="">All</option>
+            <option value="">All Ownerships</option>
             {% for m in options.management_types %}<option value="{{ m }}" {% if filters.management_type == m %}selected{% endif %}>{{ m }}</option>{% endfor %}
           </select>
         </label>
+
         <label class="field">
-          <span>Entrance Exam</span>
+          <span>Entrance Exam Accepted</span>
           <select name="entrance_exam">
             <option value="">Any exam / route</option>
             {% for ex in options.exams %}<option value="{{ ex }}" {% if filters.entrance_exam == ex %}selected{% endif %}>{{ ex }}</option>{% endfor %}
           </select>
         </label>
+
         <label class="field">
-          <span>Max Annual Tuition (INR)</span>
-          <input type="number" name="fee_max" value="{{ filters.fee_max }}" placeholder="e.g. 150000" min="0" step="5000">
+          <span>Max Annual Tuition Budget (INR)</span>
+          <input type="number" name="fee_max" value="{{ filters.fee_max }}" placeholder="e.g. 250000" min="0" step="10000">
         </label>
+
         <label class="field">
           <span>Hostel Availability</span>
           <select name="hostel">
@@ -94,13 +137,7 @@
             <option value="yes" {% if filters.hostel == 'yes' %}selected{% endif %}>Hostel Available</option>
           </select>
         </label>
-        <label class="field">
-          <span>Placement Data Available</span>
-          <select name="placement_available">
-            <option value="">Any</option>
-            <option value="yes" {% if filters.placement_available == 'yes' %}selected{% endif %}>Has Placement Report</option>
-          </select>
-        </label>
+
         <label class="field">
           <span>Verification Status</span>
           <select name="verification_status">
@@ -108,75 +145,146 @@
             {% for vs in options.verification_statuses %}<option value="{{ vs }}" {% if filters.verification_status == vs %}selected{% endif %}>{{ vs }}</option>{% endfor %}
           </select>
         </label>
+
         <label class="field">
-          <span>Sort By</span>
+          <span>Sort Results By</span>
           <select name="sort">
             <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Alphabetical (A–Z)</option>
-            <option value="fee_asc" {% if sort_by == 'fee_asc' %}selected{% endif %}>Lowest Listed Tuition</option>
-            <option value="fee_desc" {% if sort_by == 'fee_desc' %}selected{% endif %}>Highest Listed Tuition</option>
-            <option value="nirf" {% if sort_by == 'nirf' %}selected{% endif %}>NIRF Rank (where applicable)</option>
+            <option value="tier" {% if sort_by == 'tier' %}selected{% endif %}>COLLEGENTRA Tier (Tier 1 first)</option>
+            <option value="fee_asc" {% if sort_by == 'fee_asc' %}selected{% endif %}>Lowest Tuition First</option>
+            <option value="fee_desc" {% if sort_by == 'fee_desc' %}selected{% endif %}>Highest Tuition First</option>
+            <option value="nirf" {% if sort_by == 'nirf' %}selected{% endif %}>NIRF Rank (where published)</option>
             <option value="median_placement" {% if sort_by == 'median_placement' %}selected{% endif %}>Verified Median Placement</option>
             {% if current_user.is_authenticated %}
               <option value="preference" {% if sort_by == 'preference' %}selected{% endif %}>My Decision Studio Priorities</option>
             {% endif %}
           </select>
         </label>
+
         <div class="filter-actions">
-          <button type="submit" class="button button-dark button-full">Apply Filters →</button>
-          <a href="{{ url_for('colleges.colleges_index') }}" class="button button-ghost button-full">Reset</a>
+          <button type="submit" class="button button-amber button-full">Apply Filters →</button>
+          <a href="{{ url_for('colleges.colleges_index') }}" class="button button-ghost button-full">Clear All Filters</a>
         </div>
       </form>
     </aside>
 
     <div class="college-results-area">
       <div class="toolbar-row">
-        <p class="muted-text">Showing <strong>{{ results.total }}</strong> verified/imported college(s) · Page {{ results.page }} of {{ results.total_pages }}</p>
-        <a class="button button-outline btn-sm" href="{{ url_for('comparison.compare_colleges') }}">Open Decision Studio ⇄</a>
+        <div>
+          <p class="muted-text" style="margin:0;">Showing <strong>{{ results.total }}</strong> matching institution(s) · Page {{ results.page }} of {{ results.total_pages }}</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a class="button button-ghost btn-sm" href="{{ url_for('courses.courses_index') }}">Course-First Discovery →</a>
+          <a class="button button-outline btn-sm" href="{{ url_for('comparison.compare_colleges') }}">Decision Studio ⇄</a>
+        </div>
       </div>
+
+      {% if active_filter_count %}
+      <div class="active-filters-strip" aria-label="Applied filters">
+        <span class="kicker" style="margin-right:4px;">Active:</span>
+        {% for fk, fv in filters.items() %}
+          {% if fv %}
+            <span class="filter-pill-tag">{{ fk | replace('_', ' ') | title }}: <b>{{ fv }}</b></span>
+          {% endif %}
+        {% endfor %}
+        <a class="filter-reset-pill" href="{{ url_for('colleges.colleges_index') }}">✕ Clear All</a>
+      </div>
+      {% endif %}
 
       {% if results['items'] %}
         <div class="cards-grid-2">
           {% for item in results['items'] %}
           {% set col = item.college %}
-          <article class="college-card">
-            <div class="college-card-top">
-              <div>
-                <span class="kicker">{{ col.institution_type | display_val }}{% if col.collegentra_tier %} · {{ col.collegentra_tier }}{% endif %}{% if col.nirf_rank %} · NIRF #{{ col.nirf_rank }}{% endif %}</span>
-                <h3><a href="{{ url_for('colleges.college_detail', slug=col.slug) }}">{{ col.college_name }}{% if col.short_name %} ({{ col.short_name }}){% endif %}</a></h3>
-                <p class="muted-text">{{ col.city | display_val }}, {{ col.district | display_val }}, {{ col.state | display_val }}</p>
+          {% set profile_url = url_for('colleges.college_detail', slug=col.slug, back=back_query_url) %}
+          {% set initials = ((col.short_name or col.college_name)[:2] | upper) %}
+          <article class="college-card college-card-premium reveal-on-scroll" data-card-href="{{ profile_url }}">
+            <div class="college-card-header">
+              <div class="college-emblem-badge" aria-hidden="true">{{ initials }}</div>
+              <div class="college-title-block">
+                <div class="college-badge-row">
+                  {% if col.collegentra_tier %}
+                    <span class="tier-pill tier-{{ col.collegentra_tier | lower | replace(' ', '-') }}">{{ col.collegentra_tier }}</span>
+                  {% endif %}
+                  {% if col.nirf_rank %}
+                    <span class="pill-soft">NIRF #{{ col.nirf_rank }}</span>
+                  {% endif %}
+                  <span class="badge badge-{{ col.verification_status | lower | replace(' ', '-') }}">{{ col.verification_status }}</span>
+                </div>
+                <h3><a href="{{ profile_url }}">{{ col.college_name }}{% if col.short_name and col.short_name != col.college_name %} <span class="short-alias">({{ col.short_name }})</span>{% endif %}</a></h3>
+                <p class="college-location-line">
+                  <span>{{ col.city | display_val }}{% if col.district %}, {{ col.district }}{% endif %}, {{ col.state | display_val }}</span>
+                  {% if item.campuses | length > 1 %} · <b>{{ item.campuses | length }} campuses listed</b>{% endif %}
+                </p>
               </div>
-              <span class="badge badge-{{ col.verification_status | lower | replace(' ', '-') }}">{{ col.verification_status }}</span>
             </div>
 
+            <div class="college-meta-subline">
+              <span><strong>Type:</strong> {{ col.institution_type | display_val }}</span>
+              <span><strong>Ownership:</strong> {{ col.management_type | display_val }}</span>
+              {% if item.campuses %}<span><strong>Campus:</strong> {{ item.primary_campus }}</span>{% endif %}
+            </div>
+
+            {% if item.departments %}
+            <div class="dept-chip-row" aria-label="Course categories">
+              {% for dep in item.departments %}
+                <span class="dept-chip">{{ dep }}</span>
+              {% endfor %}
+              {% if item.departments_count > item.departments | length %}
+                <span class="dept-chip muted-chip">+{{ item.departments_count - (item.departments | length) }} more</span>
+              {% endif %}
+            </div>
+            {% endif %}
+
             <div class="college-metrics">
-              <div><small>Courses Listed</small><b>{{ item.courses_count }}</b></div>
-              <div><small>Tuition (from)</small><b>{{ item.min_fee | inr }}</b></div>
-              <div><small>Verified Median</small><b>{% if item.verified_median %}{{ item.verified_median | inr }} <small>({{ item.median_year }})</small>{% else %}Not verified{% endif %}</b></div>
+              <div>
+                <small>{% if item.official_min_fee %}Verified Tuition / yr{% else %}Indicative Tuition{% endif %}</small>
+                <b>
+                  {% if item.official_min_fee %}
+                    {{ item.official_min_fee | inr }}{% if item.official_max_fee and item.official_max_fee != item.official_min_fee %} – {{ item.official_max_fee | inr }}{% endif %}
+                  {% elif col.indicative_fee_range %}
+                    <span title="{{ col.indicative_fee_range }}">{{ (item.min_fee | inr) ~ ' est.' if item.min_fee else (col.indicative_fee_range | truncate(34)) }}</span>
+                  {% else %}
+                    Not published
+                  {% endif %}
+                </b>
+              </div>
+              <div>
+                <small>Courses Listed</small>
+                <b>{{ item.courses_count if item.courses_count else 'See profile' }}</b>
+              </div>
+              <div>
+                <small>{% if item.verified_median %}Verified Median{% else %}Placement Data{% endif %}</small>
+                <b>{% if item.verified_median %}{{ item.verified_median | inr }} <small>({{ item.median_year }})</small>{% else %}Not published{% endif %}</b>
+              </div>
             </div>
 
             {% if item.course_names %}
-            <div class="tag-row">
+            <div class="tag-row" aria-label="Popular courses">
               {% for cn in item.course_names %}<span class="tag-chip">{{ cn }}</span>{% endfor %}
             </div>
             {% endif %}
 
+            {% if item.entrance_summary %}
+            <p class="exam-route-line"><strong>Accepted Exams:</strong> {{ item.entrance_summary | truncate(88) }}</p>
+            {% endif %}
+
             <div class="college-card-actions">
-              <a class="button button-dark btn-sm" href="{{ url_for('colleges.college_detail', slug=col.slug) }}">View Profile →</a>
+              <a class="button button-amber btn-sm" href="{{ profile_url }}">View Full Info (A–I) →</a>
               <a class="button button-outline btn-sm" href="{{ url_for('comparison.compare_colleges', c1=col.slug) }}">Compare ⇄</a>
               {% if current_user.is_authenticated and col.college_id not in saved_ids %}
               <form method="post" action="{{ url_for('student.save_college') }}" style="display:inline;">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="college_id" value="{{ col.college_id }}">
-                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <input type="hidden" name="next" value="{{ back_query_url }}">
                 <button type="submit" class="button button-ghost btn-sm">+ Save</button>
               </form>
               {% elif not current_user.is_authenticated %}
               <a class="button button-ghost btn-sm"
-                 href="{{ url_for('auth.smart_prompt', intent='save_college', target_id=col.college_id, next=request.full_path) }}"
+                 href="{{ url_for('auth.smart_prompt', intent='save_college', target_id=col.college_id, next=back_query_url) }}"
                  data-auth-prompt
                  data-prompt-title="Found a college you like?"
                  data-prompt-subtitle="Create your free account to save colleges and compare your favourites later."
-                 data-prompt-href="{{ url_for('auth.smart_prompt', intent='save_college', target_id=col.college_id, next=request.full_path) }}">+ Save</a>
+                 data-prompt-href="{{ url_for('auth.smart_prompt', intent='save_college', target_id=col.college_id, next=back_query_url) }}">+ Save</a>
               {% endif %}
             </div>
           </article>
@@ -187,19 +295,40 @@
         <nav class="pagination" aria-label="College directory pages">
           {% for p in range(1, results.total_pages + 1) %}
             <a class="page-num {% if p == results.page %}active{% endif %}"
-               href="{{ url_for('colleges.colleges_index', page=p, q=filters.q, state=filters.state, course=filters.course, sort=sort_by) }}">{{ p }}</a>
+               href="{{ url_for('colleges.colleges_index',
+                  page=p,
+                  q=filters.q,
+                  state=filters.state,
+                  district=filters.district,
+                  city=filters.city,
+                  department=filters.department,
+                  course=filters.course,
+                  branch=filters.branch,
+                  degree=filters.degree,
+                  institution_type=filters.institution_type,
+                  management_type=filters.management_type,
+                  tier=filters.tier,
+                  entrance_exam=filters.entrance_exam,
+                  fee_max=filters.fee_max,
+                  hostel=filters.hostel,
+                  verification_status=filters.verification_status,
+                  sort=sort_by) }}">{{ p }}</a>
           {% endfor %}
         </nav>
         {% endif %}
+      {% elif active_filter_count %}
+        <div class="empty-state-box">
+          <h3>No colleges matched your selected search and filters</h3>
+          <p>Try widening your tuition budget, switching districts/states, or clearing one or more filters to view all institutions.</p>
+          <div style="margin-top:18px;display:flex;gap:12px;flex-wrap:wrap;">
+            <a class="button button-amber" href="{{ url_for('colleges.colleges_index') }}">Clear All Filters →</a>
+            <a class="button button-outline" href="{{ url_for('courses.courses_index') }}">Try Course-First Discovery</a>
+          </div>
+        </div>
       {% else %}
         <div class="empty-state-box">
           <h3>No college records found in SQLite</h3>
-          <p>COLLEGENTRA strictly uses Excel as the source of truth and never fabricates college records. To populate this directory:</p>
-          <ol class="clean-list">
-            <li>Use the empty 24-sheet template at <code>data/templates/collegentra_master_template.xlsx</code>.</li>
-            <li>Place your verified workbook at <code>{{ master_excel_path }}</code>.</li>
-            <li>Run <code>python sync_excel.py --dry-run</code> and then <code>python sync_excel.py</code>.</li>
-          </ol>
+          <p>Run Google Sheets synchronization from the Admin dashboard or CLI (`python sync_excel.py --google-sheets`) to load verified institutions.</p>
           <div style="margin-top:18px;display:flex;gap:12px;flex-wrap:wrap;">
             <a class="button button-dark" href="{{ url_for('courses.courses_index') }}">Explore Courses First →</a>
             <a class="button button-outline" href="{{ url_for('admissions.admissions_index') }}">Explore Admission Routes</a>

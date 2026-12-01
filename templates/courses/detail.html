@@ -289,23 +289,56 @@
       {% endif %}
     </div>
 
-    <div class="detail-card" id="colleges-link">
-      <span class="kicker">VERIFIED COLLEGES OFFERING THIS PROGRAMME</span>
-      <h3>Take the Next Step</h3>
+    <div class="detail-card" id="colleges-link" style="grid-column: 1 / -1;">
+      <span class="kicker">COURSE-FIRST DISCOVERY · COLLEGES OFFERING THIS PROGRAMME ({{ offering_colleges | length }})</span>
+      <h3>Compare Colleges, Fees, Eligibility, Entrance Exams &amp; Campuses</h3>
       {% if offering_colleges %}
-        <ul class="clean-list">
-          {% for col, cc in offering_colleges %}
-          <li>
-            <a class="inline-link" href="{{ url_for('colleges.college_detail', slug=col.slug) }}">{{ col.college_name }}</a>
-            ({{ col.city | display_val }}, {{ col.state | display_val }}) — Fee: {{ cc.tuition_fee | inr }}
-          </li>
-          {% endfor %}
-        </ul>
-        <div style="margin-top:12px;">
-          <a class="button button-amber btn-sm" href="{{ url_for('colleges.colleges_index', course=course.course_name) }}">Search All Offering Colleges →</a>
+        <div class="table-scroll" style="margin-top:12px;">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>College &amp; Tier</th>
+                <th>Campus &amp; Location</th>
+                <th>Degree / Branch Listed</th>
+                <th>Tuition / Indicative Range</th>
+                <th>Entrance Exams</th>
+                <th>Eligibility</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for col, cc in offering_colleges %}
+              <tr>
+                <td>
+                  <a class="inline-link" href="{{ url_for('colleges.college_detail', slug=col.slug) }}">{{ col.college_name }}</a>
+                  {% if col.collegentra_tier %}<br><span class="pill-soft">{{ col.collegentra_tier }}</span>{% endif %}
+                </td>
+                <td>{{ cc.campus_name | display_val(col.city | display_val) }}<br><small>{{ col.state | display_val }}</small></td>
+                <td>{{ cc.degree | display_val }}<br><small>{{ cc.course_name }}</small></td>
+                <td>
+                  {% if cc.tuition_fee %}{{ cc.tuition_fee | inr }} / yr
+                  {% elif col.indicative_fee_range %}<small title="{{ col.indicative_fee_range }}">{{ col.indicative_fee_range | truncate(46) }} <em>(Indicative)</em></small>
+                  {% else %}Not published{% endif %}
+                </td>
+                <td>{{ (cc.entrance_exam or col.entrance_routes_summary) | display_val('Check portal') }}</td>
+                <td>{{ cc.eligibility | display_val('Not published') }}</td>
+                <td>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <a class="button button-amber btn-sm" href="{{ url_for('colleges.college_detail', slug=col.slug) }}">Details →</a>
+                    <a class="button button-outline btn-sm" href="{{ url_for('comparison.compare_colleges', c1=col.slug) }}">Compare ⇄</a>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="button button-dark btn-sm" href="{{ url_for('colleges.colleges_index', course=course.short_name or course.course_name) }}">Open Full College Search &amp; Filters →</a>
+          <a class="button button-outline btn-sm" href="{{ url_for('comparison.compare_colleges') }}">Decision Studio ⇄</a>
         </div>
       {% else %}
-        <p class="muted-text">No Excel-imported college listings currently match this branch in SQLite. Once verified colleges are synced from <code>data/collegentra_master.xlsx</code>, matching institutions will appear here automatically.</p>
+        <p class="muted-text">No synced institutions currently match this branch in SQLite. Sync additional rows in Google Sheets or explore all institutions below.</p>
         <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;">
           <a class="button button-amber btn-sm" href="{{ url_for('colleges.colleges_index') }}">Open College Directory →</a>
           <a class="button button-outline btn-sm" href="{{ url_for('admissions.admissions_index') }}">Admission Routes</a>

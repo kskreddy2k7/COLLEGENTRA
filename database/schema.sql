@@ -330,6 +330,11 @@ CREATE TABLE IF NOT EXISTS colleges (
     hostel_available TEXT, -- Yes / No / Not published
     internship_exposure TEXT,
     faculty_info TEXT,
+    overview TEXT,
+    map_location TEXT,
+    indicative_fee_range TEXT,
+    departments_summary TEXT,
+    entrance_routes_summary TEXT,
     evidence_confidence TEXT,
     source_id TEXT REFERENCES sources(source_id) ON DELETE SET NULL,
     verification_status TEXT DEFAULT 'Awaiting verification',
@@ -347,6 +352,7 @@ CREATE TABLE IF NOT EXISTS campuses (
     address TEXT,
     pincode TEXT,
     contact TEXT,
+    map_location TEXT,
     is_main_campus INTEGER DEFAULT 1,
     verification_status TEXT DEFAULT 'Awaiting verification',
     source_id TEXT REFERENCES sources(source_id) ON DELETE SET NULL
@@ -355,9 +361,13 @@ CREATE TABLE IF NOT EXISTS campuses (
 CREATE TABLE IF NOT EXISTS departments (
     department_id TEXT PRIMARY KEY,
     college_id TEXT NOT NULL REFERENCES colleges(college_id) ON DELETE CASCADE,
+    campus_id TEXT REFERENCES campuses(campus_id) ON DELETE SET NULL,
     department_name TEXT NOT NULL,
     faculty_count INTEGER,
-    labs_summary TEXT
+    programme_count INTEGER,
+    labs_summary TEXT,
+    description TEXT,
+    source_url TEXT
 );
 
 CREATE TABLE IF NOT EXISTS facilities (
@@ -451,6 +461,8 @@ CREATE TABLE IF NOT EXISTS college_courses (
     branch_id TEXT REFERENCES branches(branch_id) ON DELETE SET NULL,
     degree TEXT,
     course_name TEXT NOT NULL,
+    department_name TEXT,
+    campus_name TEXT,
     branch_name TEXT,
     specialization TEXT,
     category_id TEXT,
@@ -458,11 +470,16 @@ CREATE TABLE IF NOT EXISTS college_courses (
     fee_group TEXT,
     remarks TEXT,
     eligibility TEXT,
+    subject_requirements TEXT,
+    min_marks TEXT,
+    offered_currently TEXT,
     entrance_exam TEXT,
     admission_route TEXT,
     annual_intake INTEGER,
     tuition_fee REAL,
     academic_year TEXT,
+    source_url TEXT,
+    last_verified_date TEXT,
     source_id TEXT REFERENCES sources(source_id) ON DELETE SET NULL,
     verification_status TEXT DEFAULT 'Awaiting verification'
 );
@@ -498,8 +515,12 @@ CREATE TABLE IF NOT EXISTS fee_records (
     fee_id TEXT PRIMARY KEY,
     college_id TEXT NOT NULL REFERENCES colleges(college_id) ON DELETE CASCADE,
     college_course_id TEXT REFERENCES college_courses(college_course_id) ON DELETE SET NULL,
+    campus_name TEXT,
     course_name TEXT,
+    fee_type TEXT,
     fee_category TEXT,
+    fee_period TEXT,
+    currency TEXT DEFAULT 'INR',
     tuition_per_semester REAL,
     tuition_fee_annual REAL,
     admission_fee REAL,
@@ -515,8 +536,10 @@ CREATE TABLE IF NOT EXISTS fee_records (
     other_fees_annual REAL,
     total_estimated_annual REAL,
     total_course_cost REAL,
+    scholarship_condition TEXT,
     fee_document_url TEXT,
     academic_year TEXT,
+    last_verified_date TEXT,
     fee_notes TEXT,
     source_id TEXT REFERENCES sources(source_id) ON DELETE SET NULL,
     verification_status TEXT DEFAULT 'Awaiting verification'

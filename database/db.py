@@ -82,22 +82,45 @@ class DatabaseManager:
                     ("aicte_approval", "TEXT"),
                     ("naac_grade", "TEXT"),
                     ("nba_accreditation", "TEXT"),
+                    ("overview", "TEXT"),
+                    ("map_location", "TEXT"),
+                    ("indicative_fee_range", "TEXT"),
+                    ("departments_summary", "TEXT"),
+                    ("entrance_routes_summary", "TEXT"),
                     ("evidence_confidence", "TEXT"),
                 ],
                 "campuses": [
                     ("contact", "TEXT"),
+                    ("map_location", "TEXT"),
                     ("verification_status", "TEXT DEFAULT 'Awaiting verification'"),
                     ("source_id", "TEXT REFERENCES sources(source_id) ON DELETE SET NULL"),
                 ],
+                "departments": [
+                    ("campus_id", "TEXT REFERENCES campuses(campus_id) ON DELETE SET NULL"),
+                    ("programme_count", "INTEGER"),
+                    ("description", "TEXT"),
+                    ("source_url", "TEXT"),
+                ],
                 "college_courses": [
                     ("campus_id", "TEXT REFERENCES campuses(campus_id) ON DELETE SET NULL"),
+                    ("department_name", "TEXT"),
+                    ("campus_name", "TEXT"),
                     ("specialization", "TEXT"),
                     ("category_id", "TEXT"),
                     ("fee_group", "TEXT"),
                     ("remarks", "TEXT"),
+                    ("subject_requirements", "TEXT"),
+                    ("min_marks", "TEXT"),
+                    ("offered_currently", "TEXT"),
+                    ("source_url", "TEXT"),
+                    ("last_verified_date", "TEXT"),
                 ],
                 "fee_records": [
+                    ("campus_name", "TEXT"),
+                    ("fee_type", "TEXT"),
                     ("fee_category", "TEXT"),
+                    ("fee_period", "TEXT"),
+                    ("currency", "TEXT DEFAULT 'INR'"),
                     ("tuition_per_semester", "REAL"),
                     ("admission_fee", "REAL"),
                     ("registration_fee", "REAL"),
@@ -110,7 +133,9 @@ class DatabaseManager:
                     ("caution_deposit", "REAL"),
                     ("other_compulsory", "REAL"),
                     ("total_course_cost", "REAL"),
+                    ("scholarship_condition", "TEXT"),
                     ("fee_document_url", "TEXT"),
+                    ("last_verified_date", "TEXT"),
                 ],
                 "entrance_exams": [
                     ("exam_cycle", "TEXT"),
@@ -175,6 +200,15 @@ class DatabaseManager:
                         raw_conn.execute(
                             f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_def}"
                         )
+            post_migration_indexes = [
+                "CREATE INDEX IF NOT EXISTS idx_colleges_district ON colleges(district)",
+                "CREATE INDEX IF NOT EXISTS idx_colleges_tier ON colleges(collegentra_tier)",
+                "CREATE INDEX IF NOT EXISTS idx_departments_college ON departments(college_id)",
+                "CREATE INDEX IF NOT EXISTS idx_departments_name ON departments(department_name)",
+                "CREATE INDEX IF NOT EXISTS idx_cc_dept ON college_courses(department_name)",
+            ]
+            for stmt in post_migration_indexes:
+                raw_conn.execute(stmt)
             raw_conn.commit()
         finally:
             raw_conn.close()

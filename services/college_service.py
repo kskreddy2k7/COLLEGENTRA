@@ -61,22 +61,48 @@ def get_filter_options(session: Session, excluded_types: list[str] | None = None
         base = base.where(excl)
 
     colleges = session.execute(base).scalars().all()
+    college_ids = {c.college_id for c in colleges}
     states = sorted({c.state for c in colleges if c.state})
+    districts = sorted({c.district for c in colleges if c.district})
     inst_types = sorted({c.institution_type for c in colleges if c.institution_type})
     mgmt_types = sorted({c.management_type for c in colleges if c.management_type})
     tiers = sorted({c.collegentra_tier for c in colleges if c.collegentra_tier})
     verif_statuses = sorted({c.verification_status for c in colleges if c.verification_status})
     accreditations = sorted({c.accreditation for c in colleges if c.accreditation})
 
-    cc_rows = session.execute(select(CollegeCourse)).scalars().all()
+    cc_stmt = select(CollegeCourse)
+    dept_stmt = select(Department)
+    if college_ids:
+        cc_stmt = cc_stmt.where(CollegeCourse.college_id.in_(college_ids))
+        dept_stmt = dept_stmt.where(Department.college_id.in_(college_ids))
+
+    cc_rows = session.execute(cc_stmt).scalars().all() if college_ids else []
+    dept_rows = session.execute(dept_stmt).scalars().all() if college_ids else []
     degrees = sorted({cc.degree for cc in cc_rows if cc.degree})
     courses = sorted({cc.course_name for cc in cc_rows if cc.course_name})
     branches = sorted({cc.branch_name for cc in cc_rows if cc.branch_name})
-    exams = sorted({cc.entrance_exam for cc in cc_rows if cc.entrance_exam})
+    departments = sorted(
+        {d.department_name for d in dept_rows if d.department_name}
+        | {cc.department_name for cc in cc_rows if cc.department_name}
+    )
+
+    exam_tokens: set[str] = set()
+    for ex_row in session.execute(select(EntranceExam)).scalars().all():
+        if ex_row.short_name:
+            exam_tokens.add(ex_row.short_name.strip())
+    for cc in cc_rows:
+        if cc.entrance_exam:
+            for part in cc.entrance_exam.split(";")[0].split("/"):
+                tok = part.strip()
+                if tok and len(tok) <= 32 and "merit" not in tok.lower() and "other" not in tok.lower():
+                    exam_tokens.add(tok)
+
     routes = sorted({cc.admission_route for cc in cc_rows if cc.admission_route})
 
     return {
         "states": states,
+        "districts": districts,
+        "departments": departments,
         "institution_types": inst_types,
         "management_types": mgmt_types,
         "tiers": tiers,
@@ -85,7 +111,7 @@ def get_filter_options(session: Session, excluded_types: list[str] | None = None
         "degrees": degrees,
         "courses": courses,
         "branches": branches,
-        "exams": exams,
+        "exams": sorted(exam_tokens),
         "routes": routes,
     }
 
@@ -122,48 +148,61 @@ def search_colleges(
                     conn.close()
                 except sqlite3.Error:
                     matched_ids = []
-        # Also search CollegeCourse fields so searching by course/branch/exam/route works cleanly
+        # Search CollegeCourse, Department, Campus, and AdmissionRoute fields across every dimension
+        like = f"%{q}%"
         cc_match_ids = (
             session.execute(
                 select(CollegeCourse.college_id).where(
                     or_(
-                        CollegeCourse.course_name.ilike(f"%{q}%"),
-                        CollegeCourse.branch_name.ilike(f"%{q}%"),
-                        CollegeCourse.degree.ilike(f"%{q}%"),
-                        CollegeCourse.entrance_exam.ilike(f"%{q}%"),
-                        CollegeCourse.admission_route.ilike(f"%{q}%"),
+                        CollegeCourse.course_name.ilike(like),
+                        CollegeCourse.branch_name.ilike(like),
+                        CollegeCourse.specialization.ilike(like),
+                        CollegeCourse.department_name.ilike(like),
+                        CollegeCourse.degree.ilike(like),
+                        CollegeCourse.entrance_exam.ilike(like),
+                        CollegeCourse.admission_route.ilike(like),
                     )
                 )
             )
             .scalars()
             .all()
         )
-        combined_ids = set(matched_ids) | set(cc_match_ids)
-        like = f"%{q}%"
+        dept_match_ids = (
+            session.execute(
+                select(Department.college_id).where(Department.department_name.ilike(like))
+            )
+            .scalars()
+            .all()
+        )
+        campus_match_ids = (
+            session.execute(
+                select(Campus.college_id).where(
+                    or_(
+                        Campus.campus_name.ilike(like),
+                        Campus.city.ilike(like),
+                        Campus.district.ilike(like),
+                        Campus.state.ilike(like),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        combined_ids = set(matched_ids) | set(cc_match_ids) | set(dept_match_ids) | set(campus_match_ids)
+        text_or = [
+            College.college_name.ilike(like),
+            College.short_name.ilike(like),
+            College.state.ilike(like),
+            College.district.ilike(like),
+            College.city.ilike(like),
+            College.institution_type.ilike(like),
+            College.affiliated_university_name.ilike(like),
+            College.departments_summary.ilike(like),
+            College.entrance_routes_summary.ilike(like),
+        ]
         if combined_ids:
-            stmt = stmt.where(
-                or_(
-                    College.college_id.in_(combined_ids),
-                    College.college_name.ilike(like),
-                    College.short_name.ilike(like),
-                    College.state.ilike(like),
-                    College.district.ilike(like),
-                    College.city.ilike(like),
-                    College.affiliated_university_name.ilike(like),
-                )
-            )
-        else:
-            stmt = stmt.where(
-                or_(
-                    College.college_name.ilike(like),
-                    College.short_name.ilike(like),
-                    College.state.ilike(like),
-                    College.district.ilike(like),
-                    College.city.ilike(like),
-                    College.institution_type.ilike(like),
-                    College.affiliated_university_name.ilike(like),
-                )
-            )
+            text_or.append(College.college_id.in_(combined_ids))
+        stmt = stmt.where(or_(*text_or))
 
     if filters.get("state"):
         stmt = stmt.where(College.state.ilike(f"%{filters['state'].strip()}%"))
@@ -186,30 +225,71 @@ def search_colleges(
     if filters.get("verification_status"):
         stmt = stmt.where(College.verification_status == filters["verification_status"])
 
-    # Course / branch / degree / exam / route / fee_max filters via CollegeCourse & FeeRecord
+    # Course / department / branch / degree / exam / route / fee_max filters
+    dept_filter = (filters.get("department") or filters.get("course_category") or "").strip()
+    if dept_filter:
+        dept_cids = set(
+            session.execute(
+                select(Department.college_id).where(Department.department_name.ilike(f"%{dept_filter}%"))
+            ).scalars().all()
+        ) | set(
+            session.execute(
+                select(CollegeCourse.college_id).where(CollegeCourse.department_name.ilike(f"%{dept_filter}%"))
+            ).scalars().all()
+        )
+        stmt = stmt.where(College.college_id.in_(dept_cids)) if dept_cids else stmt.where(College.college_id == "__NONE__")
+
     cc_conditions = []
     if filters.get("course"):
-        cc_conditions.append(CollegeCourse.course_name.ilike(f"%{filters['course'].strip()}%"))
+        course_q = f"%{filters['course'].strip()}%"
+        cc_conditions.append(
+            or_(
+                CollegeCourse.course_name.ilike(course_q),
+                CollegeCourse.branch_name.ilike(course_q),
+                CollegeCourse.specialization.ilike(course_q),
+            )
+        )
     if filters.get("branch"):
         cc_conditions.append(CollegeCourse.branch_name.ilike(f"%{filters['branch'].strip()}%"))
     if filters.get("degree"):
         cc_conditions.append(CollegeCourse.degree.ilike(f"%{filters['degree'].strip()}%"))
     if filters.get("entrance_exam"):
-        cc_conditions.append(CollegeCourse.entrance_exam.ilike(f"%{filters['entrance_exam'].strip()}%"))
+        ex_q = f"%{filters['entrance_exam'].strip()}%"
+        cc_conditions.append(or_(CollegeCourse.entrance_exam.ilike(ex_q), CollegeCourse.admission_route.ilike(ex_q)))
     if filters.get("admission_route"):
         cc_conditions.append(CollegeCourse.admission_route.ilike(f"%{filters['admission_route'].strip()}%"))
-    if filters.get("fee_max"):
-        try:
-            fee_limit = float(filters["fee_max"])
-            cc_conditions.append(CollegeCourse.tuition_fee <= fee_limit)
-        except (TypeError, ValueError):
-            pass
 
     if cc_conditions:
         matching_cc_colleges = (
             session.execute(select(CollegeCourse.college_id).where(and_(*cc_conditions))).scalars().all()
         )
         stmt = stmt.where(College.college_id.in_(set(matching_cc_colleges)))
+
+    if filters.get("fee_max"):
+        try:
+            fee_limit = float(filters["fee_max"])
+            cc_fee_cids = set(
+                session.execute(
+                    select(CollegeCourse.college_id).where(
+                        CollegeCourse.tuition_fee.is_not(None),
+                        CollegeCourse.tuition_fee > 0,
+                        CollegeCourse.tuition_fee <= fee_limit,
+                    )
+                ).scalars().all()
+            )
+            fr_fee_cids = set(
+                session.execute(
+                    select(FeeRecord.college_id).where(
+                        FeeRecord.tuition_fee_annual.is_not(None),
+                        FeeRecord.tuition_fee_annual > 0,
+                        FeeRecord.tuition_fee_annual <= fee_limit,
+                    )
+                ).scalars().all()
+            )
+            budget_cids = cc_fee_cids | fr_fee_cids
+            stmt = stmt.where(College.college_id.in_(budget_cids)) if budget_cids else stmt.where(College.college_id == "__NONE__")
+        except (TypeError, ValueError):
+            pass
 
     if filters.get("placement_available") == "yes":
         pl_colleges = (
@@ -230,36 +310,56 @@ def search_colleges(
     colleges = list(session.execute(stmt).scalars().all())
     college_ids = [c.college_id for c in colleges]
 
-    # Preload summary metrics (min tuition fee, latest verified median salary, course count)
+    # Preload summary metrics (campuses, departments, official vs indicative fees, placements, exams)
+    camp_map: dict[str, list[Campus]] = {cid: [] for cid in college_ids}
+    dept_map: dict[str, list[Department]] = {cid: [] for cid in college_ids}
     cc_map: dict[str, list[CollegeCourse]] = {cid: [] for cid in college_ids}
+    pl_map: dict[str, list[PlacementReport]] = {cid: [] for cid in college_ids}
+    official_fee_map: dict[str, list[float]] = {cid: [] for cid in college_ids}
+    all_fee_map: dict[str, list[float]] = {cid: [] for cid in college_ids}
+
     if college_ids:
+        for camp in session.execute(select(Campus).where(Campus.college_id.in_(college_ids)).order_by(Campus.is_main_campus.desc())).scalars().all():
+            camp_map.setdefault(camp.college_id, []).append(camp)
+        for dept in session.execute(select(Department).where(Department.college_id.in_(college_ids)).order_by(Department.department_name)).scalars().all():
+            dept_map.setdefault(dept.college_id, []).append(dept)
         for cc in session.execute(select(CollegeCourse).where(CollegeCourse.college_id.in_(college_ids))).scalars().all():
             cc_map.setdefault(cc.college_id, []).append(cc)
-
-    pl_map: dict[str, list[PlacementReport]] = {cid: [] for cid in college_ids}
-    if college_ids:
         for pr in session.execute(
             select(PlacementReport)
             .where(PlacementReport.college_id.in_(college_ids))
             .order_by(PlacementReport.reporting_year.desc())
         ).scalars().all():
             pl_map.setdefault(pr.college_id, []).append(pr)
-
-    fee_map: dict[str, list[float]] = {cid: [] for cid in college_ids}
-    if college_ids:
         for fr in session.execute(
             select(FeeRecord).where(FeeRecord.college_id.in_(college_ids))
         ).scalars().all():
             if fr.tuition_fee_annual is not None and fr.tuition_fee_annual > 0:
-                fee_map.setdefault(fr.college_id, []).append(float(fr.tuition_fee_annual))
+                amt = float(fr.tuition_fee_annual)
+                all_fee_map.setdefault(fr.college_id, []).append(amt)
+                is_ind = (fr.fee_type or "").lower().startswith("indicative") or (fr.verification_status or "").lower() == "indicative estimate"
+                if not is_ind:
+                    official_fee_map.setdefault(fr.college_id, []).append(amt)
 
     enriched: list[dict[str, Any]] = []
     for c in colleges:
         ccs = cc_map.get(c.college_id, [])
-        fees = [cc.tuition_fee for cc in ccs if cc.tuition_fee is not None and cc.tuition_fee > 0]
-        fees.extend(fee_map.get(c.college_id, []))
-        min_fee = min(fees) if fees else None
-        max_fee = max(fees) if fees else None
+        camps = camp_map.get(c.college_id, [])
+        depts = dept_map.get(c.college_id, [])
+        dept_names = sorted({d.department_name for d in depts if d.department_name} | {cc.department_name for cc in ccs if cc.department_name})
+
+        cc_fees = [float(cc.tuition_fee) for cc in ccs if cc.tuition_fee is not None and cc.tuition_fee > 0]
+        official_fees = list(official_fee_map.get(c.college_id, [])) + cc_fees
+        combined_fees = official_fees + list(all_fee_map.get(c.college_id, []))
+
+        official_min_fee = min(official_fees) if official_fees else None
+        official_max_fee = max(official_fees) if official_fees else None
+        min_fee = min(combined_fees) if combined_fees else None
+        max_fee = max(combined_fees) if combined_fees else None
+
+        exam_str = c.entrance_routes_summary or "; ".join(
+            sorted({cc.entrance_exam for cc in ccs if cc.entrance_exam})[:2]
+        )
 
         prs = pl_map.get(c.college_id, [])
         latest_pr = prs[0] if prs else None
@@ -273,7 +373,6 @@ def search_colleges(
 
         pref_score = 0.0
         if preferences:
-            # Transparent heuristic only used when user explicitly selects "Student Preferences" sort
             w_pl = preferences.get("placements", 25)
             w_fee = preferences.get("fees", 25)
             w_acad = preferences.get("academics", 20)
@@ -287,10 +386,17 @@ def search_colleges(
         enriched.append(
             {
                 "college": c,
+                "campuses": camps,
+                "primary_campus": camps[0].campus_name if camps else (c.city or c.college_name),
+                "departments": dept_names[:4],
+                "departments_count": len(dept_names),
                 "courses_count": len(ccs),
                 "course_names": sorted({cc.course_name for cc in ccs if cc.course_name})[:4],
+                "official_min_fee": official_min_fee,
+                "official_max_fee": official_max_fee,
                 "min_fee": min_fee,
                 "max_fee": max_fee,
+                "entrance_summary": exam_str,
                 "latest_placement": latest_pr,
                 "verified_median": verified_median,
                 "median_year": median_year,
@@ -299,7 +405,9 @@ def search_colleges(
         )
 
     # Sorting (never rank by highest package alone)
-    if sort_by == "fee_asc":
+    if sort_by == "tier":
+        enriched.sort(key=lambda x: (x["college"].collegentra_tier is None, str(x["college"].collegentra_tier or "TIER 9"), x["college"].college_name.lower()))
+    elif sort_by == "fee_asc":
         enriched.sort(key=lambda x: (x["min_fee"] is None, x["min_fee"] or 0, x["college"].college_name.lower()))
     elif sort_by == "fee_desc":
         enriched.sort(key=lambda x: (x["max_fee"] is None, -(x["max_fee"] or 0), x["college"].college_name.lower()))
@@ -411,6 +519,23 @@ def get_college_profile(session: Session, slug: str) -> dict[str, Any] | None:
 
     extra_meta = json.loads(college.extra_metadata_json) if college.extra_metadata_json else {}
 
+    official_fees = [
+        fr for fr in fee_records
+        if not ((fr.fee_type or "").lower().startswith("indicative") or (fr.verification_status or "").lower() == "indicative estimate")
+    ]
+    indicative_fees = [
+        fr for fr in fee_records
+        if (fr.fee_type or "").lower().startswith("indicative") or (fr.verification_status or "").lower() == "indicative estimate"
+    ]
+
+    institution_placements = [p for p in placements if (p["report"].scope_level or "Institution").lower() != "course" and not p["report"].programme_name]
+    course_placements = [p for p in placements if p not in institution_placements]
+
+    dept_groups: dict[str, list[CollegeCourse]] = {}
+    for cc in college_courses:
+        dname = cc.department_name or "General / Other Programmes"
+        dept_groups.setdefault(dname, []).append(cc)
+
     return {
         "college": college,
         "university": university,
@@ -418,12 +543,17 @@ def get_college_profile(session: Session, slug: str) -> dict[str, Any] | None:
         "sources": sources,
         "campuses": campuses,
         "departments": departments,
+        "dept_groups": dept_groups,
         "facilities": facilities,
         "accreditations": accreditations,
         "college_courses": college_courses,
         "fee_records": fee_records,
+        "official_fees": official_fees,
+        "indicative_fees": indicative_fees,
         "hostels": hostels,
         "placements": placements,
+        "institution_placements": institution_placements,
+        "course_placements": course_placements,
         "recruiters": recruiters,
         "scholarships": scholarships,
         "admission_routes": admission_routes,
@@ -434,3 +564,36 @@ def get_college_profile(session: Session, slug: str) -> dict[str, Any] | None:
         "verifications": verifications,
         "extra_meta": extra_meta,
     }
+
+
+def get_college_suggestions(
+    session: Session,
+    q: str,
+    excluded_types: list[str] | None = None,
+    limit: int = 8,
+) -> list[dict[str, str]]:
+    """Lightweight live search suggestions across colleges, cities, and offered courses."""
+    clean = (q or "").strip()
+    if len(clean) < 2:
+        return []
+    like = f"%{clean}%"
+    excl = _build_exclusion_clause(excluded_types or [])
+    stmt = select(College).where(
+        or_(
+            College.college_name.ilike(like),
+            College.short_name.ilike(like),
+            College.city.ilike(like),
+            College.state.ilike(like),
+        )
+    )
+    if excl is not None:
+        stmt = stmt.where(excl)
+    cols = list(session.execute(stmt.order_by(College.college_name).limit(limit)).scalars().all())
+    return [
+        {
+            "label": c.college_name,
+            "sub": f"{c.city or c.district or ''}, {c.state or ''} · {c.collegentra_tier or c.institution_type or ''}".strip(" ·,"),
+            "url": f"/colleges/{c.slug}",
+        }
+        for c in cols
+    ]

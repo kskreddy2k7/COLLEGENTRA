@@ -154,4 +154,82 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
   }
+
+  // Mobile college filter drawer toggle
+  const filterToggle = document.getElementById("toggleCollegeFilters");
+  const filterSidebar = document.getElementById("collegeFilterSidebar");
+  if (filterToggle && filterSidebar) {
+    filterToggle.addEventListener("click", () => {
+      const open = filterSidebar.classList.toggle("is-open");
+      filterToggle.setAttribute("aria-expanded", String(open));
+    });
+  }
+
+  // Whole-card click navigation (preserves buttons/forms/links inside card)
+  document.querySelectorAll("[data-card-href]").forEach((card) => {
+    card.addEventListener("click", (e) => {
+      if (e.target.closest("a, button, form, input, select")) return;
+      const href = card.dataset.cardHref;
+      if (href) window.location.href = href;
+    });
+  });
+
+  // Live autocomplete search suggestions on College Directory
+  const searchInput = document.getElementById("collegeSearchInput");
+  const suggestMenu = document.getElementById("collegeSuggestMenu");
+  if (searchInput && suggestMenu) {
+    let suggestTimer = null;
+    searchInput.addEventListener("input", () => {
+      clearTimeout(suggestTimer);
+      const val = searchInput.value.trim();
+      if (val.length < 2) {
+        suggestMenu.hidden = true;
+        suggestMenu.replaceChildren();
+        return;
+      }
+      suggestTimer = setTimeout(async () => {
+        try {
+          const resp = await fetch(`/api/colleges/suggest?q=${encodeURIComponent(val)}`);
+          if (!resp.ok) return;
+          const payload = await resp.json();
+          const list = payload.suggestions || [];
+          suggestMenu.replaceChildren();
+          if (!list.length) {
+            suggestMenu.hidden = true;
+            return;
+          }
+          list.forEach((item) => {
+            const link = document.createElement("a");
+            link.className = "search-suggest-item";
+            link.href = item.url;
+            const title = document.createElement("b");
+            title.textContent = item.label;
+            const sub = document.createElement("small");
+            sub.textContent = item.sub || "";
+            link.append(title, sub);
+            suggestMenu.append(link);
+          });
+          suggestMenu.hidden = false;
+        } catch (_err) {
+          suggestMenu.hidden = true;
+        }
+      }, 220);
+    });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".suggest-field-wrap")) {
+        suggestMenu.hidden = true;
+      }
+    });
+  }
+
+  // Smooth A-I section accordions on College Detail pages
+  document.querySelectorAll("[data-accordion-target]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = document.getElementById(btn.dataset.accordionTarget);
+      if (!target) return;
+      const isExpanded = btn.getAttribute("aria-expanded") === "true";
+      btn.setAttribute("aria-expanded", String(!isExpanded));
+      target.hidden = isExpanded;
+    });
+  });
 });

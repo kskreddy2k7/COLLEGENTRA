@@ -21,6 +21,7 @@ from models.college import (
     College,
     CutoffRecord,
     DataUpdate,
+    Department,
     EligibilityRule,
     EntranceExam,
     Facility,
@@ -89,6 +90,7 @@ SHEET_TO_MODEL = {
     "Entrance_Exams": (EntranceExam, "exam_id"),
     "Colleges": (College, "college_id"),
     "Campuses": (Campus, "campus_id"),
+    "Departments": (Department, "department_id"),
     "College_Courses": (CollegeCourse, "college_course_id"),
     "Admission_Routes": (AdmissionRoute, "route_id"),
     "Cutoffs": (CutoffRecord, "cutoff_id"),
@@ -122,6 +124,7 @@ SYNC_ORDER = [
     "Entrance_Exams",
     "Colleges",
     "Campuses",
+    "Departments",
     "College_Courses",
     "Admission_Routes",
     "Cutoffs",
@@ -148,6 +151,7 @@ def _collect_existing_ids_and_relations(
         "programme_to_college": {},
         "programme_to_name": {},
         "college_id_to_state": {},
+        "colleges_meta": {},
     }
     with db_manager.session() as session:
         for sheet, (model_cls, pk_attr) in SHEET_TO_MODEL.items():
@@ -165,9 +169,23 @@ def _collect_existing_ids_and_relations(
                 relations["programme_to_college"][cc[0]] = cc[1]
             if cc[0] and cc[2]:
                 relations["programme_to_name"][cc[0]] = cc[2]
-        for col in session.execute(select(College.college_id, College.state)).all():
-            if col[0] and col[1]:
-                relations["college_id_to_state"][col[0]] = col[1]
+        for col in session.execute(select(College)).scalars().all():
+            if col.college_id:
+                if col.state:
+                    relations["college_id_to_state"][col.college_id] = col.state
+                relations["colleges_meta"][col.college_id] = {
+                    "college_id": col.college_id,
+                    "college_name": col.college_name,
+                    "short_name": col.short_name,
+                    "institution_type": col.institution_type,
+                    "management_type": col.management_type,
+                    "state": col.state,
+                    "district": col.district,
+                    "city": col.city,
+                    "official_website": col.official_website,
+                    "collegentra_tier": col.collegentra_tier,
+                    "hostel_available": col.hostel_available,
+                }
     return existing, relations
 
 

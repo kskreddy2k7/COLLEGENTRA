@@ -11,6 +11,7 @@ from urllib.parse import urlparse
 
 import pandas as pd
 
+from services.directory_sheet_adapter import adapt_directory_frames, is_directory_workbook
 from services.excel_template import SHEET_DEFINITIONS
 
 INFO_ONLY_SHEETS = {
@@ -27,6 +28,8 @@ SHEET_ALIASES: dict[str, str] = {
     "institutions": "Colleges",
     "campuses": "Campuses",
     "campus": "Campuses",
+    "departments": "Departments",
+    "department": "Departments",
     "universities": "Universities",
     "university": "Universities",
     "degrees": "Degrees",
@@ -123,13 +126,30 @@ COLUMN_ALIASES: dict[str, dict[str, str]] = {
         "tier_reason": "tier_reason",
         "nirf_overall_rank": "nirf_overall_rank",
         "evidence_confidence": "evidence_confidence",
+        "overview": "overview",
+        "map_location": "map_location",
+        "indicative_fee_range": "indicative_fee_range",
+        "departments_summary": "departments_summary",
+        "entrance_routes_summary": "entrance_routes_summary",
     },
     "Campuses": {
         "institution_id": "college_id",
         "state_id": "__state_id__",
         "contact": "contact",
+        "map_location": "map_location",
         "verification_status": "verification_status",
         "source_id": "source_id",
+    },
+    "Departments": {
+        "department_id": "department_id",
+        "college_id": "college_id",
+        "campus_id": "campus_id",
+        "department_name": "department_name",
+        "faculty_count": "faculty_count",
+        "programme_count": "programme_count",
+        "labs_summary": "labs_summary",
+        "description": "description",
+        "source_url": "source_url",
     },
     "College_Courses": {
         "id": "college_course_id",
@@ -137,6 +157,8 @@ COLUMN_ALIASES: dict[str, dict[str, str]] = {
         "programme_id": "college_course_id",
         "institution_id": "college_id",
         "campus_id": "campus_id",
+        "campus_name": "campus_name",
+        "department_name": "department_name",
         "programme_name": "course_name",
         "branch": "branch_name",
         "specialisation": "specialization",
@@ -146,6 +168,11 @@ COLUMN_ALIASES: dict[str, dict[str, str]] = {
         "duration_years": "duration",
         "fee_group": "fee_group",
         "remarks": "remarks",
+        "subject_requirements": "subject_requirements",
+        "min_marks": "min_marks",
+        "offered_currently": "offered_currently",
+        "source_url": "source_url",
+        "last_verified_date": "last_verified_date",
         "intake": "annual_intake",
         "seats": "annual_intake",
         "fee": "tuition_fee",
@@ -155,9 +182,15 @@ COLUMN_ALIASES: dict[str, dict[str, str]] = {
     "Fees": {
         "id": "fee_id",
         "programme_id": "college_course_id",
+        "campus_name": "campus_name",
+        "fee_type": "fee_type",
         "fee_category": "fee_category",
+        "fee_period": "fee_period",
+        "currency": "currency",
         "tuition_per_semester": "tuition_per_semester",
         "tuition_fee": "tuition_fee_annual",
+        "scholarship_condition": "scholarship_condition",
+        "last_verified_date": "last_verified_date",
         "tuition_per_year": "tuition_fee_annual",
         "admission_fee": "admission_fee",
         "registration_fee": "registration_fee",
@@ -200,6 +233,7 @@ COLUMN_ALIASES: dict[str, dict[str, str]] = {
         "verification_status": "verification_status",
     },
     "Admission_Routes": {
+        "college_id": "college_id",
         "institution_id": "college_id",
         "programme_id": "programme_id",
         "programme_scope": "programme_scope",
@@ -322,6 +356,7 @@ COLUMN_ALIASES: dict[str, dict[str, str]] = {
 REQUIRED_COLUMNS: dict[str, list[str]] = {
     "Colleges": ["college_id", "college_name"],
     "Campuses": ["campus_id", "college_id", "campus_name"],
+    "Departments": ["department_id", "college_id", "department_name"],
     "Universities": ["university_id", "university_name"],
     "Degrees": ["degree_id", "name", "short_name"],
     "Course_Families": ["family_id", "name", "short_name"],
@@ -367,6 +402,7 @@ INT_FIELDS = {
     "students_placed",
     "semester",
     "faculty_count",
+    "programme_count",
     "is_main_campus",
     "is_featured",
     "is_official",
@@ -639,6 +675,34 @@ class ExcelValidator:
     def validate_frames(self, raw_frames: dict[str, pd.DataFrame], source_path: Path | None = None) -> ValidationResult:
         result = ValidationResult(workbook_path=source_path or Path("google_sheets_source"))
 
+        if is_directory_workbook(raw_frames):
+            info_tabs = [
+                k for k in raw_frames.keys()
+                if str(k).strip().upper() in {
+                    "START_HERE", "START_HERE1", "DEPARTMENT_CATALOGUE",
+                    "DEGREE_DURATION_GUIDE", "TIER_GUIDANCE", "NON_ENGINEERING_COURSES",
+                    "PROFESSIONAL_DEGREES", "DATABASE_DESIGN", "ADMISSION_CHECKLIST",
+                    "SOURCE_LIMITATIONS",
+                }
+            ]
+            result.skipped_info_sheets.extend(info_tabs)
+            adapted_frames, conflicts = adapt_directory_frames(
+                raw_frames,
+                existing_colleges=self.existing_relations.get("colleges_meta", {}),
+            )
+            for c in conflicts:
+                result.issues.append(
+                    ValidationIssue(
+                        "WARNING",
+                        "Colleges",
+                        c.get("row"),
+                        c.get("record_id"),
+                        c.get("field"),
+                        c.get("message", ""),
+                    )
+                )
+            raw_frames = adapted_frames
+
         # Map sheets
         raw_dfs: dict[str, pd.DataFrame] = {}
         for raw_sheet, df in raw_frames.items():
@@ -682,7 +746,7 @@ class ExcelValidator:
                     if sid and sname:
                         state_id_to_name[sid] = sname
 
-        seen_ids: dict[str, set[str]] = {s: set() for s in SHEET_DEFINITIONS}
+        seen_ids: dict[str, set[str]] = {s: set() for s in set(SHEET_DEFINITIONS) | set(REQUIRED_COLUMNS)}
         seen_college_signatures: set[tuple[str, str, str]] = set()
         seen_college_slugs: set[str] = set()
         seen_cc_signatures: set[tuple[str, str, str, str, str, str]] = set()
@@ -697,6 +761,7 @@ class ExcelValidator:
             "Courses",
             "Colleges",
             "Campuses",
+            "Departments",
             "College_Courses",
             "Entrance_Exams",
         ]
@@ -1113,7 +1178,7 @@ class ExcelValidator:
 
         # Cross-sheet & existing-DB foreign key checks
         valid_ids: dict[str, set[str]] = {}
-        for s in SHEET_DEFINITIONS:
+        for s in set(SHEET_DEFINITIONS) | set(REQUIRED_COLUMNS):
             valid_ids[s] = set(self.existing_ids.get(s, set())) | seen_ids.get(s, set())
 
         fk_rules: list[tuple[str, str, str, bool]] = [
@@ -1121,6 +1186,8 @@ class ExcelValidator:
             ("Colleges", "source_id", "Sources", True),
             ("Campuses", "college_id", "Colleges", True),
             ("Campuses", "source_id", "Sources", True),
+            ("Departments", "college_id", "Colleges", True),
+            ("Departments", "campus_id", "Campuses", True),
             ("Courses", "family_id", "Course_Families", True),
             ("Courses", "degree_id", "Degrees", True),
             ("Specializations", "course_id", "Courses", True),

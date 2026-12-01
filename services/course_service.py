@@ -378,17 +378,29 @@ def get_course_detail(session: Session, slug: str) -> dict[str, Any] | None:
     learning_sequence = json.loads(course.learning_sequence_json) if course.learning_sequence_json else []
     roadmap = json.loads(course.roadmap_json) if course.roadmap_json else []
 
-    offering_colleges = session.execute(
+    offering_stmt = (
         select(College, CollegeCourse)
         .join(CollegeCourse, CollegeCourse.college_id == College.college_id)
         .where(
             or_(
                 CollegeCourse.course_id == course.course_id,
                 CollegeCourse.course_name.ilike(f"%{course.course_name}%"),
+                CollegeCourse.course_name.ilike(f"%{course.short_name}%") if course.short_name else False,
             )
         )
-        .limit(12)
-    ).all()
+        .order_by(College.collegentra_tier.asc(), College.college_name.asc())
+    )
+    offering_raw = session.execute(offering_stmt).all()
+    seen_col_campus: set[tuple[str, str]] = set()
+    offering_colleges: list[tuple[College, CollegeCourse]] = []
+    for col, cc in offering_raw:
+        sig = (col.college_id, (cc.campus_name or col.city or "").lower())
+        if sig in seen_col_campus:
+            continue
+        seen_col_campus.add(sig)
+        offering_colleges.append((col, cc))
+        if len(offering_colleges) >= 36:
+            break
 
     return {
         "course": course,

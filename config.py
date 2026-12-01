@@ -70,9 +70,9 @@ class Config:
         else BASE_DIR / "data" / "templates" / "collegentra_master_template.xlsx"
     )
 
-    # Read-only Google Sheets CSV Export Synchronisation (no Google Cloud / OAuth required)
+    # Read-only Google Sheets Export Synchronisation (no Google Cloud / OAuth required)
     GOOGLE_SHEETS_SPREADSHEET_ID = os.environ.get(
-        "GOOGLE_SHEETS_SPREADSHEET_ID", "1gGH1QDXEV6UivSCk91fXUSZtDRNbXYOd"
+        "GOOGLE_SHEETS_SPREADSHEET_ID", "1LDjlNomwfchXL7FGzVzamX8jwk21IyjL"
     ).strip()
     GOOGLE_SHEETS_URL = os.environ.get(
         "GOOGLE_SHEETS_URL",

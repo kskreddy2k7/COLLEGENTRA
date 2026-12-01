@@ -84,8 +84,9 @@
             <h2>{{ node.family.name }}</h2>
             <p class="family-hook">{{ node.family.concept_hook }}</p>
           </div>
-          <div class="family-env-cta">
-            <a class="button button-outline btn-sm" href="{{ url_for('courses.explore_map', family=node.family.slug) }}">Open in Visual Map ✦</a>
+          <div class="family-env-cta" style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="button button-amber btn-sm" href="{{ url_for('colleges.colleges_index', q=node.family.short_name) }}">See Offering Colleges →</a>
+            <a class="button button-outline btn-sm" href="{{ url_for('courses.explore_map', family=node.family.slug) }}">Visual Map ✦</a>
           </div>
         </div>
 

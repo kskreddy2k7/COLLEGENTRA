@@ -1,7 +1,7 @@
 """College Discovery and College Profile routes (/colleges, /colleges/<slug>)."""
 from __future__ import annotations
 
-from flask import Blueprint, abort, current_app, render_template, request
+from flask import Blueprint, abort, current_app, jsonify, render_template, request
 from flask_login import current_user
 from sqlalchemy import select
 
@@ -9,11 +9,20 @@ from models.user import SavedCollege, StudentPreference
 from routes import get_db
 from services.college_service import (
     get_college_profile,
+    get_college_suggestions,
     get_filter_options,
     search_colleges,
 )
 
 colleges_bp = Blueprint("colleges", __name__)
+
+
+@colleges_bp.route("/api/colleges/suggest")
+def college_suggest():
+    db = get_db()
+    q = request.args.get("q", "").strip()
+    excluded_types = current_app.config.get("EXCLUDED_COLLEGE_TYPES", ["IIT", "NIT", "IIIT"])
+    return jsonify({"suggestions": get_college_suggestions(db, q, excluded_types=excluded_types)})
 
 
 @colleges_bp.route("/colleges")
@@ -25,6 +34,7 @@ def colleges_index():
         "state": request.args.get("state", "").strip(),
         "city": request.args.get("city", "").strip(),
         "district": request.args.get("district", "").strip(),
+        "department": (request.args.get("department") or request.args.get("course_category") or "").strip(),
         "course": request.args.get("course", "").strip(),
         "branch": request.args.get("branch", "").strip(),
         "degree": request.args.get("degree", "").strip(),
@@ -82,11 +92,18 @@ def colleges_index():
             .all()
         )
 
+    active_filter_count = sum(1 for v in filters.values() if v)
+    back_query_url = request.full_path.rstrip("?")
+    if not back_query_url.startswith("/colleges"):
+        back_query_url = "/colleges"
+
     return render_template(
         "colleges/index.html",
         results=results,
         options=options,
         filters=filters,
+        active_filter_count=active_filter_count,
+        back_query_url=back_query_url,
         sort_by=sort_by,
         excluded_types=excluded_types,
         saved_ids=saved_ids,
@@ -100,6 +117,9 @@ def college_detail(slug: str):
     profile = get_college_profile(db, slug)
     if not profile:
         abort(404)
+    back_url = request.args.get("back", "").strip()
+    if not back_url.startswith("/colleges"):
+        back_url = ""
     is_saved = False
     if current_user.is_authenticated:
         is_saved = (
@@ -111,4 +131,4 @@ def college_detail(slug: str):
             ).scalar_one_or_none()
             is not None
         )
-    return render_template("colleges/detail.html", **profile, is_saved=is_saved)
+    return render_template("colleges/detail.html", **profile, is_saved=is_saved, back_url=back_url)
