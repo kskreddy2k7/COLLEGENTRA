@@ -7,7 +7,7 @@ from flask import Blueprint, abort, current_app, flash, redirect, render_templat
 from flask_login import current_user, login_required
 from sqlalchemy import func, select
 
-from models.college import College, DataUpdate, EntranceExam, FeeRecord, Scholarship
+from models.college import Campus, College, DataUpdate, EntranceExam, FeeRecord, Scholarship
 from models.course import CollegeCourse
 from routes import csrf_required, get_db
 from services.excel_sync import sync_workbook
@@ -38,13 +38,19 @@ def sync_dashboard():
         .limit(1)
     ).scalar_one_or_none()
 
+    last_attempt = updates[0] if updates else None
+
     counts = {
         "colleges": db.execute(select(func.count(College.college_id))).scalar() or 0,
+        "campuses": db.execute(select(func.count(Campus.campus_id))).scalar() or 0,
         "programmes": db.execute(select(func.count(CollegeCourse.college_course_id))).scalar() or 0,
         "fees": db.execute(select(func.count(FeeRecord.fee_id))).scalar() or 0,
         "exams": db.execute(select(func.count(EntranceExam.exam_id))).scalar() or 0,
         "scholarships": db.execute(select(func.count(Scholarship.scholarship_id))).scalar() or 0,
     }
+
+    db_path_str = str(current_app.config.get("DATABASE_PATH", ""))
+    is_ephemeral_db = bool(current_app.config.get("IS_VERCEL") or "/tmp" in db_path_str or "\\tmp" in db_path_str)
 
     report_path = Path(current_app.config["SYNC_REPORTS_DIR"]) / "sync_report.txt"
     report_preview = report_path.read_text(encoding="utf-8") if report_path.exists() else ""
@@ -56,7 +62,9 @@ def sync_dashboard():
         "admin/sync.html",
         updates=updates,
         last_success=last_success,
+        last_attempt=last_attempt,
         counts=counts,
+        is_ephemeral_db=is_ephemeral_db,
         report_preview=report_preview,
         spreadsheet_id=current_app.config.get("GOOGLE_SHEETS_SPREADSHEET_ID", ""),
         spreadsheet_url=current_app.config.get("GOOGLE_SHEETS_URL", ""),

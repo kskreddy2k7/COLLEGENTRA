@@ -10,10 +10,10 @@
         <span>COLLEGENTRA</span>
       </a>
       <p class="footer-tagline">Your Future. Your Choice. Your College.</p>
-      <p class="footer-desc">Understand before you choose. Choose without regret. Built for Indian students and families exploring undergraduate education calmly and transparently.</p>
+      <p class="footer-desc">Understand before you choose. Choose without regret. Created to help Indian students and families explore undergraduate education with clarity and confidence.</p>
     </div>
     <div>
-      <h4>Learn First</h4>
+      <h4>Explore &amp; Learn</h4>
       <ul>
         <li><a href="{{ url_for('courses.explore_map') }}">Visual Course Map</a></li>
         <li><a href="{{ url_for('education.degrees_index') }}">Understand Degrees</a></li>
@@ -37,7 +37,7 @@
       <ul>
         <li><a href="{{ url_for('ai_guide.ai_guide_page', context=request.path) }}">COLLEGENTRA AI Guide</a></li>
         {% if current_user.is_authenticated %}
-          <li><a href="{{ url_for('student.my_future') }}">My Future Space</a></li>
+          <li><a href="{{ url_for('student.my_future') }}">My Dashboard</a></li>
           <li><a href="{{ url_for('student.my_applications') }}">Application Tracker</a></li>
         {% else %}
           <li><a href="{{ url_for('auth.login') }}">Student Sign In</a></li>

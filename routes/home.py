@@ -1,16 +1,21 @@
 """Homepage and 5-step Guided College Discovery routes."""
 from __future__ import annotations
 
-from flask import Blueprint, current_app, jsonify, render_template, request
+import uuid
+from datetime import datetime, timezone
+
+from flask import Blueprint, current_app, jsonify, redirect, render_template, request, session, url_for
+from flask_login import current_user
 from sqlalchemy import select
 
 from models.career import Career
 from models.college import StateUT
 from models.course import Course, Degree
-from routes import get_db
+from models.user import SavedCollege
+from routes import csrf_required, get_db
 from services.career_service import list_career_ecosystem
 from services.course_service import get_explore_map_data
-from services.recommendation_service import run_guided_discovery
+from services.recommendation_service import normalize_discovery_answers, run_guided_discovery
 
 home_bp = Blueprint("home", __name__)
 
@@ -104,21 +109,118 @@ def guidance():
 @home_bp.route("/discover", methods=["GET", "POST"])
 def discover():
     db = get_db()
+    if request.method == "POST":
+        answers = normalize_discovery_answers(request.form)
+        session["guided_discovery"] = {
+            "result_id": uuid.uuid4().hex[:10],
+            "status": "SUBMITTED",
+            "answers": answers,
+            "submitted_at": datetime.now(timezone.utc).isoformat(),
+        }
+        session.modified = True
+        return redirect(url_for("home.discover_results"), code=303)
+
     states = list(db.execute(select(StateUT).order_by(StateUT.state_name)).scalars().all())
-    results = None
-    answers = {
-        "study_area": request.values.get("study_area", "not-sure"),
-        "state": request.values.get("state", ""),
-        "city": request.values.get("city", ""),
-        "anywhere": request.values.get("anywhere", "1" if not request.values.get("state") and not request.values.get("city") else ""),
-        "budget_max": request.values.get("budget_max", ""),
-        "entrance": request.values.get("entrance", "exploring"),
-        "priority": request.values.get("priority", "balance"),
-    }
-    if request.method == "POST" or request.args.get("submitted") == "1":
-        results = run_guided_discovery(
-            session=db,
-            answers=answers,
-            excluded_types=current_app.config.get("EXCLUDED_COLLEGE_TYPES", []),
+    saved_state = session.get("guided_discovery") or {}
+    saved_answers = saved_state.get("answers")
+    is_edit = request.args.get("edit") == "1"
+
+    if saved_answers:
+        answers = normalize_discovery_answers(saved_answers)
+        wizard_status = "IN_PROGRESS"
+        saved_state["status"] = "IN_PROGRESS"
+        session["guided_discovery"] = saved_state
+        session.modified = True
+        has_saved_results = not is_edit and bool(saved_state.get("result_id"))
+    else:
+        answers = {
+            "study_area": "",
+            "state": "",
+            "city": "",
+            "anywhere": "1",
+            "budget_max": "any",
+            "entrance": "",
+            "priority": "balance",
+        }
+        wizard_status = "NOT_STARTED"
+        has_saved_results = False
+
+    return render_template(
+        "discover.html",
+        states=states,
+        answers=answers,
+        wizard_status=wizard_status,
+        has_saved_results=has_saved_results,
+        is_edit=is_edit,
+    )
+
+
+@home_bp.route("/discover/results", methods=["GET"])
+def discover_results():
+    state_data = session.get("guided_discovery") or {}
+    raw_answers = state_data.get("answers")
+    if not raw_answers:
+        return redirect(url_for("home.discover"))
+
+    db = get_db()
+    answers = normalize_discovery_answers(raw_answers)
+    results = run_guided_discovery(
+        session=db,
+        answers=answers,
+        excluded_types=current_app.config.get("EXCLUDED_COLLEGE_TYPES", ["IIT", "NIT", "IIIT"]),
+    )
+    state_data["status"] = results["status"]
+    state_data["answers"] = answers
+    session["guided_discovery"] = state_data
+    session.modified = True
+
+    saved_ids: set[str] = set()
+    if current_user.is_authenticated:
+        saved_ids = set(
+            db.execute(
+                select(SavedCollege.college_id).where(SavedCollege.user_id == current_user.user_id)
+            )
+            .scalars()
+            .all()
         )
-    return render_template("discover.html", states=states, answers=answers, results=results)
+
+    return render_template(
+        "discover_results.html",
+        results=results,
+        answers=answers,
+        wizard_status=results["status"],
+        result_id=state_data.get("result_id", ""),
+        submitted_at=state_data.get("submitted_at", ""),
+        saved_ids=saved_ids,
+    )
+
+
+@home_bp.route("/discover/adjust", methods=["POST"])
+@csrf_required
+def discover_adjust():
+    state_data = session.get("guided_discovery") or {}
+    raw_answers = dict(state_data.get("answers") or {})
+    if not raw_answers:
+        return redirect(url_for("home.discover"))
+
+    action = (request.form.get("action") or "").strip().lower()
+    if action == "broaden_location":
+        raw_answers["anywhere"] = "1"
+        raw_answers["state"] = ""
+        raw_answers["city"] = ""
+    elif action == "broaden_budget":
+        raw_answers["budget_max"] = "any"
+
+    state_data["answers"] = normalize_discovery_answers(raw_answers)
+    state_data["status"] = "SUBMITTED"
+    session["guided_discovery"] = state_data
+    session.modified = True
+    return redirect(url_for("home.discover_results"), code=303)
+
+
+@home_bp.route("/discover/reset", methods=["POST"])
+@csrf_required
+def discover_reset():
+    session.pop("guided_discovery", None)
+    session.modified = True
+    return redirect(url_for("home.discover"), code=303)

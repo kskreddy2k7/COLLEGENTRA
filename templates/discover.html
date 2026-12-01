@@ -5,13 +5,31 @@
 {{ page_hero(
   eyebrow="5-STEP GUIDED DISCOVERY",
   title_html="Take it one <em>calm question</em> at a time.",
-  subtitle="No entrance-rank shaming. No pressure to pick CSE. Tell us what interests you and what constraints matter, and we will narrow down courses and verified colleges.",
-  image_file="page-discover.jpg"
+  subtitle="No entrance-rank shaming. No pressure to pick CSE. Tell us what interests you and what constraints matter, and we will narrow down courses and colleges that match.",
+  image_file="page-discover.jpg",
+  pills=[
+    "State: " ~ ("Editing saved answers" if is_edit else ("Saved answers ready" if has_saved_results else "Step-by-step discovery"))
+  ]
 ) }}
 
 <section class="section">
   <div class="discover-layout">
-    <form class="wizard-card" id="wizardForm" method="post" action="{{ url_for('home.discover') }}">
+    {% if has_saved_results %}
+    <div class="notice-banner" style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
+      <div>
+        <strong>Your previous discovery answers are saved.</strong> You can return directly to your results, adjust your answers below, or start a fresh discovery.
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="button button-amber btn-sm" href="{{ url_for('home.discover_results') }}">View Saved Results →</a>
+        <form method="post" action="{{ url_for('home.discover_reset') }}" style="display:inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="button button-ghost btn-sm">Start New Discovery</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    <form class="wizard-card" id="wizardForm" method="post" action="{{ url_for('home.discover') }}" novalidate>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
       <div class="wizard-steps-rail" role="tablist" aria-label="Discovery steps">
@@ -27,9 +45,11 @@
         <div class="wizard-bar"><i id="wizardBarFill" style="width:20%"></i></div>
       </div>
 
-      <div class="wizard-step" data-step="1">
+      <div class="flash flash-warning" id="wizardValidationMsg" hidden role="alert" style="margin-bottom:16px;"></div>
+
+      <div class="wizard-step" data-step="1" id="study-area">
         <h2>1. What do you want to study?</h2>
-        <p class="muted-text">Pick the area that sparks your curiosity—or choose "Not sure" to keep options wide.</p>
+        <p class="muted-text">Choose the area that interests you most, or select "Not sure" if you would like to explore more options.</p>
         <div class="option-grid">
           {% for val, label, desc, icon in [
             ('engineering', 'Engineering', 'Building software, circuits, machines, or infrastructure', 'cpu'),
@@ -38,10 +58,12 @@
             ('business', 'Business & Commerce', 'Management, finance, accounting, analytics', 'briefcase'),
             ('architecture', 'Architecture', 'Buildings, spaces, urban planning', 'compass'),
             ('design', 'Design', 'UI/UX, digital products, industrial craft', 'palette'),
+            ('agriculture', 'Agriculture & Earth', 'Farming science, food tech, forestry', 'sprout'),
+            ('law-humanities', 'Law, Media & Humanities', 'Integrated law, journalism, psychology', 'scale'),
             ('not-sure', 'Not sure yet', 'Show me broad possibilities across fields', 'sparkles')
           ] %}
           <label class="radio-tile">
-            <input type="radio" name="study_area" value="{{ val }}" {% if answers.study_area == val %}checked{% endif %}>
+            <input type="radio" name="study_area" value="{{ val }}" {% if answers.study_area == val %}checked{% endif %} required>
             <span class="radio-tile-icon" aria-hidden="true"><i data-lucide="{{ icon }}"></i></span>
             <span><b>{{ label }}</b><small>{{ desc }}</small></span>
           </label>
@@ -54,7 +76,7 @@
         <p class="muted-text">Choose a state or city, or explore anywhere in India.</p>
         <div class="form-stack">
           <label class="checkbox-pill">
-            <input type="checkbox" name="anywhere" value="1" id="anywhereCheck" {% if answers.anywhere %}checked{% endif %}>
+            <input type="checkbox" name="anywhere" value="1" id="anywhereCheck" {% if answers.anywhere == '1' or (not answers.state and not answers.city) %}checked{% endif %}>
             <span>Anywhere in India (keep all locations open)</span>
           </label>
           <div class="two-col">
@@ -69,14 +91,14 @@
             </label>
             <label class="field">
               <span>Preferred City (optional)</span>
-              <input type="text" name="city" value="{{ answers.city }}" placeholder="e.g. Hyderabad, Pune, Bengaluru">
+              <input type="text" name="city" id="discoverCity" value="{{ answers.city }}" placeholder="e.g. Hyderabad, Pune, Bengaluru">
             </label>
           </div>
         </div>
       </div>
 
       <div class="wizard-step" data-step="3" hidden>
-        <h2>3. What is your approximate annual tuition budget?</h2>
+        <h2>3. What is your approximate budget for tuition fees per year?</h2>
         <p class="muted-text">This helps highlight options within reach. Colleges whose fees aren't published yet are still shown clearly marked.</p>
         <div class="option-grid">
           {% for val, label, desc, icon in [
@@ -87,7 +109,7 @@
             ('any', 'Keep budget open', 'Explore all fee brackets first', 'sliders-horizontal')
           ] %}
           <label class="radio-tile">
-            <input type="radio" name="budget_max" value="{{ val }}" {% if (answers.budget_max or 'any') == val %}checked{% endif %}>
+            <input type="radio" name="budget_max" value="{{ val }}" {% if (answers.budget_max or 'any') == val %}checked{% endif %} required>
             <span class="radio-tile-icon" aria-hidden="true"><i data-lucide="{{ icon }}"></i></span>
             <span><b>{{ label }}</b><small>{{ desc }}</small></span>
           </label>
@@ -97,17 +119,17 @@
 
       <div class="wizard-step" data-step="4" hidden>
         <h2>4. What is your entrance examination situation?</h2>
-        <p class="muted-text">Whether you wrote EAPCET/JEE or skipped entrance exams completely, you still have meaningful paths.</p>
+        <p class="muted-text">Whether you took EAPCET or JEE, or did not take an entrance exam, you still have meaningful study options.</p>
         <div class="option-grid">
           {% for val, label, desc, icon in [
             ('eapcet', 'EAPCET / State CET', 'AP/TG EAPCET, KCET, MHT-CET, WBJEE, etc.', 'file-check-2'),
             ('jee', 'JEE Main', 'National engineering / architecture test', 'award'),
-            ('other', 'Other examination', 'CUET, NATA, UCEED, or university tests', 'book-open'),
+            ('other', 'Other examination', 'CUET, NATA, UCEED, BITSAT, VITEEE, or university tests', 'book-open'),
             ('no-exam', 'Did not attempt an entrance exam', 'Explore Class 12 merit & non-exam pathways', 'door-open'),
             ('exploring', 'Prefer to explore all options', 'See every route before deciding', 'compass')
           ] %}
           <label class="radio-tile">
-            <input type="radio" name="entrance" value="{{ val }}" {% if answers.entrance == val %}checked{% endif %}>
+            <input type="radio" name="entrance" value="{{ val }}" {% if answers.entrance == val %}checked{% endif %} required>
             <span class="radio-tile-icon" aria-hidden="true"><i data-lucide="{{ icon }}"></i></span>
             <span><b>{{ label }}</b><small>{{ desc }}</small></span>
           </label>
@@ -121,15 +143,15 @@
         <div class="option-grid">
           {% for val, label, desc, icon in [
             ('academics', 'Academics & Curriculum', 'Teaching depth and branch fundamentals', 'book-marked'),
-            ('placements', 'Verified Placements', 'Reported median outcomes and recruiters', 'trending-up'),
-            ('fees', 'Affordability & Fees', 'Lower annual tuition and public colleges', 'badge-indian-rupee'),
+            ('placements', 'Placement Information', 'Reported median outcomes and recruiters', 'trending-up'),
+            ('fees', 'Affordability & Fees', 'Lower annual tuition and cost clarity', 'badge-indian-rupee'),
             ('location', 'Location & Proximity', 'Studying in a preferred city or state', 'map-pin'),
-            ('hostel', 'Hostel & Campus Life', 'Verified residential facilities', 'home'),
-            ('internships', 'Internships & Industry Exposure', 'Practical project experience', 'rocket'),
+            ('hostel', 'Hostel & Campus Life', 'Residential facilities on campus', 'home'),
+            ('internships', 'Practical & Project Exposure', 'Hands-on labs and project focus', 'rocket'),
             ('balance', 'Overall Balance', 'A calm mix of cost, learning, and outcomes', 'scale')
           ] %}
           <label class="radio-tile">
-            <input type="radio" name="priority" value="{{ val }}" {% if answers.priority == val %}checked{% endif %}>
+            <input type="radio" name="priority" value="{{ val }}" {% if (answers.priority or 'balance') == val %}checked{% endif %} required>
             <span class="radio-tile-icon" aria-hidden="true"><i data-lucide="{{ icon }}"></i></span>
             <span><b>{{ label }}</b><small>{{ desc }}</small></span>
           </label>
@@ -143,59 +165,6 @@
         <button type="submit" class="button button-amber" id="wizSubmit" hidden>Show My Discovery Results →</button>
       </div>
     </form>
-
-    {% if results %}
-    <div class="discover-results" id="discoverResults">
-      <div class="notice-banner">
-        <strong>Guidance Note:</strong> {{ results.disclaimer }}
-      </div>
-
-      <h2 class="sub-title">Recommended Courses to Understand First</h2>
-      <div class="cards-grid-3">
-        {% for c in results.suggested_courses %}
-        <article class="info-card">
-          <span class="kicker">{{ c.category }} · {{ c.degree_label }}</span>
-          <h3>{{ c.course_name }}</h3>
-          <p>{{ c.simple_explanation }}</p>
-          <a class="card-cta-link" href="{{ url_for('courses.course_detail', slug=c.slug) }}">Explore {{ c.short_name }} ↗</a>
-        </article>
-        {% endfor %}
-      </div>
-
-      <h2 class="sub-title" style="margin-top:42px;">Matching Colleges from Verified SQLite Directory ({{ results.total_colleges_matched }})</h2>
-      {% if results.college_matches %}
-        <div class="cards-grid-2">
-          {% for m in results.college_matches %}
-          <article class="college-card">
-            <div class="college-card-top">
-              <div>
-                <span class="kicker">{{ m.college.institution_type | display_val }} · {{ m.college.management_type | display_val }}</span>
-                <h3><a href="{{ url_for('colleges.college_detail', slug=m.college.slug) }}">{{ m.college.college_name }}</a></h3>
-                <p class="muted-text">{{ m.college.city | display_val }}, {{ m.college.state | display_val }}</p>
-              </div>
-              <span class="badge badge-{{ m.eligibility_status | lower | replace(' ', '-') }}">
-                {{ m.eligibility_status }}
-              </span>
-            </div>
-            <p class="small-note">{{ m.eligibility_note }}</p>
-            <ul class="reason-list">
-              {% for r in m.reasons %}<li>{{ r }}</li>{% endfor %}
-            </ul>
-            <div class="college-card-actions">
-              <a class="button button-outline btn-sm" href="{{ url_for('colleges.college_detail', slug=m.college.slug) }}">View Profile ↗</a>
-            </div>
-          </article>
-          {% endfor %}
-        </div>
-      {% else %}
-        <div class="empty-state-box">
-          <h3>No matching verified colleges in SQLite yet</h3>
-          <p>COLLEGENTRA never invents college records. Place your verified Excel workbook at <code>data/collegentra_master.xlsx</code> and run <code>python sync_excel.py</code> to populate all-India college matches.</p>
-          <a class="button button-outline" href="{{ url_for('colleges.colleges_index') }}">View College Directory Status →</a>
-        </div>
-      {% endif %}
-    </div>
-    {% endif %}
   </div>
 </section>
 {% endblock %}
@@ -203,49 +172,125 @@
 {% block scripts %}
 <script>
 document.addEventListener("DOMContentLoaded", () => {
+  const form = document.getElementById("wizardForm");
   const steps = [...document.querySelectorAll(".wizard-step")];
   const railPills = [...document.querySelectorAll(".wizard-rail-pill")];
-  if (!steps.length) return;
+  const validationBox = document.getElementById("wizardValidationMsg");
+  if (!form || !steps.length) return;
+
   let current = 0;
+  let isSubmitting = false;
   const prevBtn = document.getElementById("wizPrev");
   const nextBtn = document.getElementById("wizNext");
   const subBtn = document.getElementById("wizSubmit");
   const label = document.getElementById("wizardStepLabel");
   const fill = document.getElementById("wizardBarFill");
 
+  const showError = (msg) => {
+    if (!validationBox) return;
+    if (!msg) {
+      validationBox.hidden = true;
+      validationBox.textContent = "";
+    } else {
+      validationBox.hidden = false;
+      validationBox.textContent = msg;
+    }
+  };
+
+  const validateStep = (idx) => {
+    if (idx === 0 && !form.querySelector('input[name="study_area"]:checked')) {
+      showError("Please choose a study area (or select \"Not sure yet\") before continuing.");
+      return false;
+    }
+    if (idx === 2 && !form.querySelector('input[name="budget_max"]:checked')) {
+      showError("Please select an annual tuition budget range (or \"Keep budget open\").");
+      return false;
+    }
+    if (idx === 3 && !form.querySelector('input[name="entrance"]:checked')) {
+      showError("Please select your entrance examination situation.");
+      return false;
+    }
+    if (idx === 4 && !form.querySelector('input[name="priority"]:checked')) {
+      showError("Please select what matters most to you.");
+      return false;
+    }
+    showError("");
+    return true;
+  };
+
   const render = () => {
-    steps.forEach((el, idx) => el.hidden = idx !== current);
+    steps.forEach((el, idx) => { el.hidden = idx !== current; });
     railPills.forEach((pill, idx) => {
       pill.classList.toggle("active", idx === current);
       pill.classList.toggle("done", idx < current);
+      pill.setAttribute("aria-selected", String(idx === current));
     });
     prevBtn.hidden = current === 0;
     nextBtn.hidden = current === steps.length - 1;
     subBtn.hidden = current !== steps.length - 1;
     label.textContent = `STEP ${current + 1} OF ${steps.length}`;
     fill.style.width = `${((current + 1) / steps.length) * 100}%`;
+    showError("");
     if (window.lucide && typeof window.lucide.createIcons === "function") {
       window.lucide.createIcons();
     }
   };
+
   railPills.forEach((pill) => {
     pill.addEventListener("click", () => {
       const target = Number(pill.dataset.goto);
-      if (!Number.isNaN(target) && target >= 0 && target < steps.length) {
-        current = target;
-        render();
-      }
+      if (Number.isNaN(target) || target < 0 || target >= steps.length) return;
+      if (target > current && !validateStep(current)) return;
+      current = target;
+      render();
     });
   });
-  prevBtn.addEventListener("click", () => { if (current > 0) { current--; render(); } });
-  nextBtn.addEventListener("click", () => { if (current < steps.length - 1) { current++; render(); } });
-  render();
+
+  prevBtn.addEventListener("click", () => {
+    if (current > 0) {
+      current--;
+      render();
+    }
+  });
+
+  nextBtn.addEventListener("click", () => {
+    if (current < steps.length - 1 && validateStep(current)) {
+      current++;
+      render();
+    }
+  });
+
+  form.addEventListener("submit", (e) => {
+    if (isSubmitting) {
+      e.preventDefault();
+      return;
+    }
+    if (!validateStep(current)) {
+      e.preventDefault();
+      return;
+    }
+    isSubmitting = true;
+    subBtn.disabled = true;
+    subBtn.textContent = "Preparing your results…";
+  });
 
   const anywhereCheck = document.getElementById("anywhereCheck");
   const stateSelect = document.getElementById("discoverState");
+  const cityInput = document.getElementById("discoverCity");
   stateSelect?.addEventListener("change", () => {
     if (stateSelect.value && anywhereCheck) anywhereCheck.checked = false;
   });
+  cityInput?.addEventListener("input", () => {
+    if (cityInput.value.trim() && anywhereCheck) anywhereCheck.checked = false;
+  });
+  anywhereCheck?.addEventListener("change", () => {
+    if (anywhereCheck.checked) {
+      if (stateSelect) stateSelect.value = "";
+      if (cityInput) cityInput.value = "";
+    }
+  });
+
+  render();
 });
 </script>
 {% endblock %}

@@ -24,12 +24,14 @@ def test_guided_discovery_and_eligibility_labels(test_app, client, tmp_path):
             "entrance": "eapcet",
             "priority": "academics",
         },
+        follow_redirects=True,
     )
     assert res.status_code == 200
     html = res.get_data(as_text=True)
+    assert "Your Discovery Results Are" in html
     assert "Vasavi College of Engineering" in html
     assert "Conditional" in html
-    assert "never guarantees admission" in html.lower()
+    assert "never guarantees admission" in html.lower() or "do not guarantee admission" in html.lower()
 
     # No-exam check flags exam-required listings honestly
     res_no_exam = client.post(
@@ -41,6 +43,7 @@ def test_guided_discovery_and_eligibility_labels(test_app, client, tmp_path):
             "entrance": "no-exam",
             "priority": "balance",
         },
+        follow_redirects=True,
     )
     assert res_no_exam.status_code == 200
     assert "Not eligible" in res_no_exam.get_data(as_text=True)

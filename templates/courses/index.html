@@ -4,7 +4,7 @@
 {% block content %}
 {{ page_hero(
   eyebrow="NON-MEDICAL COURSE ECOSYSTEM",
-  title_html="Explore courses by <em>related family,</em> not random lists.",
+  title_html="Explore courses by <em>subject area</em> instead of browsing unrelated lists.",
   subtitle="Discover 90+ recognized non-medical undergraduate programmes across 10 connected families — from Computing and Semiconductors to Design, Agriculture, Law, Media, and Business.",
   image_file="page-courses.jpg",
   actions_html='<a class="button button-amber" href="' ~ url_for("courses.explore_map") ~ '">Open Interactive Visual Map ✦</a><a class="button button-outline" href="' ~ url_for("courses.compare_courses_view") ~ '">Compare Courses ⇄</a>'
@@ -56,7 +56,7 @@
           <p>{{ c.concept_hook or c.simple_explanation }}</p>
         </div>
         <div class="strip-actions">
-          <a class="button button-amber btn-sm" href="{{ url_for('courses.course_detail', slug=c.slug) }}">Enter Course World →</a>
+          <a class="button button-amber btn-sm" href="{{ url_for('courses.course_detail', slug=c.slug) }}">Explore Course Details →</a>
           <a class="button button-outline btn-sm" href="{{ url_for('courses.compare_courses_view', c1=c.slug) }}">Compare ⇄</a>
         </div>
       </article>
@@ -71,7 +71,7 @@
     {% endif %}
   {% else %}
     <div class="notice-banner">
-      <strong>Note on completeness:</strong> COLLEGENTRA organizes recognized non-medical undergraduate pathways into 10 extensible families. New programmes can be added through Excel without changing code. Medical/healthcare clinical programmes are intentionally excluded.
+      <strong>Note on completeness:</strong> COLLEGENTRA groups non-medical undergraduate study options into 10 subject families. More programmes can be added as the directory grows. Medical/healthcare clinical programmes are intentionally excluded.
     </div>
 
     <!-- 10 Family Ecosystem Panels (replaces repetitive uniform 3-card grid) -->

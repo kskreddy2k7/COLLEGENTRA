@@ -3,13 +3,13 @@
 {% block title %}All-India College Discovery — COLLEGENTRA{% endblock %}
 {% block content %}
 {{ page_hero(
-  eyebrow="GOOGLE SHEETS + VERIFIED COLLEGE DIRECTORY",
+  eyebrow="ALL-INDIA COLLEGE DIRECTORY",
   title_html="Explore recognized colleges across India — <em>transparently.</em>",
-  subtitle="Compare private, deemed, autonomous, and state institutions across 10 non-medical departments. Verified official fees and indicative estimates are always clearly separated, and missing figures are honestly shown as Not published.",
+  subtitle="Compare private, deemed, autonomous, and state institutions across 10 non-medical departments. Official fees and indicative estimates are always clearly separated, and missing figures are honestly shown as Not published.",
   image_file="hero-campus.jpg",
   pills=[
     "Directory scope: Non-medical UG institutions",
-    "Active records: Synced via Google Sheets & SQLite"
+    "Updated college, course & fee directory"
   ]
 ) }}
 
@@ -327,8 +327,8 @@
         </div>
       {% else %}
         <div class="empty-state-box">
-          <h3>No college records found in SQLite</h3>
-          <p>Run Google Sheets synchronization from the Admin dashboard or CLI (`python sync_excel.py --google-sheets`) to load verified institutions.</p>
+          <h3>College information is being prepared.</h3>
+          <p>We currently don't have published college directory records to display here. You can still explore our non-medical courses, degrees, and admission guides.</p>
           <div style="margin-top:18px;display:flex;gap:12px;flex-wrap:wrap;">
             <a class="button button-dark" href="{{ url_for('courses.courses_index') }}">Explore Courses First →</a>
             <a class="button button-outline" href="{{ url_for('admissions.admissions_index') }}">Explore Admission Routes</a>

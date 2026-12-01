@@ -7,7 +7,7 @@ def test_homepage_renders_brand_and_navigation(client):
     assert res.status_code == 200
     html = res.get_data(as_text=True)
     assert "COLLEGENTRA" in html
-    assert "Learn from a" in html
+    assert "Discover your" in html
     assert "you imagine." in html
     assert "menuToggle" in html
     assert "/degrees" in html

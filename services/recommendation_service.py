@@ -1,34 +1,198 @@
-"""Guided 5-step student discovery and explainable eligibility/college matching service."""
+"""Guided 5-step student discovery and transparent college/course matching service."""
 from __future__ import annotations
 
+import re
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from models.college import College
+from models.college import (
+    AdmissionRoute,
+    Campus,
+    College,
+    Department,
+    FeeRecord,
+    HostelCost,
+    PlacementReport,
+    Source,
+)
 from models.course import CollegeCourse, Course
 from services.college_service import _build_exclusion_clause
 
-
-STUDY_AREA_TO_CATEGORIES: dict[str, list[str]] = {
-    "engineering": ["Computers", "Electronics", "Mechanical & Manufacturing", "Infrastructure & Core"],
-    "science": ["Science & Computing"],
-    "computing": ["Computers", "Science & Computing"],
-    "business": ["Business & Commerce"],
-    "architecture": ["Architecture & Design"],
-    "design": ["Architecture & Design"],
-    "not-sure": [
-        "Computers",
-        "Electronics",
-        "Mechanical & Manufacturing",
-        "Infrastructure & Core",
-        "Science & Computing",
-        "Business & Commerce",
-        "Architecture & Design",
-        "Agriculture & Allied",
-    ],
+STUDY_AREA_META: dict[str, dict[str, Any]] = {
+    "engineering": {
+        "label": "Engineering & Technology",
+        "course_categories": [
+            "Computers",
+            "Electronics",
+            "Mechanical & Manufacturing",
+            "Infrastructure & Core",
+            "Chemical & Materials",
+        ],
+        "department_names": {
+            "Computing",
+            "Electronics",
+            "Machines & Robotics",
+            "Infrastructure",
+            "Materials & Process",
+        },
+        "keywords": ("b.tech", "b.e", "engineering", "cse", "ece", "eee", "mechanical", "civil", "chemical", "aerospace"),
+    },
+    "computing": {
+        "label": "Computer Applications & IT",
+        "course_categories": ["Computers", "Science & Computing"],
+        "department_names": {"Computing"},
+        "keywords": ("bca", "computer", "cse", "it", "ai", "data", "software", "cyber", "ict", "computing"),
+    },
+    "science": {
+        "label": "Science & Mathematics",
+        "course_categories": ["Science & Computing", "Chemical & Materials"],
+        "department_names": {"Pure Science"},
+        "keywords": ("b.sc", "m.sc", "physics", "chemistry", "mathematics", "statistics", "biotech", "science"),
+    },
+    "business": {
+        "label": "Business & Commerce",
+        "course_categories": ["Business & Commerce"],
+        "department_names": {"Business & Finance"},
+        "keywords": ("bba", "b.com", "bms", "management", "finance", "commerce", "economics", "business"),
+    },
+    "architecture": {
+        "label": "Architecture & Planning",
+        "course_categories": ["Architecture & Design", "Infrastructure & Core"],
+        "department_names": {"Design & Built Space", "Infrastructure"},
+        "keywords": ("b.arch", "b.plan", "architecture", "planning", "civil"),
+    },
+    "design": {
+        "label": "Design & Creative Arts",
+        "course_categories": ["Architecture & Design"],
+        "department_names": {"Design & Built Space"},
+        "keywords": ("b.des", "design", "ux", "fashion", "interior"),
+    },
+    "agriculture": {
+        "label": "Agriculture & Earth Sciences",
+        "course_categories": ["Agriculture & Allied"],
+        "department_names": {"Agriculture & Earth"},
+        "keywords": ("agriculture", "horticulture", "forestry", "agribusiness", "food technology"),
+    },
+    "law-humanities": {
+        "label": "Law, Media & Humanities",
+        "course_categories": ["Law, Humanities & Education", "Law & Humanities"],
+        "department_names": {"Law, Media & Society"},
+        "keywords": ("law", "llb", "media", "journalism", "arts", "humanities", "psychology", "liberal"),
+    },
+    "not-sure": {
+        "label": "Open / All Non-Medical Areas",
+        "course_categories": [
+            "Computers",
+            "Electronics",
+            "Mechanical & Manufacturing",
+            "Infrastructure & Core",
+            "Chemical & Materials",
+            "Science & Computing",
+            "Business & Commerce",
+            "Architecture & Design",
+            "Agriculture & Allied",
+            "Law, Humanities & Education",
+        ],
+        "department_names": set(),
+        "keywords": (),
+    },
 }
+
+BUDGET_LABELS: dict[str, str] = {
+    "50000": "Up to ₹50,000 / year",
+    "125000": "Up to ₹1.25 Lakh / year",
+    "250000": "Up to ₹2.5 Lakh / year",
+    "500000": "Up to ₹5 Lakh / year",
+    "any": "Open / Any budget",
+}
+
+ENTRANCE_LABELS: dict[str, str] = {
+    "eapcet": "EAPCET / State CET",
+    "jee": "JEE Main",
+    "other": "Other examination (CUET / NATA / UCEED / University test)",
+    "no-exam": "Class 12 merit / No entrance exam",
+    "exploring": "Exploring all admission routes",
+}
+
+PRIORITY_LABELS: dict[str, str] = {
+    "academics": "Academics & Curriculum",
+    "placements": "Placement Information",
+    "fees": "Lowest Annual Tuition",
+    "location": "Preferred Location",
+    "hostel": "Hostel & Campus Facilities",
+    "internships": "Practical & Project Exposure",
+    "balance": "Balanced Overall Preferences",
+}
+
+
+def normalize_discovery_answers(raw: dict[str, Any] | None) -> dict[str, str]:
+    """Sanitize incoming 5-step discovery answers into consistent string fields."""
+    raw = raw or {}
+    study_area = (raw.get("study_area") or "not-sure").strip().lower()
+    if study_area not in STUDY_AREA_META:
+        study_area = "not-sure"
+
+    state = (raw.get("state") or "").strip()
+    city = (raw.get("city") or "").strip()
+    raw_anywhere = str(raw.get("anywhere") or "").strip().lower()
+    if raw_anywhere in {"1", "true", "yes", "on"}:
+        anywhere = "1"
+        state = ""
+        city = ""
+    elif state or city:
+        anywhere = ""
+    else:
+        anywhere = "1"
+
+    budget_raw = str(raw.get("budget_max") or "any").strip()
+    if not budget_raw:
+        budget_raw = "any"
+
+    entrance = (raw.get("entrance") or "exploring").strip().lower()
+    if entrance not in ENTRANCE_LABELS:
+        entrance = "exploring"
+
+    priority = (raw.get("priority") or "balance").strip().lower()
+    if priority not in PRIORITY_LABELS:
+        priority = "balance"
+
+    return {
+        "study_area": study_area,
+        "state": state,
+        "city": city,
+        "anywhere": anywhere,
+        "budget_max": budget_raw,
+        "entrance": entrance,
+        "priority": priority,
+    }
+
+
+def format_discovery_summary(answers: dict[str, str]) -> list[dict[str, str]]:
+    """Convert normalized answers into structured Student Discovery Summary cards."""
+    norm = normalize_discovery_answers(answers)
+    if norm["anywhere"] == "1":
+        loc_val = "Anywhere in India"
+    elif norm["state"] and norm["city"]:
+        loc_val = f"{norm['city']}, {norm['state']}"
+    else:
+        loc_val = norm["state"] or norm["city"] or "Anywhere in India"
+
+    budget_val = BUDGET_LABELS.get(norm["budget_max"])
+    if not budget_val:
+        try:
+            budget_val = f"Up to ₹{int(float(norm['budget_max'])):,} / year"
+        except (TypeError, ValueError):
+            budget_val = "Open / Any budget"
+
+    return [
+        {"step": "Step 1", "label": "Study Area", "value": STUDY_AREA_META[norm["study_area"]]["label"]},
+        {"step": "Step 2", "label": "Preferred Location", "value": loc_val},
+        {"step": "Step 3", "label": "Annual Tuition Budget", "value": budget_val},
+        {"step": "Step 4", "label": "Entrance Examination", "value": ENTRANCE_LABELS[norm["entrance"]]},
+        {"step": "Step 5", "label": "Your Priority", "value": PRIORITY_LABELS[norm["priority"]]},
+    ]
 
 
 def assess_course_eligibility(
@@ -42,7 +206,7 @@ def assess_course_eligibility(
 
     if not elig_text and not exam_text and not route_text:
         return (
-            "Not verified",
+            "Verification Pending",
             "Official eligibility and entrance criteria for this course have not been verified in the current dataset.",
         )
 
@@ -53,12 +217,12 @@ def assess_course_eligibility(
         if any(k in route_lower for k in ("merit", "class 12", "direct merit", "counselling without")):
             return (
                 "Conditional",
-                f"Course mentions merit/institutional route ({route_text or 'check rules'}), subject to meeting Class 12 marks ({elig_text or 'verify official eligibility'}).",
+                f"Mentions Class 12 merit / direct institutional route ({route_text or 'check rules'}), subject to marks eligibility ({elig_text or 'verify official criteria'}).",
             )
         if exam_text and "none" not in exam_lower and "merit" not in exam_lower:
             return (
                 "Not eligible",
-                f"This listing specifies {exam_text}. Explore merit-based routes or check if the institution accepts Class 12 merit.",
+                f"This listing specifies {exam_text}. Check whether an institutional Class 12 merit route is offered.",
             )
         return (
             "Conditional",
@@ -66,28 +230,146 @@ def assess_course_eligibility(
         )
 
     if entrance_situation in {"eapcet", "jee", "other"}:
-        key_map = {"eapcet": "eapcet", "jee": "jee", "other": ""}
-        token = key_map[entrance_situation]
+        token = {"eapcet": "eapcet", "jee": "jee", "other": ""}[entrance_situation]
         if token and token in exam_lower:
             return (
                 "Conditional",
-                f"Matches your exam track ({exam_text}). Final eligibility depends on Class 12 subjects/percentage ({elig_text or 'check rules'}) and official counselling cutoffs.",
+                f"Accepts {exam_text}. Final eligibility depends on Class 12 requirements ({elig_text or 'check official portal'}) and seat allotment.",
             )
         if not exam_text:
-            return (
-                "Not verified",
-                "Entrance exam requirement is not published for this course.",
-            )
+            return ("Verification Pending", "Entrance exam requirement is not published for this course.")
         return (
             "Conditional",
-            f"Listed exam is {exam_text}; check whether your score or Class 12 merit route is accepted under current official rules.",
+            f"Listed entrance exam: {exam_text}. Check whether your exam score or merit route is accepted officially.",
         )
 
-    # Exploring options
     return (
         "Conditional",
-        f"Verify academic prerequisites ({elig_text or 'Class 12 subject rules'}) and entrance/merit route ({exam_text or route_text or 'not published'}).",
+        f"Verify Class 12 eligibility ({elig_text or 'see prospectus'}) and admission route ({exam_text or route_text or 'Not Published'}).",
     )
+
+
+def _course_matches_study_area(cc: CollegeCourse, area_key: str) -> bool:
+    if area_key == "not-sure":
+        return True
+    meta = STUDY_AREA_META[area_key]
+    if cc.department_name and cc.department_name in meta["department_names"]:
+        return True
+    haystack = f"{cc.course_name or ''} {cc.branch_name or ''} {cc.degree or ''} {cc.specialization or ''}".lower()
+    return any(
+        (re.search(rf"\b{re.escape(kw)}\b", haystack) if len(kw) <= 3 else (kw in haystack))
+        for kw in meta["keywords"]
+    )
+
+
+def _college_matches_study_area(
+    ccs: list[CollegeCourse],
+    depts: list[Department],
+    area_key: str,
+) -> tuple[bool, list[CollegeCourse]]:
+    if area_key == "not-sure":
+        return True, ccs
+    meta = STUDY_AREA_META[area_key]
+    matched_ccs = [cc for cc in ccs if _course_matches_study_area(cc, area_key)]
+    dept_match = any(d.department_name in meta["department_names"] for d in depts if d.department_name)
+    if matched_ccs or dept_match:
+        return True, matched_ccs or ccs
+    # Exclude institutions that explicitly list programmes/departments only in unrelated fields
+    return False, []
+
+
+def _extract_fee_summary(
+    ccs: list[CollegeCourse],
+    fees: list[FeeRecord],
+    college: College,
+) -> dict[str, Any]:
+    """Compute strictly separated Official Fee vs Indicative Estimate summary."""
+    official_amounts: list[float] = [
+        float(cc.tuition_fee) for cc in ccs if cc.tuition_fee is not None and cc.tuition_fee > 0
+    ]
+    indicative_amounts: list[float] = []
+    fee_year = next((f.academic_year for f in fees if f.academic_year), None) or (
+        next((cc.academic_year for cc in ccs if cc.academic_year), None)
+    )
+
+    for fr in fees:
+        is_ind = (fr.fee_type or "").lower().startswith("indicative") or (
+            fr.verification_status or ""
+        ).lower() == "indicative estimate"
+        if fr.tuition_fee_annual is not None and fr.tuition_fee_annual > 0:
+            if is_ind:
+                indicative_amounts.append(float(fr.tuition_fee_annual))
+            else:
+                official_amounts.append(float(fr.tuition_fee_annual))
+
+    if official_amounts:
+        return {
+            "label": "Official Fee",
+            "min_annual": min(official_amounts),
+            "max_annual": max(official_amounts),
+            "year": fee_year,
+            "note": None,
+        }
+    if indicative_amounts or college.indicative_fee_range:
+        return {
+            "label": "Indicative Estimate",
+            "min_annual": min(indicative_amounts) if indicative_amounts else None,
+            "max_annual": max(indicative_amounts) if indicative_amounts else None,
+            "year": fee_year or "2026-27",
+            "note": college.indicative_fee_range,
+        }
+    return {
+        "label": "Not Published",
+        "min_annual": None,
+        "max_annual": None,
+        "year": fee_year,
+        "note": None,
+    }
+
+
+def _extract_admission_summary(
+    college: College,
+    ccs: list[CollegeCourse],
+    routes: list[AdmissionRoute],
+    entrance: str,
+) -> dict[str, Any]:
+    """Separate accepted exams from counselling vs institutional admission routes."""
+    exams: list[str] = []
+    if college.entrance_routes_summary:
+        exams.append(college.entrance_routes_summary)
+    for cc in ccs:
+        if cc.entrance_exam and cc.entrance_exam not in exams:
+            exams.append(cc.entrance_exam)
+
+    route_types: list[str] = []
+    for r in routes:
+        rc = (r.route_category or "").strip()
+        if rc and rc not in route_types:
+            route_types.append(rc)
+    for cc in ccs:
+        ar = (cc.admission_route or "").strip()
+        if ar and ar not in route_types:
+            route_types.append(ar)
+
+    elig_notes = [r.eligibility for r in routes if r.eligibility] + [cc.eligibility for cc in ccs if cc.eligibility]
+    joined_exam = " ".join(exams + route_types).lower()
+
+    track_match = False
+    if entrance == "eapcet" and "eapcet" in joined_exam:
+        track_match = True
+    elif entrance == "jee" and "jee" in joined_exam:
+        track_match = True
+    elif entrance == "other" and any(k in joined_exam for k in ("bitsat", "viteee", "srmjeee", "met", "aeee", "kiitee", "cuet", "nata", "uceed", "university")):
+        track_match = True
+    elif entrance == "no-exam" and any(k in joined_exam for k in ("merit", "class 12", "direct")):
+        track_match = True
+
+    return {
+        "exams_text": "; ".join(exams[:2]) if exams else "Not Published",
+        "routes_text": ", ".join(route_types[:3]) if route_types else "Check Official Prospectus",
+        "eligibility_text": elig_notes[0] if elig_notes else "Verify Class 12 subject & marks rules officially",
+        "track_match": track_match,
+    }
 
 
 def run_guided_discovery(
@@ -95,25 +377,32 @@ def run_guided_discovery(
     answers: dict[str, Any],
     excluded_types: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Filter courses and colleges transparently using the 5-step guided answers."""
-    study_area = (answers.get("study_area") or "not-sure").lower()
-    state_pref = (answers.get("state") or "").strip()
-    city_pref = (answers.get("city") or "").strip()
-    anywhere = bool(answers.get("anywhere")) or (not state_pref and not city_pref)
-    budget_max_raw = answers.get("budget_max")
+    """Filter courses and rank colleges transparently using all 5 student answers."""
+    norm = normalize_discovery_answers(answers)
+    study_area = norm["study_area"]
+    state_pref = norm["state"]
+    city_pref = norm["city"]
+    anywhere = norm["anywhere"] == "1"
+    entrance = norm["entrance"]
+    priority = norm["priority"]
+
     try:
-        budget_max = float(budget_max_raw) if budget_max_raw not in (None, "", "any") else None
+        budget_max = float(norm["budget_max"]) if norm["budget_max"] not in ("", "any") else None
     except (TypeError, ValueError):
         budget_max = None
-    entrance = (answers.get("entrance") or "exploring").lower()
-    priority = (answers.get("priority") or "balance").lower()
 
-    # 1. Suggest relevant Courses
-    target_categories = STUDY_AREA_TO_CATEGORIES.get(study_area, STUDY_AREA_TO_CATEGORIES["not-sure"])
+    excl = _build_exclusion_clause(excluded_types or [])
+    count_stmt = select(func.count(College.college_id))
+    if excl is not None:
+        count_stmt = count_stmt.where(excl)
+    total_colleges_in_db = int(session.execute(count_stmt).scalar() or 0)
+
+    # 1. Recommended Courses for Step 1 Study Area
+    area_meta = STUDY_AREA_META[study_area]
     courses = list(
         session.execute(
             select(Course)
-            .where(Course.category.in_(target_categories))
+            .where(Course.category.in_(area_meta["course_categories"]))
             .order_by(Course.is_featured.desc(), Course.course_name)
             .limit(8)
         )
@@ -121,9 +410,8 @@ def run_guided_discovery(
         .all()
     )
 
-    # 2. Filter Colleges from SQLite (respecting IIT/NIT/IIIT exclusion)
+    # 2. Candidate Colleges matching Location (Step 2)
     stmt = select(College)
-    excl = _build_exclusion_clause(excluded_types or [])
     if excl is not None:
         stmt = stmt.where(excl)
 
@@ -131,63 +419,193 @@ def run_guided_discovery(
         if state_pref:
             stmt = stmt.where(College.state.ilike(f"%{state_pref}%"))
         if city_pref:
-            stmt = stmt.where(College.city.ilike(f"%{city_pref}%"))
+            like_city = f"%{city_pref}%"
+            campus_city_cids = set(
+                session.execute(
+                    select(Campus.college_id).where(
+                        or_(Campus.city.ilike(like_city), Campus.district.ilike(like_city), Campus.campus_name.ilike(like_city))
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            cond = or_(
+                College.city.ilike(like_city),
+                College.district.ilike(like_city),
+                College.college_id.in_(campus_city_cids) if campus_city_cids else False,
+            )
+            stmt = stmt.where(cond)
 
     colleges = list(session.execute(stmt).scalars().all())
+    cids = [c.college_id for c in colleges]
+
+    # Preload related records cleanly
+    cc_map: dict[str, list[CollegeCourse]] = {}
+    dept_map: dict[str, list[Department]] = {}
+    fee_map: dict[str, list[FeeRecord]] = {}
+    route_map: dict[str, list[AdmissionRoute]] = {}
+    place_map: dict[str, list[PlacementReport]] = {}
+    hostel_map: dict[str, list[HostelCost]] = {}
+    src_ids: set[str] = {c.source_id for c in colleges if c.source_id}
+
+    if cids:
+        for row in session.execute(select(CollegeCourse).where(CollegeCourse.college_id.in_(cids))).scalars().all():
+            cc_map.setdefault(row.college_id, []).append(row)
+        for row in session.execute(select(Department).where(Department.college_id.in_(cids))).scalars().all():
+            dept_map.setdefault(row.college_id, []).append(row)
+        for row in session.execute(select(FeeRecord).where(FeeRecord.college_id.in_(cids))).scalars().all():
+            fee_map.setdefault(row.college_id, []).append(row)
+        for row in session.execute(select(AdmissionRoute).where(AdmissionRoute.college_id.in_(cids))).scalars().all():
+            route_map.setdefault(row.college_id, []).append(row)
+        for row in session.execute(select(PlacementReport).where(PlacementReport.college_id.in_(cids))).scalars().all():
+            place_map.setdefault(row.college_id, []).append(row)
+        for row in session.execute(select(HostelCost).where(HostelCost.college_id.in_(cids))).scalars().all():
+            hostel_map.setdefault(row.college_id, []).append(row)
+
+    src_map = {
+        s.source_id: s for s in session.execute(select(Source).where(Source.source_id.in_(src_ids))).scalars().all()
+    } if src_ids else {}
+
+    restrictive_factors: list[str] = []
+    if not anywhere:
+        restrictive_factors.append(f"Location filter ({city_pref + ', ' if city_pref else ''}{state_pref or 'selected city'})")
+    if budget_max is not None:
+        restrictive_factors.append(f"Annual tuition ceiling (₹{int(budget_max):,}/yr)")
+    if study_area != "not-sure":
+        restrictive_factors.append(f"Study area ({area_meta['label']})")
+
     matches: list[dict[str, Any]] = []
-
     for col in colleges:
-        ccs = list(
-            session.execute(select(CollegeCourse).where(CollegeCourse.college_id == col.college_id))
-            .scalars()
-            .all()
-        )
-        # Filter by budget if specified and fee is known; keep unpublished fees separately noted
-        relevant_ccs = ccs
-        if budget_max is not None and ccs:
-            within = [cc for cc in ccs if cc.tuition_fee is None or cc.tuition_fee <= budget_max]
-            if not within:
-                continue
-            relevant_ccs = within
+        ccs = cc_map.get(col.college_id, [])
+        depts = dept_map.get(col.college_id, [])
+        fees = fee_map.get(col.college_id, [])
+        routes = route_map.get(col.college_id, [])
+        pls = place_map.get(col.college_id, [])
+        hostels = hostel_map.get(col.college_id, [])
 
-        best_cc = relevant_ccs[0] if relevant_ccs else None
-        if best_cc:
-            elig_status, elig_note = assess_course_eligibility(best_cc, entrance)
+        # A. Study area filter
+        area_ok, matched_ccs = _college_matches_study_area(ccs, depts, study_area)
+        if not area_ok:
+            continue
+
+        # C. Budget filter
+        fee_info = _extract_fee_summary(matched_ccs or ccs, fees, col)
+        min_known_fee = fee_info["min_annual"]
+        if budget_max is not None and min_known_fee is not None and min_known_fee > budget_max:
+            continue
+
+        # D. Entrance & Eligibility
+        sample_cc = matched_ccs[0] if matched_ccs else (ccs[0] if ccs else None)
+        if sample_cc:
+            elig_status, elig_note = assess_course_eligibility(sample_cc, entrance)
         else:
             elig_status, elig_note = (
-                "Not verified",
-                "Course offerings and eligibility are awaiting import/verification for this institution.",
+                "Verification Pending",
+                "Detailed course eligibility has not been published for this institution yet.",
             )
+        adm_info = _extract_admission_summary(col, matched_ccs or ccs, routes, entrance)
 
-        reasons = []
+        # E. Exploratory Priority Score (transparent, non-official)
+        score = 50.0
+        if study_area != "not-sure" and matched_ccs:
+            score += min(15.0, len(matched_ccs) * 3.0)
+        if adm_info["track_match"]:
+            score += 12.0
+        if (col.verification_status or "").lower() == "verified":
+            score += 6.0
+
+        has_median = any(p.median_salary is not None for p in pls)
+        if priority == "fees":
+            if min_known_fee is not None:
+                score += max(0.0, (500000.0 - min_known_fee) / 500000.0) * 25.0
+            if (col.management_type or "").lower() == "government":
+                score += 12.0
+        elif priority == "placements":
+            if has_median:
+                score += 24.0
+            if col.nirf_rank:
+                score += max(2.0, (120 - min(col.nirf_rank, 120)) / 10.0)
+        elif priority == "academics":
+            if col.naac_grade or col.accreditation:
+                score += 14.0
+            if col.nirf_rank:
+                score += max(4.0, (120 - min(col.nirf_rank, 120)) / 8.0)
+            score += min(10.0, len(depts) * 2.0)
+        elif priority == "location":
+            if not anywhere and city_pref and col.city and city_pref.lower() in col.city.lower():
+                score += 20.0
+            if not anywhere and state_pref and col.state and state_pref.lower() in col.state.lower():
+                score += 15.0
+        elif priority == "hostel":
+            if (col.hostel_available or "").lower() == "yes" or hostels:
+                score += 24.0
+        else:
+            if min_known_fee is not None and min_known_fee <= 300000:
+                score += 8.0
+            if col.naac_grade or col.nirf_rank:
+                score += 10.0
+            if has_median:
+                score += 8.0
+
+        reasons: list[str] = []
+        if study_area != "not-sure":
+            reasons.append(f"Offers programmes relevant to {area_meta['label']}")
         if not anywhere and state_pref and col.state and state_pref.lower() in col.state.lower():
-            reasons.append(f"Located in {col.state}")
-        if budget_max is not None and best_cc and best_cc.tuition_fee is not None:
-            reasons.append(f"Listed tuition ₹{int(best_cc.tuition_fee):,}/yr within your budget")
-        elif budget_max is not None:
-            reasons.append("Tuition fee is not yet published — verify directly")
-        if priority == "hostel" and (col.hostel_available or "").lower() == "yes":
-            reasons.append("Hostel availability recorded")
-        if priority == "fees" and (col.management_type or "").lower() == "government":
-            reasons.append("Government institution (typically lower statutory tuition)")
+            reasons.append(f"Located in {col.city or col.district or ''}, {col.state}".strip(" ,"))
+        if fee_info["label"] == "Official Fee" and min_known_fee is not None:
+            reasons.append(f"Official annual tuition from ₹{int(min_known_fee):,}")
+        elif fee_info["label"] == "Indicative Estimate":
+            reasons.append(f"Indicative tuition estimate: {fee_info['note'] or 'see official site'}")
+        else:
+            reasons.append("Tuition fee is Not Published — verify directly")
+        if adm_info["track_match"]:
+            reasons.append(f"Accepts {adm_info['exams_text']}")
+        if priority == "hostel" and ((col.hostel_available or "").lower() == "yes" or hostels):
+            reasons.append("Hostel facilities recorded")
 
+        v_raw = (col.verification_status or "Verification Pending").strip()
+        verif_display = "Verification Pending" if v_raw.lower() in {"awaiting verification", "not verified", ""} else v_raw
+
+        src_obj = src_map.get(col.source_id) if col.source_id else None
         matches.append(
             {
                 "college": col,
-                "sample_course": best_cc,
+                "sample_course": sample_cc,
+                "programmes": sorted({cc.course_name for cc in (matched_ccs or ccs) if cc.course_name})[:4],
+                "departments": sorted({d.department_name for d in depts if d.department_name})[:4],
+                "fee_info": fee_info,
+                "admission_info": adm_info,
                 "eligibility_status": elig_status,
                 "eligibility_note": elig_note,
-                "reasons": reasons or ["Matches your open exploration filters"],
+                "verif_display": verif_display,
+                "source_title": src_obj.source_title if src_obj else None,
+                "source_url": src_obj.source_url if src_obj else None,
+                "exploratory_score": round(score, 1),
+                "reasons": reasons,
             }
         )
 
+    matches.sort(key=lambda m: (-m["exploratory_score"], m["college"].college_name.lower()))
+
+    if total_colleges_in_db == 0:
+        state_status = "DATA_NOT_AVAILABLE"
+    elif not matches:
+        state_status = "NO_MATCHES"
+    else:
+        state_status = "RESULTS_AVAILABLE"
+
     return {
-        "answers": answers,
+        "status": state_status,
+        "answers": norm,
+        "summary_cards": format_discovery_summary(norm),
         "suggested_courses": courses,
-        "college_matches": matches[:20],
+        "college_matches": matches[:24],
         "total_colleges_matched": len(matches),
+        "total_colleges_in_db": total_colleges_in_db,
+        "restrictive_factors": restrictive_factors,
         "disclaimer": (
-            "Guided discovery narrows down options for exploration only. "
-            "It never guarantees admission, and final eligibility must be checked against official annual counselling rules."
+            "These results are intended to help you explore suitable options. They do not guarantee "
+            "admission or confirm eligibility. Always verify current fees, eligibility, deadlines and "
+            "admission requirements through the institution's official website."
         ),
     }

@@ -54,7 +54,7 @@
 
 <!-- Sticky Section Jump Bar -->
 <nav class="sticky-subnav" aria-label="Course world sections">
-  <a href="#world-system">System Map</a>
+  <a href="#world-system">How This Field Works</a>
   {% if lessons %}<a href="#visual-map">Interactive Lessons</a>{% endif %}
   <a href="#learning-order">Learning Order</a>
   <a href="#what-you-build">Projects &amp; Tools</a>
@@ -143,7 +143,7 @@
 <section class="section" id="learning-order">
   <div class="section-heading compact-heading">
     <div>
-      <div class="eyebrow dark-eyebrow">MEANINGFUL DISCOVERY ORDER</div>
+      <div class="eyebrow dark-eyebrow">LEARNING PATH: STEP BY STEP</div>
       <h2>How learning builds — <em>step by step.</em></h2>
     </div>
     <p>An illustrative 8-level progression from beginner curiosity to college selection (not a claim that every university uses the exact same semester sequence).</p>
@@ -215,7 +215,7 @@
 
     <div class="detail-card">
       <span class="kicker">ILLUSTRATIVE 4-YEAR LEARNING JOURNEY</span>
-      <h3>How Skills Mature Over Time (Non-Official)</h3>
+      <h3>How Skills Can Develop Over Time (Illustrative Guide)</h3>
       <div class="roadmap-list">
         {% for step in roadmap %}
         <div class="roadmap-item">
@@ -250,7 +250,7 @@
       <h3><a href="{{ url_for('courses.course_detail', slug=rel.course.slug) }}">{{ rel.course.course_name }}</a></h3>
       <p>{{ rel.explanation }}</p>
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:auto;">
-        <a class="card-cta-link" href="{{ url_for('courses.course_detail', slug=rel.course.slug) }}">Explore →</a>
+        <a class="card-cta-link" href="{{ url_for('courses.course_detail', slug=rel.course.slug) }}">Explore This Course →</a>
         <a class="card-cta-link" href="{{ url_for('courses.compare_courses_view', c1=course.slug, c2=rel.course.slug) }}">Compare With {{ course.short_name or course.course_name }} ⇄</a>
       </div>
     </article>

@@ -1,17 +1,17 @@
 {% extends "base.html" %}
 {% from "components/_hero.html" import page_hero %}
-{% block title %}College Decision Studio — COLLEGENTRA{% endblock %}
+{% block title %}Compare Colleges Side by Side — COLLEGENTRA{% endblock %}
 {% block content %}
 {{ page_hero(
-  eyebrow="COLLEGE DECISION STUDIO",
-  title_html="Compare up to 4 colleges — <em>on your own priorities.</em>",
-  subtitle="Adjust what matters most to you (fees, verified placements, academics, location, facilities). We explain trade-offs in plain words and never hide missing data behind an arbitrary score.",
+  eyebrow="FACTUAL COLLEGE COMPARISON",
+  title_html="Compare up to 4 colleges — <em>side by side on real records.</em>",
+  subtitle="Review published fees, indicative fee estimates, entrance examinations, programmes, accreditation, placements, and sources cleanly without arbitrary scoring.",
   image_file="hero-campus.jpg"
 ) }}
 
 <section class="section">
   <form class="search-bar-panel" method="get" action="{{ url_for('comparison.compare_colleges') }}">
-    <h3 style="margin-top:0;">1. Select up to 4 Colleges</h3>
+    <h3 style="margin-top:0;">Select up to 4 Colleges to Compare</h3>
     {% if available_colleges %}
     <div class="compare-picker-grid">
       {% for i in range(1, 5) %}
@@ -21,99 +21,269 @@
           <option value="">-- Optional --</option>
           {% set current_sel = selected_slugs[i-1] if i-1 < selected_slugs|length else '' %}
           {% for col in available_colleges %}
-            <option value="{{ col.slug }}" {% if current_sel == col.slug %}selected{% endif %}>{{ col.college_name }} ({{ col.state or '' }})</option>
+            <option value="{{ col.slug }}" {% if current_sel == col.slug %}selected{% endif %}>{{ col.college_name }}{% if col.state %} ({{ col.state }}){% endif %}</option>
           {% endfor %}
         </select>
       </label>
       {% endfor %}
     </div>
 
-    <h3 style="margin-top:22px;">2. Personalize Your Priority Weights</h3>
-    <div class="weights-grid">
-      {% for key, label in [('placements', 'Placements'), ('fees', 'Fees'), ('academics', 'Academics'), ('location', 'Location'), ('facilities', 'Facilities')] %}
-      <label class="weight-item">
-        <span>{{ label }}: <strong id="val_{{ key }}">{{ comparison.weights[key] }}</strong>%</span>
-        <input type="range" name="w_{{ key }}" min="0" max="100" value="{{ comparison.weights[key] }}"
-               oninput="document.getElementById('val_{{ key }}').textContent = this.value">
-      </label>
-      {% endfor %}
-    </div>
-    <div style="margin-top:18px;display:flex;gap:12px;flex-wrap:wrap;">
-      <button type="submit" class="button button-dark">Update Comparison →</button>
+    <div style="margin-top:18px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+      <button type="submit" class="button button-amber">Compare Selected Colleges →</button>
+      <a class="button button-ghost" href="{{ url_for('colleges.colleges_index') }}">Browse All Colleges</a>
     </div>
     {% else %}
     <div class="empty-state-box">
-      <h3>No colleges imported yet</h3>
-      <p>Sync your verified Excel workbook (<code>python sync_excel.py</code>) first, then come back here to compare up to 4 colleges side by side.</p>
+      <h3>College information is being prepared.</h3>
+      <p>No synchronized college directory records are currently available to compare. Check back soon or explore available non-medical courses.</p>
       <a class="button button-outline" href="{{ url_for('colleges.colleges_index') }}">Check College Directory →</a>
     </div>
     {% endif %}
   </form>
 
   {% if comparison.columns %}
-    {% if comparison.tradeoffs %}
-    <div class="tradeoff-panel">
-      <h3>Plain-Language Trade-Offs</h3>
-      <ul class="clean-list">
-        {% for t in comparison.tradeoffs %}<li>{{ t }}</li>{% endfor %}
-      </ul>
-    </div>
-    {% endif %}
-
     {% if current_user.is_authenticated %}
     <form method="post" action="{{ url_for('comparison.save_comparison') }}" class="save-comp-bar">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {% for col_data in comparison.columns %}
         <input type="hidden" name="c{{ loop.index }}" value="{{ col_data.college.slug }}">
       {% endfor %}
-      {% for key, val in comparison.weights.items() %}
-        <input type="hidden" name="w_{{ key }}" value="{{ val }}">
-      {% endfor %}
       <input type="text" name="title" placeholder="Name this comparison (e.g. Hyderabad ECE Shortlist)" required>
       <button type="submit" class="button button-amber">Save Comparison to My Future →</button>
     </form>
     {% else %}
     <div class="notice-banner" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
-      <span><strong>Want to keep this shortlist?</strong> Create a free account to save comparisons and your priority weights.</span>
+      <span><strong>Want to keep this shortlist?</strong> Sign in or create a free account to save this side-by-side college comparison.</span>
       <a class="hero-btn-secondary" href="{{ url_for('auth.smart_prompt', intent='save_comparison', next=request.full_path) }}"
          data-auth-prompt
          data-prompt-title="Save this comparison for later."
-         data-prompt-subtitle="Sign in to keep your custom priority weights and shortlisted colleges together."
+         data-prompt-subtitle="Sign in to keep your shortlisted colleges together and revisit them anytime."
          data-prompt-href="{{ url_for('auth.smart_prompt', intent='save_comparison', next=request.full_path) }}">Save Comparison →</a>
     </div>
     {% endif %}
 
-    <div class="table-scroll">
-      <table class="compare-table">
+    <div class="table-scroll comparison-matrix-scroll">
+      <table class="compare-table compare-table-sticky">
         <thead>
           <tr>
-            <th>Comparison Dimension</th>
+            <th>Comparison Fact</th>
             {% for item in comparison.columns %}
             <th>
-              <span class="kicker">{{ item.college.institution_type | display_val }}</span><br>
+              <span class="kicker">{{ item.college.institution_type | display_val('Not Published') }}</span><br>
               <a href="{{ url_for('colleges.college_detail', slug=item.college.slug) }}">{{ item.college.college_name }}</a>
             </th>
             {% endfor %}
           </tr>
         </thead>
         <tbody>
-          <tr><th>Location</th>{% for i in comparison.columns %}<td>{{ i.college.city | display_val }}, {{ i.college.state | display_val }}</td>{% endfor %}</tr>
-          <tr><th>Verification Status</th>{% for i in comparison.columns %}<td><span class="badge badge-{{ i.college.verification_status | lower | replace(' ', '-') }}">{{ i.college.verification_status }}</span></td>{% endfor %}</tr>
-          <tr><th>Institution &amp; Management</th>{% for i in comparison.columns %}<td>{{ i.college.institution_type | display_val }} · {{ i.college.management_type | display_val }}</td>{% endfor %}</tr>
-          <tr><th>Courses Listed</th>{% for i in comparison.columns %}<td>{{ i.course_count }} course(s)</td>{% endfor %}</tr>
-          <tr><th>Course Eligibility</th>{% for i in comparison.columns %}<td>{% if i.eligibilities %}{{ i.eligibilities | join('; ') }}{% else %}Not verified{% endif %}</td>{% endfor %}</tr>
-          <tr><th>Annual Tuition Fees</th>{% for i in comparison.columns %}<td>{{ i.min_tuition | inr }}{% if i.max_tuition and i.max_tuition != i.min_tuition %} – {{ i.max_tuition | inr }}{% endif %}</td>{% endfor %}</tr>
-          <tr><th>Total Estimated Annual Cost</th>{% for i in comparison.columns %}<td>{{ i.total_estimated_annual | inr('Insufficient data to estimate') }}</td>{% endfor %}</tr>
-          <tr><th>Hostel</th>{% for i in comparison.columns %}<td>{{ i.college.hostel_available | display_val }}</td>{% endfor %}</tr>
-          <tr><th>Accreditation</th>{% for i in comparison.columns %}<td>{{ i.college.accreditation | display_val('Not published') }}</td>{% endfor %}</tr>
-          <tr><th>Faculty &amp; Academics</th>{% for i in comparison.columns %}<td>{{ i.college.faculty_info | display_val }}</td>{% endfor %}</tr>
-          <tr><th>Median Placement</th>{% for i in comparison.columns %}<td>{% if i.latest_placement and i.latest_placement.median_salary %}{{ i.latest_placement.median_salary | inr }} <small>({{ i.latest_placement.graduating_batch or i.latest_placement.reporting_year }})</small>{% else %}Not published{% endif %}</td>{% endfor %}</tr>
-          <tr><th>Average Placement</th>{% for i in comparison.columns %}<td>{% if i.latest_placement and i.latest_placement.average_salary %}{{ i.latest_placement.average_salary | inr }}{% else %}Not published{% endif %}</td>{% endfor %}</tr>
-          <tr><th>Highest Placement</th>{% for i in comparison.columns %}<td>{% if i.latest_placement and i.latest_placement.highest_salary %}{{ i.latest_placement.highest_salary | inr }}{% else %}Not published{% endif %}</td>{% endfor %}</tr>
-          <tr><th>Placement Rate</th>{% for i in comparison.columns %}<td>{% if i.latest_placement and i.latest_placement.placement_percentage is not none %}{{ i.latest_placement.placement_percentage }}%{% else %}Not published{% endif %}</td>{% endfor %}</tr>
-          <tr><th>Recruiters</th>{% for i in comparison.columns %}<td>{% if i.recruiters %}{{ i.recruiters | join(', ') }}{% else %}Not published{% endif %}</td>{% endfor %}</tr>
-          <tr><th>Internship Exposure</th>{% for i in comparison.columns %}<td>{{ i.college.internship_exposure | display_val }}</td>{% endfor %}</tr>
-          <tr><th>Missing Information</th>{% for i in comparison.columns %}<td>{% if i.missing_fields %}<small>{{ i.missing_fields | join(', ') }}</small>{% else %}All core fields present{% endif %}</td>{% endfor %}</tr>
+          <!-- 1. College name -->
+          <tr>
+            <th>College Name</th>
+            {% for item in comparison.columns %}
+            <td>
+              <strong><a class="inline-link" href="{{ url_for('colleges.college_detail', slug=item.college.slug) }}">{{ item.college.college_name }}</a></strong>
+              {% if item.college.short_name and item.college.short_name != item.college.college_name %}<br><small>({{ item.college.short_name }})</small>{% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          <!-- 2. Location -->
+          <tr>
+            <th>Location</th>
+            {% for item in comparison.columns %}
+            <td>
+              {{ item.college.city | display_val('Not Available') }}{% if item.college.district %}, {{ item.college.district }}{% endif %}, {{ item.college.state | display_val('Not Available') }}
+              {% if item.campuses|length > 1 %}<br><small>{{ item.campuses|length }} campuses listed</small>{% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          <!-- 3. Institution type -->
+          <tr>
+            <th>Institution Type</th>
+            {% for item in comparison.columns %}<td>{{ item.college.institution_type | display_val('Not Published') }}</td>{% endfor %}
+          </tr>
+          <!-- 4. Ownership -->
+          <tr>
+            <th>Ownership</th>
+            {% for item in comparison.columns %}<td>{{ item.college.management_type | display_val('Not Published') }}</td>{% endfor %}
+          </tr>
+          <!-- 5. University affiliation -->
+          <tr>
+            <th>University Affiliation</th>
+            {% for item in comparison.columns %}<td>{{ item.affiliation | display_val('Not Applicable / Not Published') }}</td>{% endfor %}
+          </tr>
+          <!-- 6. Available degrees and programmes -->
+          <tr>
+            <th>Available Degrees &amp; Programmes</th>
+            {% for item in comparison.columns %}
+            <td>
+              {% if item.degrees %}<strong>Degrees:</strong> {{ item.degrees | join(', ') }}<br>{% endif %}
+              {% if item.programmes %}
+                <strong>{{ item.course_count }} listed:</strong> {{ item.programmes[:5] | join(', ') }}{% if item.programmes|length > 5 %}, +{{ item.programmes|length - 5 }} more{% endif %}
+              {% else %}
+                Not Published
+              {% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          <!-- 7. Departments and specialisations -->
+          <tr>
+            <th>Departments &amp; Specialisations</th>
+            {% for item in comparison.columns %}
+            <td>
+              {% if item.departments %}<strong>Departments:</strong> {{ item.departments | join(', ') }}<br>{% endif %}
+              {% if item.specializations %}<small><strong>Branches / Specs:</strong> {{ item.specializations[:6] | join(', ') }}</small>{% elif not item.departments %}Not Available{% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          <!-- 8. Official annual tuition fees -->
+          <tr>
+            <th>Official Annual Tuition Fees</th>
+            {% for item in comparison.columns %}
+            <td>
+              {% if item.official_min_fee is not none %}
+                <span class="badge badge-verified">Officially Published</span><br>
+                <strong>{{ item.official_min_fee | inr }}{% if item.official_max_fee and item.official_max_fee != item.official_min_fee %} – {{ item.official_max_fee | inr }}{% endif %} / year</strong>
+                {% if item.official_fee_year %}<br><small>Academic year: {{ item.official_fee_year }}</small>{% endif %}
+              {% else %}
+                <span class="badge badge-not-published">Not Published</span>
+              {% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          <!-- 9. Indicative fee estimates -->
+          <tr>
+            <th>Indicative Fee Estimates</th>
+            {% for item in comparison.columns %}
+            <td>
+              {% if item.indicative_fee_range or item.indicative_min_fee %}
+                <span class="badge badge-partially-verified">Indicative Estimate</span><br>
+                <small>{{ item.indicative_fee_range or ((item.indicative_min_fee | inr) ~ ' / year est.') }}</small>
+              {% else %}
+                <span class="badge badge-not-available">Not Available</span>
+              {% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          <!-- 10. Entrance examinations accepted -->
+          <tr>
+            <th>Entrance Examinations Accepted</th>
+            {% for item in comparison.columns %}
+            <td>{% if item.exams_accepted %}{{ item.exams_accepted | join('; ') }}{% else %}Not Published{% endif %}</td>
+            {% endfor %}
+          </tr>
+          <!-- 11. Admission routes -->
+          <tr>
+            <th>Admission Routes</th>
+            {% for item in comparison.columns %}
+            <td>{% if item.admission_routes %}{{ item.admission_routes | join('; ') }}{% else %}Not Published{% endif %}</td>
+            {% endfor %}
+          </tr>
+          <!-- 12. Accreditation -->
+          <tr>
+            <th>Accreditation</th>
+            {% for item in comparison.columns %}
+            <td>{% if item.accreditations_summary %}{{ item.accreditations_summary | join(' · ') }}{% else %}Not Published{% endif %}</td>
+            {% endfor %}
+          </tr>
+          <!-- 13. NIRF ranking -->
+          <tr>
+            <th>NIRF Ranking</th>
+            {% for item in comparison.columns %}
+            <td>
+              {% if item.college.nirf_rank %}
+                <strong>{{ item.college.nirf_category or 'Overall' }} #{{ item.college.nirf_rank }}</strong>{% if item.college.nirf_year %} ({{ item.college.nirf_year }}){% endif %}
+              {% else %}
+                Not Published
+              {% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          <!-- 14. COLLEGENTRA tier with explanation -->
+          <tr>
+            <th>COLLEGENTRA Tier</th>
+            {% for item in comparison.columns %}
+            <td>
+              {% if item.tier_label %}
+                <strong>{{ item.tier_label }}</strong>
+                {% if item.tier_explanation %}<br><small>{{ item.tier_explanation }}</small>{% endif %}
+              {% else %}
+                Not Available
+              {% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          <!-- 15. Placement information and reporting year -->
+          <tr>
+            <th>Placement Information &amp; Reporting Year</th>
+            {% for item in comparison.columns %}
+            <td>
+              {% set pr = item.latest_placement %}
+              {% if pr %}
+                <strong>Year:</strong> {{ pr.graduating_batch or pr.reporting_year | display_val('Not Published') }}<br>
+                <strong>Median:</strong> {{ pr.median_salary | inr('Not Published') }} ·
+                <strong>Avg:</strong> {{ pr.average_salary | inr('Not Published') }}
+                {% if pr.placement_percentage is not none %}<br><strong>Placed:</strong> {{ pr.placement_percentage }}%{% endif %}
+              {% else %}
+                Not Published
+              {% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          <!-- 16. Hostel availability -->
+          <tr>
+            <th>Hostel Availability</th>
+            {% for item in comparison.columns %}
+            <td>
+              {{ item.college.hostel_available | display_val('Not Available') }}
+              {% if item.hostels and item.hostels[0].annual_hostel_fee %}<br><small>Hostel fee: {{ item.hostels[0].annual_hostel_fee | inr }}/yr</small>{% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          <!-- 17. Important facilities -->
+          <tr>
+            <th>Important Facilities</th>
+            {% for item in comparison.columns %}
+            <td>
+              {% if item.facilities_list %}{{ item.facilities_list | join(', ') }}
+              {% elif item.college.internship_exposure %}{{ item.college.internship_exposure }}
+              {% else %}Not Available{% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          <!-- 18. Verification status -->
+          <tr>
+            <th>Verification Status</th>
+            {% for item in comparison.columns %}
+            <td>
+              <span class="badge badge-{{ item.verif_label | lower | replace(' ', '-') }}">{{ item.verif_label }}</span>
+              {% if item.college.last_verified_date %}<br><small>Last verified: {{ item.college.last_verified_date }}</small>{% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          <!-- 19. Official information sources -->
+          <tr>
+            <th>Official Information Sources</th>
+            {% for item in comparison.columns %}
+            <td>
+              {% if item.college.official_website %}<a class="inline-link" href="{{ item.college.official_website }}" target="_blank" rel="noopener noreferrer">Official Website ↗</a><br>{% endif %}
+              {% if item.sources %}
+                <small>
+                  {% for s in item.sources[:3] %}
+                    {% if s.source_url %}<a class="inline-link" href="{{ s.source_url }}" target="_blank" rel="noopener noreferrer">{{ s.source_title }}</a>{% else %}{{ s.source_title }}{% endif %}{% if not loop.last %} · {% endif %}
+                  {% endfor %}
+                </small>
+              {% elif not item.college.official_website %}
+                Not Available
+              {% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          <tr>
+            <th>Full College Profile</th>
+            {% for item in comparison.columns %}
+            <td><a class="button button-dark btn-sm" href="{{ url_for('colleges.college_detail', slug=item.college.slug) }}">View College Profile →</a></td>
+            {% endfor %}
+          </tr>
         </tbody>
       </table>
     </div>

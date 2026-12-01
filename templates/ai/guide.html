@@ -4,8 +4,8 @@
 {% block content %}
 {{ page_hero(
   eyebrow="COLLEGENTRA AI GUIDE · 3-LAYER GROUNDED RAG",
-  title_html="Ask anything about degrees, branches, careers, or <em>verified colleges.</em>",
-  subtitle="Answers pull from COLLEGENTRA's educational guides and verified SQLite college records. If a fee, cutoff, or placement figure isn't verified, the guide tells you honestly instead of guessing.",
+  title_html="Ask anything about degrees, branches, careers, or <em>colleges.</em>",
+  subtitle="Answers pull from COLLEGENTRA's educational guides and database records. If a fee, cutoff, or placement figure isn't verified, the guide tells you honestly instead of guessing.",
   image_file="page-ai-guide.jpg",
   pills=[
     "Mode: " ~ ("External LLM + Local RAG" if ai_configured else "Built-in Grounded RAG Engine (offline-ready)"),
@@ -28,7 +28,7 @@
         {% endfor %}
       </div>
       <div class="notice-banner" style="margin-top:20px;">
-        <strong>Privacy &amp; Safety:</strong> Personal account details (name, email) are never sent to external AI providers. Factual college data comes strictly from verified SQLite records.
+        <strong>Privacy &amp; Safety:</strong> Your name and email are not shared with external AI providers. College-related answers use the records available in COLLEGENTRA's database.
       </div>
     </aside>
 
@@ -36,7 +36,7 @@
       <div class="ai-messages" id="aiMessages" aria-live="polite">
         <div class="ai-msg ai-msg-bot">
           <div class="ai-msg-role">COLLEGENTRA Guide</div>
-          <div class="ai-msg-body">Hi! Ask me what a degree or branch teaches, how careers compare, or check verified college records. There are no silly questions here.</div>
+          <div class="ai-msg-body">Hi! Ask me about degrees, courses, career options, or college information. You can ask in simple words — I'm here to help you understand your options.</div>
         </div>
       </div>
       <form class="ai-input-bar" id="aiForm">

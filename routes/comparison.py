@@ -9,10 +9,10 @@ from flask_login import current_user, login_required
 from sqlalchemy import select
 
 from models.college import College
-from models.user import ComparisonItem, ComparisonSession, StudentPreference, StudentProfile
+from models.user import ComparisonItem, ComparisonSession
 from routes import csrf_required, get_db
 from services.college_service import _build_exclusion_clause
-from services.comparison_service import DEFAULT_WEIGHTS, build_college_comparison, normalize_weights
+from services.comparison_service import build_college_comparison
 
 comparison_bp = Blueprint("comparison", __name__)
 
@@ -35,36 +35,9 @@ def compare_colleges():
     if not selected and available_colleges:
         selected = [c.slug for c in available_colleges[:2]]
 
-    weights = dict(DEFAULT_WEIGHTS)
-    preferred_state = ""
-    if current_user.is_authenticated:
-        pref = db.execute(
-            select(StudentPreference).where(StudentPreference.user_id == current_user.user_id)
-        ).scalar_one_or_none()
-        if pref:
-            weights = {
-                "placements": pref.weight_placements,
-                "fees": pref.weight_fees,
-                "academics": pref.weight_academics,
-                "location": pref.weight_location,
-                "facilities": pref.weight_facilities,
-            }
-        prof = db.execute(
-            select(StudentProfile).where(StudentProfile.user_id == current_user.user_id)
-        ).scalar_one_or_none()
-        if prof and prof.preferred_state:
-            preferred_state = prof.preferred_state
-
-    # Override weights from query params if supplied
-    for k in DEFAULT_WEIGHTS:
-        if f"w_{k}" in request.args:
-            weights[k] = request.args.get(f"w_{k}")
-
     comparison = build_college_comparison(
         session=db,
         college_slugs_or_ids=selected,
-        weights=weights,
-        preferred_state=preferred_state,
     )
     return render_template(
         "decision_studio/compare_colleges.html",
@@ -85,9 +58,6 @@ def save_comparison():
         for i in range(1, 5)
         if request.form.get(f"c{i}", "").strip()
     ]
-    weights = normalize_weights(
-        {k: request.form.get(f"w_{k}") for k in DEFAULT_WEIGHTS}
-    )
 
     colleges = []
     for s in slugs:
@@ -104,7 +74,7 @@ def save_comparison():
     comp_session = ComparisonSession(
         user_id=current_user.user_id,
         title=title,
-        weights_json=json.dumps(weights),
+        weights_json=json.dumps({}),
         created_at=datetime.now(timezone.utc).isoformat(),
     )
     db.add(comp_session)

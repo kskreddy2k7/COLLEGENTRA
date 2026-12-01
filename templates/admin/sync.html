@@ -11,21 +11,31 @@
 ) }}
 
 <section class="section">
+  {% if is_ephemeral_db %}
+  <div class="flash flash-warning" style="margin-bottom:20px;">
+    <strong>Deployment Persistence Notice:</strong> Runtime storage currently runs on an ephemeral serverless/container filesystem (<code>/tmp</code>). Live sync updates, newly registered student accounts, and saved lists may reset across cold starts unless backed by a persistent database (such as PostgreSQL via <code>DATABASE_URL</code>) or mounted volume.
+  </div>
+  {% endif %}
+
   <div class="cards-grid-3" style="margin-bottom:24px;">
     <article class="info-card">
       <span class="kicker">DATABASE SNAPSHOT</span>
-      <h3>{{ counts.colleges }} Institutions</h3>
-      <p>{{ counts.programmes }} programmes · {{ counts.fees }} fee rows · {{ counts.exams }} exams · {{ counts.scholarships }} scholarships</p>
+      <h3>{{ counts.colleges }} Institutions · {{ counts.campuses }} Campuses</h3>
+      <p>{{ counts.programmes }} programmes · {{ counts.fees }} fee records · {{ counts.exams }} exams · {{ counts.scholarships }} scholarships</p>
     </article>
     <article class="info-card">
-      <span class="kicker">LAST SUCCESSFUL SYNC</span>
-      <h3>{% if last_success %}{{ last_success.completed_at[:19] | replace('T', ' ') }} UTC{% else %}Not synced yet{% endif %}</h3>
-      <p>{% if last_success %}{{ last_success.summary }}{% else %}Run a dry-run preview first or run Google Sheets sync below.{% endif %}</p>
+      <span class="kicker">SYNC STATUS &amp; TIMESTAMPS</span>
+      <h3>Status: {{ (last_attempt.status | upper) if last_attempt else 'NOT SYNCED YET' }}</h3>
+      <p>
+        <strong>Last Attempt:</strong> {% if last_attempt %}{{ (last_attempt.completed_at or last_attempt.started_at)[:19] | replace('T', ' ') }} UTC{% else %}None{% endif %}<br>
+        <strong>Last Success:</strong> {% if last_success %}{{ last_success.completed_at[:19] | replace('T', ' ') }} UTC{% else %}None{% endif %}<br>
+        <strong>Rejected / Errors (Last Run):</strong> {{ last_attempt.records_skipped if last_attempt else 0 }} rejected · {{ last_attempt.error_count if last_attempt else 0 }} error(s)
+      </p>
     </article>
     <article class="info-card">
       <span class="kicker">READ-ONLY GOOGLE SHEETS SOURCE</span>
       <h3>ID: <code>{{ spreadsheet_id }}</code></h3>
-      <p>{{ tab_gids | length }} configured worksheet tabs · Zero OAuth / JSON keys required.</p>
+      <p>Connection Status: <strong>{% if last_attempt and last_attempt.status == 'success' %}Connected &amp; Healthy{% elif last_attempt and last_attempt.status == 'failed' %}Connection / Validation Error{% else %}Ready for Read-Only Sync{% endif %}</strong> · Automatic CSV GID discovery + XLSX fallback (no OAuth/JSON keys required).</p>
       {% if spreadsheet_url %}
         <a class="card-cta-link" href="{{ spreadsheet_url }}" target="_blank" rel="noopener noreferrer">Open Source Sheet ↗</a>
       {% endif %}
