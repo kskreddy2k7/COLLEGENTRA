@@ -36,6 +36,11 @@ def test_homepage_has_four_starting_points_and_accessible_mobile_drawer(client):
     ):
         assert nav_item in html
 
+    # Verify responsive.css prevents backdrop-filter containing-block trap on mobile header
+    resp_css = client.get("/static/css/responsive.css").get_data(as_text=True)
+    assert "backdrop-filter: none;" in resp_css
+    assert ".site-header.drawer-open" in resp_css
+
 
 def test_guided_discovery_step4_and_multiselect_step5(test_app, client, tmp_path):
     wb_path = tmp_path / "ux_colleges.xlsx"

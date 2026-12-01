@@ -15,6 +15,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const setDrawerState = (open) => {
     if (!mainNav) return;
+    header?.classList.toggle("drawer-open", open);
     mainNav.classList.toggle("open", open);
     if (backdrop) backdrop.hidden = !open;
     document.body.style.overflow = open ? "hidden" : "";
