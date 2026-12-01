@@ -49,13 +49,18 @@ def career_detail(slug: str):
         abort(404)
     is_saved = False
     if current_user.is_authenticated:
-        is_saved = (
-            db.execute(
-                select(SavedCareer).where(
-                    SavedCareer.user_id == current_user.user_id,
-                    SavedCareer.career_id == detail["career"].career_id,
-                )
-            ).scalar_one_or_none()
-            is not None
-        )
+        from services.supabase_client import is_supabase_enabled, sb_list_saved_careers
+        if is_supabase_enabled():
+            saved_rows = sb_list_saved_careers(str(current_user.user_id))
+            is_saved = any(r.get("career_id") == detail["career"].career_id for r in saved_rows)
+        else:
+            is_saved = (
+                db.execute(
+                    select(SavedCareer).where(
+                        SavedCareer.user_id == current_user.user_id,
+                        SavedCareer.career_id == detail["career"].career_id,
+                    )
+                ).scalar_one_or_none()
+                is not None
+            )
     return render_template("careers/detail.html", **detail, is_saved=is_saved)

@@ -26,8 +26,19 @@ from routes.courses import courses_bp
 from routes.education import education_bp
 from routes.home import home_bp
 from routes.student import student_bp
+from routes.support import support_bp
 from services.auth_service import is_safe_next_url
 from services.excel_template import create_master_template
+from services.support_service import (
+    OFFICIAL_INSTAGRAM_HANDLE,
+    OFFICIAL_INSTAGRAM_URL,
+    OFFICIAL_SUPPORT_EMAIL,
+    SUGGESTION_CATEGORIES,
+    SUPPORT_CATEGORIES,
+    VISITOR_ROLES,
+    build_support_mailto,
+    resolve_contextual_help,
+)
 from scripts.process_brand_logo import ensure_brand_assets
 
 
@@ -71,7 +82,13 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
     login_manager.init_app(app)
 
     @login_manager.user_loader
-    def load_user(user_token: str) -> User | None:
+    def load_user(user_token: str) -> Any:
+        from services.supabase_client import is_supabase_enabled, restore_authenticated_user
+
+        if is_supabase_enabled():
+            expected_uid = str(user_token).split(":", 1)[0]
+            return restore_authenticated_user(expected_user_id=expected_uid)
+
         raw_id, _, raw_ver = str(user_token).partition(":")
         with db_manager.session() as s:
             try:
@@ -122,10 +139,21 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
     @app.context_processor
     def inject_globals():
         brand_assets = ensure_brand_assets(Path(app.static_folder))
+        ctx_help = resolve_contextual_help(request.endpoint, request.path)
         return {
             "csrf_token": get_csrf_token,
             "excluded_college_types": app.config.get("EXCLUDED_COLLEGE_TYPES", ["IIT", "NIT", "IIIT"]),
             "brand_assets": brand_assets,
+            "contextual_help": ctx_help,
+            "support_contact": {
+                "instagram_handle": OFFICIAL_INSTAGRAM_HANDLE,
+                "instagram_url": OFFICIAL_INSTAGRAM_URL,
+                "email": OFFICIAL_SUPPORT_EMAIL,
+                "mailto_default": build_support_mailto(page_name=ctx_help["page_label"]),
+            },
+            "support_categories": SUPPORT_CATEGORIES,
+            "suggestion_categories": SUGGESTION_CATEGORIES,
+            "visitor_roles": VISITOR_ROLES,
         }
 
     @app.template_filter("display_val")
@@ -166,6 +194,7 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
     app.register_blueprint(comparison_bp)
     app.register_blueprint(student_bp)
     app.register_blueprint(ai_guide_bp)
+    app.register_blueprint(support_bp)
 
     @app.errorhandler(403)
     def forbidden(_err):

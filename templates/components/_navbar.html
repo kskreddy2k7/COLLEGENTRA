@@ -9,22 +9,63 @@
     <span>COLLEGENTRA</span>
   </a>
 
-  <button class="menu-toggle" id="menuToggle" aria-label="Open navigation" aria-expanded="false">☰</button>
-
   <nav class="main-nav" id="mainNav" aria-label="Main navigation">
-    <a href="{{ url_for('home.discover') }}" class="{% if request.endpoint == 'home.discover' %}active-nav{% endif %}">Discover</a>
-    <a href="{{ url_for('education.degrees_index') }}" class="{% if request.blueprint == 'education' %}active-nav{% endif %}">Degrees</a>
-    <a href="{{ url_for('courses.courses_index') }}" class="{% if request.blueprint == 'courses' and request.endpoint != 'courses.explore_map' %}active-nav{% endif %}">Courses</a>
-    <a href="{{ url_for('careers.careers_index') }}" class="{% if request.blueprint == 'careers' %}active-nav{% endif %}">Careers</a>
-    <a href="{{ url_for('colleges.colleges_index') }}" class="{% if request.blueprint == 'colleges' %}active-nav{% endif %}">Colleges</a>
-    <a href="{{ url_for('comparison.compare_colleges') }}" class="{% if request.blueprint == 'comparison' %}active-nav{% endif %}">Compare</a>
-    <a href="{{ url_for('admissions.admissions_index') }}" class="{% if request.blueprint == 'admissions' %}active-nav{% endif %}">Admissions</a>
-    <a href="{{ url_for('ai_guide.ai_guide_page') }}" class="{% if request.blueprint == 'ai_guide' %}active-nav{% endif %}">AI Guide</a>
+    <div class="mobile-drawer-head">
+      <span class="drawer-brand-title">COLLEGENTRA Menu</span>
+      <button type="button" class="drawer-close-btn" id="menuClose" aria-label="Close navigation menu">✕</button>
+    </div>
+
+    <a href="{{ url_for('home.discover') }}" class="{% if request.endpoint == 'home.discover' %}active-nav{% endif %}">
+      <span class="nav-item-label">Discover</span>
+      <small class="nav-item-desc">Find colleges based on your preferences.</small>
+    </a>
+    <a href="{{ url_for('education.degrees_index') }}" class="{% if request.blueprint == 'education' %}active-nav{% endif %}">
+      <span class="nav-item-label">Degrees</span>
+      <small class="nav-item-desc">Understand different degree options.</small>
+    </a>
+    <a href="{{ url_for('courses.courses_index') }}" class="{% if request.blueprint == 'courses' and request.endpoint != 'courses.explore_map' %}active-nav{% endif %}">
+      <span class="nav-item-label">Courses</span>
+      <small class="nav-item-desc">Explore what you can study.</small>
+    </a>
+    <a href="{{ url_for('careers.careers_index') }}" class="{% if request.blueprint == 'careers' %}active-nav{% endif %}">
+      <span class="nav-item-label">Careers</span>
+      <small class="nav-item-desc">Discover possible career paths.</small>
+    </a>
+    <a href="{{ url_for('colleges.colleges_index') }}" class="{% if request.blueprint == 'colleges' %}active-nav{% endif %}">
+      <span class="nav-item-label">Colleges</span>
+      <small class="nav-item-desc">Browse colleges across India.</small>
+    </a>
+    <a href="{{ url_for('comparison.compare_colleges') }}" class="{% if request.blueprint == 'comparison' %}active-nav{% endif %}">
+      <span class="nav-item-label">Compare</span>
+      <small class="nav-item-desc">Understand the differences between colleges.</small>
+    </a>
+    <a href="{{ url_for('admissions.admissions_index') }}" class="{% if request.blueprint == 'admissions' %}active-nav{% endif %}">
+      <span class="nav-item-label">Admissions</span>
+      <small class="nav-item-desc">Understand entrance exams and admission processes.</small>
+    </a>
+    <a href="{{ url_for('ai_guide.ai_guide_page') }}" class="{% if request.blueprint == 'ai_guide' %}active-nav{% endif %}">
+      <span class="nav-item-label">AI Guide</span>
+      <small class="nav-item-desc">Ask questions and get educational guidance.</small>
+    </a>
+
+    <div class="mobile-drawer-footer">
+      {% if current_user.is_authenticated %}
+        <a class="drawer-action-card" href="{{ url_for('student.my_future') }}">
+          <span class="nav-item-label">My Future ↗</span>
+          <small class="nav-item-desc">Access your saved information and personal dashboard.</small>
+        </a>
+      {% else %}
+        <a class="drawer-action-card" href="{{ url_for('auth.login', intent='my_future', next=url_for('student.my_future')) }}">
+          <span class="nav-item-label">My Future · Sign in ↗</span>
+          <small class="nav-item-desc">Access your saved information and personal dashboard.</small>
+        </a>
+      {% endif %}
+    </div>
   </nav>
 
   <div class="header-actions">
     {% if current_user.is_authenticated %}
-      <a class="nav-cta" href="{{ url_for('student.my_future') }}">My Future <span>↗</span></a>
+      <a class="nav-cta" href="{{ url_for('student.my_future') }}">My Future <span aria-hidden="true">↗</span></a>
     {% else %}
       <a class="nav-link-quiet" href="{{ url_for('auth.login') }}">Sign in</a>
       <a class="nav-cta" href="{{ url_for('auth.smart_prompt', intent='my_future', next=url_for('student.my_future')) }}"
@@ -34,5 +75,7 @@
          data-login-url="{{ url_for('auth.login', intent='my_future', next=url_for('student.my_future')) }}"
          data-register-url="{{ url_for('auth.register', intent='my_future', next=url_for('student.my_future')) }}">My Future <span aria-hidden="true">↗</span></a>
     {% endif %}
+    <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="mainNav">☰</button>
   </div>
 </header>
+<div class="mobile-nav-backdrop" id="mobileNavBackdrop" hidden></div>

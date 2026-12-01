@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Verify Your Email — COLLEGENTRA{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="ALMOST READY · EMAIL VERIFICATION",
+  title_html="Check your inbox to <em>verify your account.</em>",
+  subtitle="We sent a verification link to your email address. Click that link to activate your My Future Space cleanly.",
+  image_file="hero-campus.jpg"
+) }}
+<section class="section">
+  <div class="detail-card" style="max-width:640px;margin:0 auto;">
+    <span class="kicker">VERIFICATION SENT</span>
+    <h2>Confirm {{ email or 'your email address' }}</h2>
+    <p>Once you click the verification link in your inbox, you will be signed in automatically and taken to your personal My Future Space.</p>
+    <p class="small-note">Didn't see the email? Check your Spam or Promotions folder, or send a fresh link below.</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:18px;align-items:center;">
+      {% if email %}
+      <form method="post" action="{{ url_for('auth.resend_verification') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="email" value="{{ email }}">
+        <button type="submit" class="button button-amber">Resend Verification Email →</button>
+      </form>
+      {% endif %}
+      <a class="button button-dark" href="{{ url_for('auth.login') }}">Go to Sign In</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

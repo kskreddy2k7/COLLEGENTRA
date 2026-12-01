@@ -56,8 +56,11 @@ def colleges_index():
     except ValueError:
         page = 1
 
+    from services.supabase_client import is_supabase_enabled, sb_list_saved_colleges
+    sb_active = is_supabase_enabled()
+
     preferences = None
-    if current_user.is_authenticated:
+    if current_user.is_authenticated and not sb_active:
         pref = db.execute(
             select(StudentPreference).where(StudentPreference.user_id == current_user.user_id)
         ).scalar_one_or_none()
@@ -84,13 +87,16 @@ def colleges_index():
 
     saved_ids: set[str] = set()
     if current_user.is_authenticated:
-        saved_ids = set(
-            db.execute(
-                select(SavedCollege.college_id).where(SavedCollege.user_id == current_user.user_id)
+        if sb_active:
+            saved_ids = {r["college_id"] for r in sb_list_saved_colleges(str(current_user.user_id))}
+        else:
+            saved_ids = set(
+                db.execute(
+                    select(SavedCollege.college_id).where(SavedCollege.user_id == current_user.user_id)
+                )
+                .scalars()
+                .all()
             )
-            .scalars()
-            .all()
-        )
 
     active_filter_count = sum(1 for v in filters.values() if v)
     back_query_url = request.full_path.rstrip("?")
@@ -122,13 +128,17 @@ def college_detail(slug: str):
         back_url = ""
     is_saved = False
     if current_user.is_authenticated:
-        is_saved = (
-            db.execute(
-                select(SavedCollege).where(
-                    SavedCollege.user_id == current_user.user_id,
-                    SavedCollege.college_id == profile["college"].college_id,
-                )
-            ).scalar_one_or_none()
-            is not None
-        )
+        from services.supabase_client import is_supabase_enabled, sb_list_saved_colleges
+        if is_supabase_enabled():
+            is_saved = any(r.get("college_id") == profile["college"].college_id for r in sb_list_saved_colleges(str(current_user.user_id)))
+        else:
+            is_saved = (
+                db.execute(
+                    select(SavedCollege).where(
+                        SavedCollege.user_id == current_user.user_id,
+                        SavedCollege.college_id == profile["college"].college_id,
+                    )
+                ).scalar_one_or_none()
+                is not None
+            )
     return render_template("colleges/detail.html", **profile, is_saved=is_saved, back_url=back_url)

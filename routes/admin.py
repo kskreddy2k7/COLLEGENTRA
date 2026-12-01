@@ -9,9 +9,23 @@ from sqlalchemy import func, select
 
 from models.college import Campus, College, DataUpdate, EntranceExam, FeeRecord, Scholarship
 from models.course import CollegeCourse
+from models.support import (
+    FeatureSuggestion,
+    FeedbackSubmission,
+    PlatformAnnouncement,
+    PublicReview,
+    SupportRequest,
+)
 from routes import csrf_required, get_db
 from services.excel_sync import sync_workbook
 from services.google_sheets_sync import DEFAULT_GOOGLE_SHEET_GIDS, sync_google_sheets
+from services.support_service import (
+    ANNOUNCEMENT_CATEGORIES,
+    SUGGESTION_STATUSES,
+    create_announcement,
+    moderate_review,
+    update_suggestion_status,
+)
 
 admin_bp = Blueprint("admin", __name__)
 
@@ -116,3 +130,135 @@ def run_manual_sync():
     cat = "success" if summary.status in {"success", "dry_run"} else "error"
     flash(f"[{summary.status.upper()}] {summary.message}", cat)
     return redirect(url_for("admin.sync_dashboard"))
+
+
+@admin_bp.route("/admin/support")
+@login_required
+def support_console():
+    _require_admin()
+    db = get_db()
+    requests_list = list(
+        db.execute(select(SupportRequest).order_by(SupportRequest.request_id.desc()).limit(50))
+        .scalars()
+        .all()
+    )
+    feedback_list = list(
+        db.execute(select(FeedbackSubmission).order_by(FeedbackSubmission.feedback_id.desc()).limit(50))
+        .scalars()
+        .all()
+    )
+    reviews_list = list(
+        db.execute(select(PublicReview).order_by(PublicReview.review_id.desc()).limit(50))
+        .scalars()
+        .all()
+    )
+    suggestions_list = list(
+        db.execute(select(FeatureSuggestion).order_by(FeatureSuggestion.suggestion_id.desc()).limit(50))
+        .scalars()
+        .all()
+    )
+    announcements_list = list(
+        db.execute(select(PlatformAnnouncement).order_by(PlatformAnnouncement.announcement_id.desc()).limit(50))
+        .scalars()
+        .all()
+    )
+    return render_template(
+        "admin/support.html",
+        support_requests=requests_list,
+        feedback_list=feedback_list,
+        reviews=reviews_list,
+        suggestions=suggestions_list,
+        announcements=announcements_list,
+        suggestion_statuses=SUGGESTION_STATUSES,
+        announcement_categories=ANNOUNCEMENT_CATEGORIES,
+    )
+
+
+@admin_bp.route("/admin/support/request/<int:request_id>/status", methods=["POST"])
+@login_required
+@csrf_required
+def update_support_request_status(request_id: int):
+    _require_admin()
+    db = get_db()
+    rec = db.get(SupportRequest, request_id)
+    if rec:
+        new_status = request.form.get("status", "Reviewed").strip()
+        if new_status in {"New", "Reviewed", "Responded", "Resolved"}:
+            rec.status = new_status
+        rec.admin_notes = (request.form.get("admin_notes") or "").strip()[:1000] or None
+        from datetime import datetime, timezone
+        rec.updated_at = datetime.now(timezone.utc).isoformat()
+        db.commit()
+        flash("Support request updated.", "success")
+    return redirect(url_for("admin.support_console"))
+
+
+@admin_bp.route("/admin/reviews/<int:review_id>/moderate", methods=["POST"])
+@login_required
+@csrf_required
+def admin_moderate_review(review_id: int):
+    _require_admin()
+    db = get_db()
+    action = request.form.get("action", "").strip().lower()
+    if moderate_review(db, review_id, action, current_user.user_id):
+        flash(f"Review #{review_id} marked '{action}'.", "success")
+    else:
+        flash("Invalid moderation action or review not found.", "error")
+    return redirect(url_for("admin.support_console"))
+
+
+@admin_bp.route("/admin/suggestions/<int:suggestion_id>/status", methods=["POST"])
+@login_required
+@csrf_required
+def admin_update_suggestion(suggestion_id: int):
+    _require_admin()
+    db = get_db()
+    status = request.form.get("status", "").strip()
+    notes = request.form.get("admin_notes", "")
+    if update_suggestion_status(db, suggestion_id, status, notes):
+        flash(f"Suggestion #{suggestion_id} updated to '{status}'.", "success")
+    else:
+        flash("Could not update suggestion status.", "error")
+    return redirect(url_for("admin.support_console"))
+
+
+@admin_bp.route("/admin/announcements/create", methods=["POST"])
+@login_required
+@csrf_required
+def admin_create_announcement():
+    _require_admin()
+    db = get_db()
+    ann, err = create_announcement(
+        db,
+        title=request.form.get("title", ""),
+        description=request.form.get("description", ""),
+        category=request.form.get("category", ""),
+        optional_link=request.form.get("optional_link", ""),
+        published_date=request.form.get("published_date", ""),
+        publication_status=request.form.get("publication_status", "published"),
+        admin_user_id=current_user.user_id,
+    )
+    if err or not ann:
+        flash(err or "Could not create announcement.", "error")
+    else:
+        flash(f"Announcement '{ann.title}' saved ({ann.publication_status}).", "success")
+    return redirect(url_for("admin.support_console"))
+
+
+@admin_bp.route("/admin/announcements/<int:announcement_id>/status", methods=["POST"])
+@login_required
+@csrf_required
+def admin_toggle_announcement(announcement_id: int):
+    _require_admin()
+    db = get_db()
+    ann = db.get(PlatformAnnouncement, announcement_id)
+    new_status = request.form.get("publication_status", "").strip()
+    if ann and new_status in {"draft", "published", "archived"}:
+        from datetime import datetime, timezone
+        ann.publication_status = new_status
+        if new_status == "published" and not ann.published_date:
+            ann.published_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        ann.updated_at = datetime.now(timezone.utc).isoformat()
+        db.commit()
+        flash(f"Announcement #{announcement_id} updated to {new_status}.", "success")
+    return redirect(url_for("admin.support_console"))

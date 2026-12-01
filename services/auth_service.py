@@ -349,7 +349,7 @@ def send_password_reset_email(user_email: str, reset_url: str) -> dict[str, Any]
     return {"sent": True, "local_dev": False, "dev_reset_url": None}
 
 
-def execute_pending_action(db: Session, user: User, pending: dict[str, Any] | None) -> tuple[str | None, str | None]:
+def execute_pending_action(db: Session, user: Any, pending: dict[str, Any] | None) -> tuple[str | None, str | None]:
     """Complete a deferred personal save action after login/registration."""
     if not pending or not isinstance(pending, dict):
         return None, None
@@ -359,46 +359,58 @@ def execute_pending_action(db: Session, user: User, pending: dict[str, Any] | No
     safe_redirect = next_url if is_safe_next_url(next_url) else None
     now = utc_now_iso()
 
+    from services.supabase_client import is_supabase_enabled, sb_save_career, sb_save_college, sb_save_course
+    use_sb = is_supabase_enabled()
+
     if intent == "save_course" and target_id:
         course = db.get(Course, target_id)
         if course:
-            exists = db.execute(
-                select(SavedCourse).where(
-                    SavedCourse.user_id == user.user_id,
-                    SavedCourse.course_id == target_id,
-                )
-            ).scalar_one_or_none()
-            if not exists:
-                db.add(SavedCourse(user_id=user.user_id, course_id=target_id, saved_at=now))
-                db.commit()
+            if use_sb:
+                sb_save_course(str(user.user_id), course)
+            else:
+                exists = db.execute(
+                    select(SavedCourse).where(
+                        SavedCourse.user_id == user.user_id,
+                        SavedCourse.course_id == target_id,
+                    )
+                ).scalar_one_or_none()
+                if not exists:
+                    db.add(SavedCourse(user_id=user.user_id, course_id=target_id, saved_at=now))
+                    db.commit()
             return safe_redirect, f"Saved {course.course_name} to My Future Space."
 
     if intent == "save_college" and target_id:
         col = db.get(College, target_id)
         if col:
-            exists = db.execute(
-                select(SavedCollege).where(
-                    SavedCollege.user_id == user.user_id,
-                    SavedCollege.college_id == target_id,
-                )
-            ).scalar_one_or_none()
-            if not exists:
-                db.add(SavedCollege(user_id=user.user_id, college_id=target_id, saved_at=now))
-                db.commit()
+            if use_sb:
+                sb_save_college(str(user.user_id), col)
+            else:
+                exists = db.execute(
+                    select(SavedCollege).where(
+                        SavedCollege.user_id == user.user_id,
+                        SavedCollege.college_id == target_id,
+                    )
+                ).scalar_one_or_none()
+                if not exists:
+                    db.add(SavedCollege(user_id=user.user_id, college_id=target_id, saved_at=now))
+                    db.commit()
             return safe_redirect, f"Saved {col.college_name} to My Future Space."
 
     if intent == "save_career" and target_id:
         career = db.get(Career, target_id)
         if career:
-            exists = db.execute(
-                select(SavedCareer).where(
-                    SavedCareer.user_id == user.user_id,
-                    SavedCareer.career_id == target_id,
-                )
-            ).scalar_one_or_none()
-            if not exists:
-                db.add(SavedCareer(user_id=user.user_id, career_id=target_id, saved_at=now))
-                db.commit()
+            if use_sb:
+                sb_save_career(str(user.user_id), career)
+            else:
+                exists = db.execute(
+                    select(SavedCareer).where(
+                        SavedCareer.user_id == user.user_id,
+                        SavedCareer.career_id == target_id,
+                    )
+                ).scalar_one_or_none()
+                if not exists:
+                    db.add(SavedCareer(user_id=user.user_id, career_id=target_id, saved_at=now))
+                    db.commit()
             return safe_redirect, f"Saved {career.title} to My Future Space."
 
     return safe_redirect, None

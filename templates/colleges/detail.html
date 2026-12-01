@@ -581,5 +581,10 @@
     </div>
   </section>
 
+  <div class="next-step-strip">
+    <div><span class="kicker">NEXT STEP</span><h3>Compare {{ college.short_name or college.college_name }} side by side</h3></div>
+    <a class="button button-amber" href="{{ url_for('comparison.compare_colleges', c1=college.slug) }}">Compare This College With Another →</a>
+  </div>
+
 </section>
 {% endblock %}

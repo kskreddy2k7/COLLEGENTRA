@@ -21,6 +21,7 @@ def test_app(tmp_path: Path):
         {
             "TESTING": True,
             "WTF_CSRF_ENABLED": False,
+            "SUPABASE_ENABLED": False,
             "DATABASE_PATH": db_path,
             "SQLALCHEMY_DATABASE_URI": f"sqlite:///{db_path.as_posix()}",
             "EXCEL_MASTER_PATH": master_xlsx,

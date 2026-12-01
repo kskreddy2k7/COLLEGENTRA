@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Student &amp; Parent Reviews — COLLEGENTRA{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="USER-SUBMITTED FEEDBACK · ADMIN MODERATED",
+  title_html="Student &amp; Parent <em>Reviews</em>",
+  subtitle="Read genuine reflections submitted by students and parents after administrator moderation. COLLEGENTRA never publishes fake or fabricated reviews.",
+  image_file="hero-campus.jpg"
+) }}
+
+<section class="section">
+  <div class="notice-banner" style="margin-bottom:24px;">
+    <strong>Transparency Note:</strong> All displayed reviews are user-submitted feedback approved by an administrator before publication. Private email addresses are never shown, and individual reviews reflect personal visitor experiences rather than every COLLEGENTRA visitor.
+  </div>
+
+  {% if submitted %}
+  <div class="flash flash-success" style="margin-bottom:20px;">
+    <strong>Thank you!</strong> Your review was received for moderation and will only appear publicly after administrator approval.
+  </div>
+  {% endif %}
+
+  <div class="detail-grid-2">
+    <div>
+      <h2 class="sub-title" style="margin-top:0;">Approved Community Reviews ({{ reviews | length }})</h2>
+      {% if reviews %}
+        <div class="family-courses-list">
+          {% for rev in reviews %}
+          <article class="detail-card">
+            <div class="card-top-meta">
+              <span class="kicker">{{ rev.visitor_role | upper }} · USER-SUBMITTED FEEDBACK</span>
+              <span class="pill-soft">{{ '★' * rev.rating }}{{ '☆' * (5 - rev.rating) }} ({{ rev.rating }}/5)</span>
+            </div>
+            <h3>{{ rev.display_name }}</h3>
+            <p>{{ rev.experience_text }}</p>
+            {% if rev.what_was_useful %}
+              <p class="small-note"><strong>What was useful:</strong> {{ rev.what_was_useful }}</p>
+            {% endif %}
+            {% if rev.what_could_improve %}
+              <p class="small-note"><strong>What could improve:</strong> {{ rev.what_could_improve }}</p>
+            {% endif %}
+          </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state-box">
+          <h3>No approved reviews published yet.</h3>
+          <p>We only show real reviews submitted by students and parents after administrator moderation—we never add synthetic placeholder reviews. Share your honest experience using the form alongside.</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <aside class="detail-card">
+      <span class="kicker">SHARE YOUR EXPERIENCE</span>
+      <h2>Submit a Student or Parent Review</h2>
+      <p class="small-note">Your review is checked by an administrator before appearing here. Emails remain strictly private.</p>
+
+      <form method="post" action="{{ url_for('support.reviews_page') }}" class="stack-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="hp-trap" aria-hidden="true">
+          <label>Leave blank <input type="text" name="website_url_hp" tabindex="-1" autocomplete="off"></label>
+        </div>
+
+        <div class="two-col">
+          <label class="field">
+            <span>Category *</span>
+            <select name="visitor_role" required>
+              <option value="Student">Student</option>
+              <option value="Parent">Parent</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Rating *</span>
+            <select name="rating" required>
+              <option value="5">5 — Very Helpful</option>
+              <option value="4">4 — Helpful</option>
+              <option value="3">3 — Neutral / Mixed</option>
+              <option value="2">2 — Needs Improvement</option>
+              <option value="1">1 — Confusing</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Display name (leave blank or check anonymous below)</span>
+          <input type="text" name="display_name" maxlength="80" placeholder="e.g. Karthik R.">
+        </label>
+        <label class="checkbox-field">
+          <input type="checkbox" name="is_anonymous" value="1">
+          <span>Publish as Anonymous Student / Parent</span>
+        </label>
+
+        <label class="field">
+          <span>Private email (optional, never shown publicly)</span>
+          <input type="email" name="email_private" maxlength="254" placeholder="you@example.com">
+        </label>
+
+        <label class="field">
+          <span>Your experience with COLLEGENTRA *</span>
+          <textarea name="experience_text" rows="3" required minlength="10" maxlength="2000" placeholder="How did COLLEGENTRA help or feel to use?"></textarea>
+        </label>
+
+        <label class="field">
+          <span>What was useful? (optional)</span>
+          <textarea name="what_was_useful" rows="2" maxlength="1000" placeholder="Courses, Guided Discovery, Comparison..."></textarea>
+        </label>
+
+        <label class="field">
+          <span>What could improve? (optional)</span>
+          <textarea name="what_could_improve" rows="2" maxlength="1000" placeholder="Any suggestions to make it clearer?"></textarea>
+        </label>
+
+        <button type="submit" class="button button-dark">Submit Review for Approval →</button>
+      </form>
+    </aside>
+  </div>
+</section>
+{% endblock %}

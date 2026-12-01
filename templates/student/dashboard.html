@@ -7,12 +7,13 @@
     <div>
       <div class="eyebrow"><span class="eyebrow-dot"></span> MY FUTURE SPACE · {{ current_user.role | upper }}</div>
       <h1>Your future, <em>taking shape.</em></h1>
-      <p>Hello, {{ current_user.full_name }}. Everything you have saved, compared, and tracked lives here calmly in one place.</p>
+      <p>Hello, {{ current_user.full_name }}. Keep your college &amp; course research in one place—return anytime to saved colleges, saved courses, preferences, and application notes.</p>
       <div class="hero-actions">
         <a class="hero-btn-primary" href="{{ url_for('home.discover') }}">Continue Guided Discovery →</a>
         <a class="hero-btn-secondary" href="{{ url_for('student.my_profile') }}">Edit Profile &amp; Preferences</a>
         {% if current_user.role == 'admin' %}
           <a class="hero-btn-secondary" href="{{ url_for('admin.sync_dashboard') }}">Admin Data Sync ↻</a>
+          <a class="hero-btn-secondary" href="{{ url_for('admin.support_console') }}">Support &amp; Moderation</a>
         {% endif %}
         <form method="post" action="{{ url_for('auth.logout') }}" style="display:inline;">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -57,10 +58,17 @@
     <div class="wizard-bar" style="margin-top:12px;"><i style="width:{{ completion.percent }}%"></i></div>
   </div>
 
+  {% if not saved_colleges %}
+  <div class="notice-banner" style="margin:20px 0;">
+    <strong>You haven't saved any colleges yet.</strong> Explore colleges and save the ones you want to compare later.
+    <a class="inline-link" href="{{ url_for('colleges.colleges_index') }}" style="margin-left:8px;">Browse Colleges →</a>
+  </div>
+  {% endif %}
+
   {% if not saved_courses and not saved_colleges and not saved_careers and not comparisons and not applications %}
-  <div class="empty-state-box" style="margin:26px 0;">
-    <h3>Your exploration starts here.</h3>
-    <p>You haven't saved anything yet. Explore courses and colleges, then save the ones that interest you.</p>
+  <div class="empty-state-box" style="margin:20px 0;">
+    <h3>Your personal space is ready.</h3>
+    <p>Start with Guided Discovery or explore courses and colleges—anything you save appears right here.</p>
     <div class="hero-actions" style="justify-content:center;">
       <a class="hero-btn-primary" href="{{ url_for('courses.courses_index') }}">Explore courses →</a>
       <a class="hero-btn-secondary" href="{{ url_for('colleges.colleges_index') }}">Browse colleges</a>
@@ -93,6 +101,14 @@
     <article class="detail-card">
       <span class="kicker">RECOMMENDED NEXT STEPS</span>
       <h3>Based on your preferences</h3>
+      {% if discovery_prefs %}
+      <div class="notice-banner" style="margin-bottom:14px;">
+        <strong>Saved Guided Discovery:</strong>
+        {{ discovery_prefs.study_area or 'All study areas' }} ·
+        {{ 'Anywhere in India' if discovery_prefs.anywhere else (discovery_prefs.state or 'Flexible state') }} ·
+        <a class="inline-link" href="{{ url_for('home.discover_results') }}">View Matches →</a>
+      </div>
+      {% endif %}
       <div class="next-step-list">
         {% for step in next_steps %}
         <a class="next-step-row" href="{{ step.url }}">

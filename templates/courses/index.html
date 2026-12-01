@@ -3,11 +3,11 @@
 {% block title %}Course Explorer — COLLEGENTRA{% endblock %}
 {% block content %}
 {{ page_hero(
-  eyebrow="NON-MEDICAL COURSE ECOSYSTEM",
-  title_html="Explore courses by <em>subject area</em> instead of browsing unrelated lists.",
-  subtitle="Discover 90+ recognized non-medical undergraduate programmes across 10 connected families — from Computing and Semiconductors to Design, Agriculture, Law, Media, and Business.",
+  eyebrow="NON-MEDICAL SUBJECTS & COURSES",
+  title_html="What would you <em>like to study?</em>",
+  subtitle="Explore different subjects, understand what you will learn and discover the degrees available in each area—across 10 connected families.",
   image_file="page-courses.jpg",
-  actions_html='<a class="button button-amber" href="' ~ url_for("courses.explore_map") ~ '">Open Interactive Visual Map ✦</a><a class="button button-outline" href="' ~ url_for("courses.compare_courses_view") ~ '">Compare Courses ⇄</a>'
+  actions_html='<a class="button button-amber" href="#courseFamiliesList">Explore Courses ↓</a><a class="button button-outline" href="' ~ url_for("courses.explore_map") ~ '">Visual Subject Map ✦</a><a class="button button-outline" href="' ~ url_for("courses.compare_courses_view") ~ '">Compare Courses ⇄</a>'
 ) }}
 
 <section class="section">
@@ -75,7 +75,7 @@
     </div>
 
     <!-- 10 Family Ecosystem Panels (replaces repetitive uniform 3-card grid) -->
-    <div class="family-panels-stack">
+    <div class="family-panels-stack" id="courseFamiliesList">
       {% for node in family_nodes %}
       <section class="family-env-panel" id="{{ node.family.slug }}">
         <div class="family-env-header">
@@ -112,5 +112,10 @@
       {% endfor %}
     </div>
   {% endif %}
+
+  <div class="next-step-strip">
+    <div><span class="kicker">NEXT STEP</span><h3>Ready to see which colleges offer these programmes?</h3></div>
+    <a class="button button-amber" href="{{ url_for('colleges.colleges_index') }}">Browse College Directory →</a>
+  </div>
 </section>
 {% endblock %}

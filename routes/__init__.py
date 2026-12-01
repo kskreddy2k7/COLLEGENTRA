@@ -15,6 +15,14 @@ def get_db() -> Session:
     return g.db_session
 
 
+def get_sqlite_user_id(user) -> int | None:
+    """Return an integer SQLite user_id only when using legacy SQLite users (never UUID strings)."""
+    if not getattr(user, "is_authenticated", False):
+        return None
+    uid = getattr(user, "user_id", None)
+    return uid if isinstance(uid, int) else None
+
+
 def get_csrf_token() -> str:
     if "_csrf_token" not in session:
         session["_csrf_token"] = secrets.token_urlsafe(32)

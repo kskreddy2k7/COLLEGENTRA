@@ -95,6 +95,11 @@ class Config:
     AI_API_KEY = os.environ.get("AI_API_KEY", "").strip()
     AI_MODEL = os.environ.get("AI_MODEL", "").strip()
 
+    # Supabase Auth & RLS Database Integration (publishable key only — never store service_role keys)
+    SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    SUPABASE_PUBLISHABLE_KEY = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "").strip()
+    SUPABASE_ENABLED = bool(SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY)
+
     COLLEGES_PER_PAGE = 12
     MAX_COMPARISON_COLLEGES = 4
 
@@ -104,3 +109,4 @@ class TestConfig(Config):
 
     TESTING = True
     WTF_CSRF_ENABLED = False
+    SUPABASE_ENABLED = False

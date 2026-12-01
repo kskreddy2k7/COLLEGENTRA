@@ -41,6 +41,17 @@
       <h2>Welcome back.</h2>
       <p class="muted-text">Sign in to access saved courses, bookmarked colleges, comparisons, and your application tracker.</p>
 
+      {% if unverified_email %}
+      <div class="notice-banner" style="margin-bottom:16px;">
+        <strong>Email verification needed:</strong> Your account (<code>{{ unverified_email }}</code>) still needs confirmation.
+        <form method="post" action="{{ url_for('auth.resend_verification') }}" style="margin-top:8px;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="email" value="{{ unverified_email }}">
+          <button type="submit" class="button button-amber btn-sm">Resend Verification Link →</button>
+        </form>
+      </div>
+      {% endif %}
+
       <form method="post" action="{{ url_for('auth.login') }}" class="form-stack">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}

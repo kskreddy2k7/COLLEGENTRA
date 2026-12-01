@@ -4,7 +4,7 @@ from __future__ import annotations
 from flask import Blueprint, current_app, jsonify, render_template, request
 from flask_login import current_user
 
-from routes import get_db, validate_csrf
+from routes import get_db, get_sqlite_user_id, validate_csrf
 from services.ai_service import ask_ai_guide
 
 ai_guide_bp = Blueprint("ai_guide", __name__)
@@ -34,7 +34,7 @@ def ai_guide_ask():
         return jsonify({"error": "Question is too long (max 1500 characters)."}), 400
 
     db = get_db()
-    user_id = current_user.user_id if current_user.is_authenticated else None
+    user_id = get_sqlite_user_id(current_user)
     reply = ask_ai_guide(
         session=db,
         question=question,

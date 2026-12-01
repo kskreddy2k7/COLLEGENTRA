@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Share Feedback — COLLEGENTRA{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="PRIVATE PRODUCT FEEDBACK",
+  title_html="Help us make <em>COLLEGENTRA better.</em>",
+  subtitle="Tell us what helped you, what felt confusing, or how the website worked on your phone. Your feedback stays completely private with the COLLEGENTRA team unless you choose to submit a public review separately.",
+  image_file="page-degrees.jpg"
+) }}
+
+<section class="section">
+  <div class="detail-grid-2">
+    <article class="detail-card">
+      {% if submitted %}
+      <div class="flash flash-success" style="margin-bottom:18px;">
+        <strong>Feedback received.</strong> Thank you for helping make COLLEGENTRA clearer for Indian students and parents.
+      </div>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('support.feedback_page') }}" class="stack-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="page_context" value="{{ request.referrer or '/feedback' }}">
+        <div class="hp-trap" aria-hidden="true">
+          <label>Leave blank <input type="text" name="website_url_hp" tabindex="-1" autocomplete="off"></label>
+        </div>
+
+        <div class="two-col">
+          <label class="field">
+            <span>I am a</span>
+            <select name="visitor_role">
+              {% for role in visitor_roles %}<option value="{{ role }}">{{ role }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="field">
+            <span>Overall experience rating (optional)</span>
+            <select name="rating">
+              <option value="">No rating</option>
+              <option value="5">5 / 5 — Very clear and helpful</option>
+              <option value="4">4 / 5 — Mostly clear</option>
+              <option value="3">3 / 5 — Okay, needs some work</option>
+              <option value="2">2 / 5 — Somewhat confusing</option>
+              <option value="1">1 / 5 — Hard to understand</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Was the website easy to use on mobile?</span>
+          <select name="mobile_easy">
+            <option value="">Select an option (optional)</option>
+            <option value="Yes">Yes, easy on mobile</option>
+            <option value="Mostly">Mostly good, a few small issues</option>
+            <option value="No">No, parts were hard to read or tap</option>
+            <option value="Did not use mobile">I am using a computer / tablet</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>What did you like?</span>
+          <textarea name="liked_text" rows="2" maxlength="1500" placeholder="Which page, explanation, or tool helped you most?"></textarea>
+        </label>
+
+        <label class="field">
+          <span>What confused you?</span>
+          <textarea name="confused_text" rows="2" maxlength="1500" placeholder="Did any term, step, button, or section feel unclear?"></textarea>
+        </label>
+
+        <label class="field">
+          <span>What would you like improved?</span>
+          <textarea name="improved_text" rows="2" maxlength="1500" placeholder="What should we simplify or clarify?"></textarea>
+        </label>
+
+        <label class="field">
+          <span>What features or information would you like added?</span>
+          <textarea name="feature_request_text" rows="2" maxlength="1500" placeholder="Colleges, states, degrees, explanations, or tools..."></textarea>
+        </label>
+
+        <div class="two-col" style="align-items:center;">
+          <label class="field">
+            <span>Your name (optional)</span>
+            <input type="text" name="display_name" maxlength="100" placeholder="Leave blank to stay anonymous">
+          </label>
+          <label class="checkbox-field" style="margin-top:20px;">
+            <input type="checkbox" name="is_anonymous" value="1" checked>
+            <span>Submit feedback anonymously</span>
+          </label>
+        </div>
+
+        <button type="submit" class="button button-dark">Send Private Feedback →</button>
+      </form>
+    </article>
+
+    <aside class="detail-card">
+      <span class="kicker">YOUR PRIVACY MATTERS</span>
+      <h3>Private Feedback vs Public Reviews</h3>
+      <p>Submissions on this page stay strictly private for the team. If you would like your experience shared publicly with other students and parents (subject to admin approval), visit our Reviews page.</p>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px;">
+        <a class="button button-outline" href="{{ url_for('support.reviews_page') }}">Student &amp; Parent Reviews →</a>
+        <a class="button button-ghost" href="{{ url_for('support.suggestions_page') }}">Share an Idea →</a>
+        <a class="button button-amber" href="{{ url_for('support.contact_support') }}">Need Direct Help? Contact Team →</a>
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

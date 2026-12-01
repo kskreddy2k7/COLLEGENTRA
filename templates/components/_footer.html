@@ -1,5 +1,5 @@
 <footer class="site-footer-rich">
-  <div class="footer-grid">
+  <div class="footer-grid footer-grid-support">
     <div class="footer-about">
       <a class="brand footer-brand" href="{{ url_for('home.home') }}">
         {% if brand_assets.has_logo %}
@@ -10,7 +10,9 @@
         <span>COLLEGENTRA</span>
       </a>
       <p class="footer-tagline">Your Future. Your Choice. Your College.</p>
-      <p class="footer-desc">Understand before you choose. Choose without regret. Created to help Indian students and families explore undergraduate education with clarity and confidence.</p>
+      <p class="footer-desc">
+        Understand before you choose. Choose without regret. Need help? Have a question? Want something explained? You can always ask us.
+      </p>
     </div>
     <div>
       <h4>Explore &amp; Learn</h4>
@@ -35,7 +37,6 @@
     <div>
       <h4>Your Space</h4>
       <ul>
-        <li><a href="{{ url_for('ai_guide.ai_guide_page', context=request.path) }}">COLLEGENTRA AI Guide</a></li>
         {% if current_user.is_authenticated %}
           <li><a href="{{ url_for('student.my_future') }}">My Dashboard</a></li>
           <li><a href="{{ url_for('student.my_applications') }}">Application Tracker</a></li>
@@ -43,8 +44,21 @@
           <li><a href="{{ url_for('auth.login') }}">Student Sign In</a></li>
           <li><a href="{{ url_for('auth.register') }}">Create Free Account</a></li>
         {% endif %}
-          <li><a href="{{ url_for('auth.privacy') }}">Privacy Policy</a></li>
-          <li><a href="{{ url_for('auth.terms') }}">Terms of Use</a></li>
+        <li><a href="{{ url_for('auth.privacy') }}">Privacy Policy</a></li>
+        <li><a href="{{ url_for('auth.terms') }}">Terms of Use</a></li>
+      </ul>
+    </div>
+    <div class="footer-support-col">
+      <h4>NEED HELP?</h4>
+      <p class="footer-support-note">Have a doubt or need clarity? We're happy to hear from you.</p>
+      <ul>
+        <li><a href="{{ url_for('ai_guide.ai_guide_page', context=request.path) }}">Ask COLLEGENTRA AI</a></li>
+        <li><a href="{{ url_for('support.contact_support', page=request.path) }}">Contact the Team</a></li>
+        <li><a href="{{ url_for('support.feedback_page') }}">Share Feedback</a></li>
+        <li><a href="{{ url_for('support.reviews_page') }}">Student &amp; Parent Reviews</a></li>
+        <li><a href="{{ url_for('support.whats_new_page') }}">What's New</a></li>
+        <li><a href="{{ support_contact.instagram_url }}" target="_blank" rel="noopener noreferrer">Instagram: {{ support_contact.instagram_handle }}</a></li>
+        <li><a href="{{ support_contact.mailto_default }}">Email: {{ support_contact.email }}</a></li>
       </ul>
     </div>
   </div>

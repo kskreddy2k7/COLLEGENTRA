@@ -1,8 +1,10 @@
-/* Navigation, sticky header scroll elevation, and mobile drawer controls */
+/* Navigation, sticky header scroll elevation, and accessible mobile drawer controls */
 document.addEventListener("DOMContentLoaded", () => {
   const header = document.querySelector(".site-header");
   const menuToggle = document.getElementById("menuToggle");
+  const menuClose = document.getElementById("menuClose");
   const mainNav = document.getElementById("mainNav");
+  const backdrop = document.getElementById("mobileNavBackdrop");
 
   const syncScrollHeader = () => {
     if (!header) return;
@@ -11,23 +13,42 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("scroll", syncScrollHeader, { passive: true });
   syncScrollHeader();
 
+  const setDrawerState = (open) => {
+    if (!mainNav) return;
+    mainNav.classList.toggle("open", open);
+    if (backdrop) backdrop.hidden = !open;
+    document.body.style.overflow = open ? "hidden" : "";
+    if (menuToggle) {
+      menuToggle.setAttribute("aria-expanded", String(open));
+      menuToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+    }
+    if (open && menuClose) {
+      menuClose.focus();
+    }
+  };
+
   menuToggle?.addEventListener("click", () => {
-    const open = mainNav.classList.toggle("open");
-    menuToggle.setAttribute("aria-expanded", String(open));
-    menuToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+    const isOpen = mainNav?.classList.contains("open");
+    setDrawerState(!isOpen);
   });
 
-  mainNav?.querySelectorAll("a").forEach(a => {
-    a.addEventListener("click", () => {
-      mainNav.classList.remove("open");
-      menuToggle?.setAttribute("aria-expanded", "false");
-    });
+  menuClose?.addEventListener("click", () => {
+    setDrawerState(false);
+    menuToggle?.focus();
   });
 
-  document.addEventListener("keydown", e => {
+  backdrop?.addEventListener("click", () => {
+    setDrawerState(false);
+    menuToggle?.focus();
+  });
+
+  mainNav?.querySelectorAll("a").forEach((a) => {
+    a.addEventListener("click", () => setDrawerState(false));
+  });
+
+  document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && mainNav?.classList.contains("open")) {
-      mainNav.classList.remove("open");
-      menuToggle?.setAttribute("aria-expanded", "false");
+      setDrawerState(false);
       menuToggle?.focus();
     }
   });

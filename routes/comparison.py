@@ -13,6 +13,7 @@ from models.user import ComparisonItem, ComparisonSession
 from routes import csrf_required, get_db
 from services.college_service import _build_exclusion_clause
 from services.comparison_service import build_college_comparison
+from services.supabase_client import is_supabase_enabled, sb_save_comparison
 
 comparison_bp = Blueprint("comparison", __name__)
 
@@ -70,6 +71,11 @@ def save_comparison():
     if not colleges:
         flash("Select at least one valid college before saving a comparison.", "warning")
         return redirect(url_for("comparison.compare_colleges"))
+
+    if is_supabase_enabled():
+        sb_save_comparison(str(current_user.user_id), title, colleges)
+        flash("Comparison saved to your My Future Space.", "success")
+        return redirect(url_for("student.my_comparisons"))
 
     comp_session = ComparisonSession(
         user_id=current_user.user_id,

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Contact &amp; Support — COLLEGENTRA{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="STUDENT &amp; PARENT SUPPORT · NO SIGN-IN NEEDED",
+  title_html="Need help or have a question? <em>You can always ask us.</em>",
+  subtitle="Stuck somewhere? Have a doubt? Need a little more clarity? Students and parents are welcome to contact the COLLEGENTRA team directly.",
+  image_file="hero-campus.jpg",
+  pills=[
+    "Students & parents welcome",
+    "Team responds when available"
+  ]
+) }}
+
+<section class="section">
+  <div class="detail-grid-2">
+    <article class="detail-card">
+      <span class="kicker">SEND A MESSAGE TO THE TEAM</span>
+      <h2>Ask a Question or Report an Issue</h2>
+      <p class="small-note">Share your question below. We save your submission privately for the COLLEGENTRA team to review when available—never exposed publicly.</p>
+
+      {% if submitted %}
+      <div class="flash flash-success" style="margin:14px 0;">
+        <strong>Message saved securely.</strong> Thank you for reaching out. Our team reviews requests when available.
+        {% if mailto_link %}
+          <div style="margin-top:10px;">
+            <a class="button button-amber btn-sm" href="{{ mailto_link }}">Also Send This via Email ↗</a>
+          </div>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('support.submit_support_request') }}" class="stack-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="page_url" value="{{ page_ctx }}">
+        <input type="hidden" name="page_title" value="{{ page_ctx }}">
+        <div class="hp-trap" aria-hidden="true">
+          <label>Leave blank <input type="text" name="website_url_hp" tabindex="-1" autocomplete="off"></label>
+        </div>
+
+        <label class="field">
+          <span>I am a *</span>
+          <select name="visitor_role" required>
+            {% for role in visitor_roles %}
+              <option value="{{ role }}">{{ role }}</option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <label class="field">
+          <span>What do you need help with? *</span>
+          <select name="category" required>
+            {% for cat in support_categories %}
+              <option value="{{ cat }}" {% if cat == selected_category %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <div class="two-col">
+          <label class="field">
+            <span>Name (optional)</span>
+            <input type="text" name="name" maxlength="120" placeholder="Your name">
+          </label>
+          <label class="field">
+            <span>Email (optional unless you'd like a reply)</span>
+            <input type="email" name="email" maxlength="254" placeholder="you@example.com">
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Page or feature where you need help</span>
+          <input type="text" value="{{ page_ctx }}" readonly>
+        </label>
+
+        <label class="field">
+          <span>Your Question or Details *</span>
+          <textarea name="message" rows="5" required minlength="5" maxlength="3000" placeholder="Write your question, what confused you, or any incorrect information you spotted...">{{ prefill_q }}</textarea>
+        </label>
+
+        <button type="submit" class="button button-dark">Submit Message to COLLEGENTRA →</button>
+      </form>
+    </article>
+
+    <aside class="detail-card">
+      <span class="kicker">DIRECT CONTACT CHANNELS</span>
+      <h2>Reach COLLEGENTRA Directly</h2>
+      <p>Prefer emailing or messaging on Instagram directly? You can contact us without creating an account.</p>
+
+      <div class="support-channel-box">
+        <div class="channel-row">
+          <span class="kicker">OFFICIAL EMAIL</span>
+          <strong>{{ support_contact.email }}</strong>
+          <p class="small-note">Opens your email app with subject <code>COLLEGENTRA Help Request</code> and your question ready.</p>
+          <a class="button button-amber btn-sm" href="{{ mailto_link }}">Send an Email ↗</a>
+        </div>
+
+        <div class="channel-row">
+          <span class="kicker">OFFICIAL INSTAGRAM</span>
+          <strong>{{ support_contact.instagram_handle }}</strong>
+          <p class="small-note">Send a direct message on Instagram if you prefer social messaging.</p>
+          <a class="button button-outline btn-sm" href="{{ support_contact.instagram_url }}" target="_blank" rel="noopener noreferrer">Message on Instagram ↗</a>
+        </div>
+      </div>
+
+      <div class="notice-banner" style="margin-top:20px;">
+        <strong>Honest Response Note:</strong> COLLEGENTRA support is handled directly by the team when available (not automated 24/7 instant replies). Submitting a form saves your message privately on COLLEGENTRA; if you also want an email thread immediately, click <em>Send an Email</em> above.
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;">
+        <a class="button button-ghost btn-sm" href="{{ url_for('support.feedback_page') }}">Share Feedback →</a>
+        <a class="button button-ghost btn-sm" href="{{ url_for('support.suggestions_page') }}">Share an Idea →</a>
+        <a class="button button-ghost btn-sm" href="{{ url_for('support.whats_new_page') }}">What's New →</a>
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

@@ -109,26 +109,28 @@ BUDGET_LABELS: dict[str, str] = {
 }
 
 ENTRANCE_LABELS: dict[str, str] = {
+    "taken": "Already taken an entrance exam",
+    "planning": "Planning to take an entrance exam",
     "eapcet": "EAPCET / State CET",
     "jee": "JEE Main",
     "other": "Other examination (CUET / NATA / UCEED / University test)",
-    "no-exam": "Class 12 merit / No entrance exam",
-    "exploring": "Exploring all admission routes",
+    "no-exam": "Haven't taken any entrance exam",
+    "exploring": "Not sure yet",
 }
 
 PRIORITY_LABELS: dict[str, str] = {
-    "academics": "Academics & Curriculum",
-    "placements": "Placement Information",
-    "fees": "Lowest Annual Tuition",
-    "location": "Preferred Location",
-    "hostel": "Hostel & Campus Facilities",
+    "fees": "Affordable fees",
+    "placements": "Placement information",
+    "academics": "Academic quality",
+    "location": "Preferred location",
+    "hostel": "Hostel and facilities",
     "internships": "Practical & Project Exposure",
-    "balance": "Balanced Overall Preferences",
+    "balance": "Balanced choice",
 }
 
 
-def normalize_discovery_answers(raw: dict[str, Any] | None) -> dict[str, str]:
-    """Sanitize incoming 5-step discovery answers into consistent string fields."""
+def normalize_discovery_answers(raw: Any) -> dict[str, Any]:
+    """Sanitize incoming 5-step discovery answers into consistent fields (supporting multi-select priorities)."""
     raw = raw or {}
     study_area = (raw.get("study_area") or "not-sure").strip().lower()
     if study_area not in STUDY_AREA_META:
@@ -151,12 +153,21 @@ def normalize_discovery_answers(raw: dict[str, Any] | None) -> dict[str, str]:
         budget_raw = "any"
 
     entrance = (raw.get("entrance") or "exploring").strip().lower()
+    if entrance == "not-sure":
+        entrance = "exploring"
     if entrance not in ENTRANCE_LABELS:
         entrance = "exploring"
+    exam_name_opt = (raw.get("exam_name") or "").strip()
 
-    priority = (raw.get("priority") or "balance").strip().lower()
-    if priority not in PRIORITY_LABELS:
-        priority = "balance"
+    # Support multi-select checkboxes (`priorities`) AND legacy single `priority`
+    raw_list: list[str] = []
+    if hasattr(raw, "getlist"):
+        raw_list = [str(v).strip().lower() for v in raw.getlist("priorities") if str(v).strip()]
+    elif isinstance(raw.get("priorities"), list):
+        raw_list = [str(v).strip().lower() for v in raw["priorities"] if str(v).strip()]
+    if not raw_list and raw.get("priority"):
+        raw_list = [p.strip().lower() for p in str(raw.get("priority")).split(",") if p.strip()]
+    priorities = [p for p in raw_list if p in PRIORITY_LABELS] or ["balance"]
 
     return {
         "study_area": study_area,
@@ -165,11 +176,13 @@ def normalize_discovery_answers(raw: dict[str, Any] | None) -> dict[str, str]:
         "anywhere": anywhere,
         "budget_max": budget_raw,
         "entrance": entrance,
-        "priority": priority,
+        "exam_name": exam_name_opt,
+        "priority": ",".join(priorities),
+        "priorities": priorities,
     }
 
 
-def format_discovery_summary(answers: dict[str, str]) -> list[dict[str, str]]:
+def format_discovery_summary(answers: dict[str, Any]) -> list[dict[str, str]]:
     """Convert normalized answers into structured Student Discovery Summary cards."""
     norm = normalize_discovery_answers(answers)
     if norm["anywhere"] == "1":
@@ -186,12 +199,17 @@ def format_discovery_summary(answers: dict[str, str]) -> list[dict[str, str]]:
         except (TypeError, ValueError):
             budget_val = "Open / Any budget"
 
+    entrance_val = ENTRANCE_LABELS[norm["entrance"]]
+    if norm.get("exam_name"):
+        entrance_val = f"{entrance_val} ({norm['exam_name']})"
+    prio_labels = [PRIORITY_LABELS[p] for p in norm["priorities"] if p in PRIORITY_LABELS]
+
     return [
         {"step": "Step 1", "label": "Study Area", "value": STUDY_AREA_META[norm["study_area"]]["label"]},
         {"step": "Step 2", "label": "Preferred Location", "value": loc_val},
         {"step": "Step 3", "label": "Annual Tuition Budget", "value": budget_val},
-        {"step": "Step 4", "label": "Entrance Examination", "value": ENTRANCE_LABELS[norm["entrance"]]},
-        {"step": "Step 5", "label": "Your Priority", "value": PRIORITY_LABELS[norm["priority"]]},
+        {"step": "Step 4", "label": "Entrance Examination", "value": entrance_val},
+        {"step": "Step 5", "label": "Your Priorities", "value": ", ".join(prio_labels) or "Balanced choice"},
     ]
 
 
@@ -384,6 +402,8 @@ def run_guided_discovery(
     city_pref = norm["city"]
     anywhere = norm["anywhere"] == "1"
     entrance = norm["entrance"]
+    exam_name = (norm.get("exam_name") or "").strip().lower()
+    priorities = set(norm.get("priorities") or ["balance"])
     priority = norm["priority"]
 
     try:
@@ -496,50 +516,57 @@ def run_guided_discovery(
 
         # D. Entrance & Eligibility
         sample_cc = matched_ccs[0] if matched_ccs else (ccs[0] if ccs else None)
+        elig_track = (
+            "eapcet" if "eapcet" in exam_name else (
+                "jee" if "jee" in exam_name else (
+                    "other" if exam_name else entrance
+                )
+            )
+        )
         if sample_cc:
-            elig_status, elig_note = assess_course_eligibility(sample_cc, entrance)
+            elig_status, elig_note = assess_course_eligibility(sample_cc, elig_track)
         else:
             elig_status, elig_note = (
                 "Verification Pending",
                 "Detailed course eligibility has not been published for this institution yet.",
             )
-        adm_info = _extract_admission_summary(col, matched_ccs or ccs, routes, entrance)
+        adm_info = _extract_admission_summary(col, matched_ccs or ccs, routes, elig_track)
 
-        # E. Exploratory Priority Score (transparent, non-official)
+        # E. Exploratory Priority Score (multi-select support, transparent, non-official)
         score = 50.0
         if study_area != "not-sure" and matched_ccs:
             score += min(15.0, len(matched_ccs) * 3.0)
-        if adm_info["track_match"]:
+        if adm_info["track_match"] or (exam_name and exam_name in adm_info["exams_text"].lower()):
             score += 12.0
         if (col.verification_status or "").lower() == "verified":
             score += 6.0
 
         has_median = any(p.median_salary is not None for p in pls)
-        if priority == "fees":
+        if "fees" in priorities:
             if min_known_fee is not None:
-                score += max(0.0, (500000.0 - min_known_fee) / 500000.0) * 25.0
+                score += max(0.0, (500000.0 - min_known_fee) / 500000.0) * 20.0
             if (col.management_type or "").lower() == "government":
-                score += 12.0
-        elif priority == "placements":
+                score += 10.0
+        if "placements" in priorities:
             if has_median:
-                score += 24.0
+                score += 20.0
             if col.nirf_rank:
                 score += max(2.0, (120 - min(col.nirf_rank, 120)) / 10.0)
-        elif priority == "academics":
+        if "academics" in priorities:
             if col.naac_grade or col.accreditation:
-                score += 14.0
+                score += 12.0
             if col.nirf_rank:
                 score += max(4.0, (120 - min(col.nirf_rank, 120)) / 8.0)
             score += min(10.0, len(depts) * 2.0)
-        elif priority == "location":
+        if "location" in priorities:
             if not anywhere and city_pref and col.city and city_pref.lower() in col.city.lower():
-                score += 20.0
+                score += 18.0
             if not anywhere and state_pref and col.state and state_pref.lower() in col.state.lower():
-                score += 15.0
-        elif priority == "hostel":
+                score += 12.0
+        if "hostel" in priorities:
             if (col.hostel_available or "").lower() == "yes" or hostels:
-                score += 24.0
-        else:
+                score += 20.0
+        if "balance" in priorities or not (priorities & {"fees", "placements", "academics", "location", "hostel"}):
             if min_known_fee is not None and min_known_fee <= 300000:
                 score += 8.0
             if col.naac_grade or col.nirf_rank:

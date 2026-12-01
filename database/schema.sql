@@ -812,3 +812,86 @@ CREATE VIRTUAL TABLE IF NOT EXISTS careers_fts USING fts5(
     tools_and_tech,
     industries
 );
+
+-- 14. Global Student & Parent Support, Feedback, Reviews, Suggestions & Updates
+CREATE TABLE IF NOT EXISTS support_requests (
+    request_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER REFERENCES users(user_id) ON DELETE SET NULL,
+    name TEXT,
+    email TEXT,
+    visitor_role TEXT NOT NULL DEFAULT 'Student',
+    category TEXT NOT NULL,
+    message TEXT NOT NULL,
+    page_url TEXT,
+    page_title TEXT,
+    status TEXT NOT NULL DEFAULT 'New',
+    admin_notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS feedback_submissions (
+    feedback_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER REFERENCES users(user_id) ON DELETE SET NULL,
+    visitor_role TEXT NOT NULL DEFAULT 'Student',
+    is_anonymous INTEGER NOT NULL DEFAULT 1,
+    display_name TEXT,
+    rating INTEGER,
+    liked_text TEXT,
+    confused_text TEXT,
+    improved_text TEXT,
+    feature_request_text TEXT,
+    mobile_easy TEXT,
+    page_context TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS public_reviews (
+    review_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER REFERENCES users(user_id) ON DELETE SET NULL,
+    display_name TEXT NOT NULL,
+    is_anonymous INTEGER NOT NULL DEFAULT 0,
+    visitor_role TEXT NOT NULL DEFAULT 'Student',
+    email_private TEXT,
+    rating INTEGER NOT NULL,
+    experience_text TEXT NOT NULL,
+    what_was_useful TEXT,
+    what_could_improve TEXT,
+    moderation_status TEXT NOT NULL DEFAULT 'pending', -- pending / approved / rejected / removed
+    reviewed_by_user_id INTEGER REFERENCES users(user_id) ON DELETE SET NULL,
+    reviewed_at TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS feature_suggestions (
+    suggestion_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER REFERENCES users(user_id) ON DELETE SET NULL,
+    submitter_name TEXT,
+    submitter_email TEXT,
+    visitor_role TEXT NOT NULL DEFAULT 'Student',
+    category TEXT NOT NULL,
+    title TEXT NOT NULL,
+    details TEXT NOT NULL,
+    page_context TEXT,
+    status TEXT NOT NULL DEFAULT 'Received', -- Received / Under Review / Planned / In Progress / Completed / Not Planned
+    admin_notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS platform_announcements (
+    announcement_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL,
+    category TEXT NOT NULL,
+    optional_link TEXT,
+    publication_status TEXT NOT NULL DEFAULT 'draft', -- draft / published / archived
+    published_date TEXT,
+    created_by_user_id INTEGER REFERENCES users(user_id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_support_requests_status ON support_requests(status);
+CREATE INDEX IF NOT EXISTS idx_reviews_moderation ON public_reviews(moderation_status);
+CREATE INDEX IF NOT EXISTS idx_announcements_status ON platform_announcements(publication_status, published_date);

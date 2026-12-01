@@ -4,8 +4,8 @@
 {% block content %}
 {{ page_hero(
   eyebrow="5-STEP GUIDED DISCOVERY",
-  title_html="Take it one <em>calm question</em> at a time.",
-  subtitle="No entrance-rank shaming. No pressure to pick CSE. Tell us what interests you and what constraints matter, and we will narrow down courses and colleges that match.",
+  title_html="Let's find the right <em>study options</em> for you.",
+  subtitle="Answer five simple questions about your interests, location and budget. We'll help you explore relevant courses and colleges.",
   image_file="page-discover.jpg",
   pills=[
     "State: " ~ ("Editing saved answers" if is_edit else ("Saved answers ready" if has_saved_results else "Step-by-step discovery"))
@@ -48,8 +48,8 @@
       <div class="flash flash-warning" id="wizardValidationMsg" hidden role="alert" style="margin-bottom:16px;"></div>
 
       <div class="wizard-step" data-step="1" id="study-area">
-        <h2>1. What do you want to study?</h2>
-        <p class="muted-text">Choose the area that interests you most, or select "Not sure" if you would like to explore more options.</p>
+        <h2>Step 1 — What would you like to study?</h2>
+        <p class="muted-text">Choose a subject area that interests you. You don't need to know the exact course name.</p>
         <div class="option-grid">
           {% for val, label, desc, icon in [
             ('engineering', 'Engineering', 'Building software, circuits, machines, or infrastructure', 'cpu'),
@@ -72,8 +72,8 @@
       </div>
 
       <div class="wizard-step" data-step="2" hidden>
-        <h2>2. Where would you like to study?</h2>
-        <p class="muted-text">Choose a state or city, or explore anywhere in India.</p>
+        <h2>Step 2 — Where would you prefer to study?</h2>
+        <p class="muted-text">Choose your preferred state or city, or explore colleges across India.</p>
         <div class="form-stack">
           <label class="checkbox-pill">
             <input type="checkbox" name="anywhere" value="1" id="anywhereCheck" {% if answers.anywhere == '1' or (not answers.state and not answers.city) %}checked{% endif %}>
@@ -98,8 +98,8 @@
       </div>
 
       <div class="wizard-step" data-step="3" hidden>
-        <h2>3. What is your approximate budget for tuition fees per year?</h2>
-        <p class="muted-text">This helps highlight options within reach. Colleges whose fees aren't published yet are still shown clearly marked.</p>
+        <h2>Step 3 — What is your yearly tuition budget?</h2>
+        <p class="muted-text">Choose how much you can spend on tuition each year. Hostel and other living expenses may be additional.</p>
         <div class="option-grid">
           {% for val, label, desc, icon in [
             ('50000', 'Up to ₹50,000 / year', 'Government & state-aided range', 'landmark'),
@@ -118,40 +118,43 @@
       </div>
 
       <div class="wizard-step" data-step="4" hidden>
-        <h2>4. What is your entrance examination situation?</h2>
-        <p class="muted-text">Whether you took EAPCET or JEE, or did not take an entrance exam, you still have meaningful study options.</p>
+        <h2>Step 4 — Which entrance exams have you taken or plan to take?</h2>
+        <p class="muted-text">Select your current situation—whether you took an entrance exam, are preparing for one, or prefer direct merit pathways.</p>
         <div class="option-grid">
           {% for val, label, desc, icon in [
-            ('eapcet', 'EAPCET / State CET', 'AP/TG EAPCET, KCET, MHT-CET, WBJEE, etc.', 'file-check-2'),
-            ('jee', 'JEE Main', 'National engineering / architecture test', 'award'),
-            ('other', 'Other examination', 'CUET, NATA, UCEED, BITSAT, VITEEE, or university tests', 'book-open'),
-            ('no-exam', 'Did not attempt an entrance exam', 'Explore Class 12 merit & non-exam pathways', 'door-open'),
-            ('exploring', 'Prefer to explore all options', 'See every route before deciding', 'compass')
+            ('taken', 'Already taken', 'I have appeared for EAPCET, JEE Main, CUET, VITEEE, or another test', 'file-check-2'),
+            ('planning', 'Planning to take', 'I intend to write state CET, JEE Main, BITSAT, or university tests', 'award'),
+            ('no-exam', 'Haven\'t taken any entrance exam', 'Explore Class 12 merit & non-exam pathways', 'door-open'),
+            ('exploring', 'Not sure yet', 'See all admission routes before deciding', 'compass')
           ] %}
           <label class="radio-tile">
-            <input type="radio" name="entrance" value="{{ val }}" {% if answers.entrance == val %}checked{% endif %} required>
+            <input type="radio" name="entrance" value="{{ val }}" {% if answers.entrance == val or (val == 'taken' and answers.entrance in ['eapcet','jee','other']) %}checked{% endif %} required>
             <span class="radio-tile-icon" aria-hidden="true"><i data-lucide="{{ icon }}"></i></span>
             <span><b>{{ label }}</b><small>{{ desc }}</small></span>
           </label>
           {% endfor %}
         </div>
+        <label class="field" style="margin-top:14px;">
+          <span>Which entrance exam? (optional — helps highlight matching colleges)</span>
+          <input type="text" name="exam_name" value="{{ answers.exam_name or '' }}" placeholder="e.g. EAPCET, JEE Main, BITSAT, VITEEE, CUET, NATA">
+        </label>
       </div>
 
       <div class="wizard-step" data-step="5" hidden>
-        <h2>5. What matters most to you?</h2>
-        <p class="muted-text">Pick the priority you want us to highlight in your discovery results.</p>
+        <h2>Step 5 — What matters most to you?</h2>
+        <p class="muted-text">You may select one or more preferences below—these highlight matching options without using arbitrary percentages.</p>
+        {% set selected_prios = answers.priorities if answers.priorities else [answers.priority or 'balance'] %}
         <div class="option-grid">
           {% for val, label, desc, icon in [
-            ('academics', 'Academics & Curriculum', 'Teaching depth and branch fundamentals', 'book-marked'),
-            ('placements', 'Placement Information', 'Reported median outcomes and recruiters', 'trending-up'),
-            ('fees', 'Affordability & Fees', 'Lower annual tuition and cost clarity', 'badge-indian-rupee'),
-            ('location', 'Location & Proximity', 'Studying in a preferred city or state', 'map-pin'),
-            ('hostel', 'Hostel & Campus Life', 'Residential facilities on campus', 'home'),
-            ('internships', 'Practical & Project Exposure', 'Hands-on labs and project focus', 'rocket'),
-            ('balance', 'Overall Balance', 'A calm mix of cost, learning, and outcomes', 'scale')
+            ('fees', 'Affordable fees', 'Lower annual tuition and cost clarity', 'badge-indian-rupee'),
+            ('placements', 'Placement information', 'Reported median outcomes and recruiters', 'trending-up'),
+            ('academics', 'Academic quality', 'Teaching depth, accreditation, and branch focus', 'book-marked'),
+            ('location', 'Preferred location', 'Studying in a preferred city or state', 'map-pin'),
+            ('hostel', 'Hostel and facilities', 'Residential facilities and campus amenities', 'home'),
+            ('balance', 'Balanced choice', 'A steady mix of cost, learning, and outcomes', 'scale')
           ] %}
           <label class="radio-tile">
-            <input type="radio" name="priority" value="{{ val }}" {% if (answers.priority or 'balance') == val %}checked{% endif %} required>
+            <input type="checkbox" name="priorities" value="{{ val }}" {% if val in selected_prios %}checked{% endif %}>
             <span class="radio-tile-icon" aria-hidden="true"><i data-lucide="{{ icon }}"></i></span>
             <span><b>{{ label }}</b><small>{{ desc }}</small></span>
           </label>
@@ -210,8 +213,8 @@ document.addEventListener("DOMContentLoaded", () => {
       showError("Please select your entrance examination situation.");
       return false;
     }
-    if (idx === 4 && !form.querySelector('input[name="priority"]:checked')) {
-      showError("Please select what matters most to you.");
+    if (idx === 4 && !form.querySelector('input[name="priorities"]:checked')) {
+      showError("Please select at least one preference (or choose \"Balanced choice\").");
       return false;
     }
     showError("");

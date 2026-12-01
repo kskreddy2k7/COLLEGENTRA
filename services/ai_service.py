@@ -15,6 +15,28 @@ from models.career import Career
 from models.college import College, FeeRecord, PlacementReport, Source
 from models.course import CollegeCourse, Course, Degree
 from models.user import ConversationSession, Message, SavedCollege, SavedCourse, StudentProfile
+from services.support_service import OFFICIAL_INSTAGRAM_URL, build_support_mailto
+
+HUMAN_HANDOFF_LOW_CONFIDENCE_TEXT = (
+    "I don't have enough verified information to answer that confidently. "
+    "But you don't have to stop here. You can contact the COLLEGENTRA team for further clarification."
+)
+
+HUMAN_HANDOFF_TRIGGERS = (
+    "don't understand",
+    "do not understand",
+    "more clarification",
+    "need clarification",
+    "someone help",
+    "human help",
+    "talk to a human",
+    "contact team",
+    "contact the team",
+    "not useful",
+    "not helpful",
+    "incorrect information",
+    "wrong information",
+)
 
 
 def _retrieve_context(
@@ -88,7 +110,7 @@ def _retrieve_context(
 
     # Layer 3: Student context (anonymized: no email/name sent externally)
     student_ctx: dict[str, Any] = {}
-    if user_id is not None:
+    if user_id is not None and isinstance(user_id, int):
         prof = session.execute(select(StudentProfile).where(StudentProfile.user_id == user_id)).scalar_one_or_none()
         if prof:
             student_ctx = {
@@ -124,21 +146,24 @@ def _retrieve_context(
     }
 
 
-def _synthesize_grounded_local_answer(question: str, ctx: dict[str, Any], context_page: str) -> tuple[str, list[dict[str, str]]]:
+def _synthesize_grounded_local_answer(
+    question: str, ctx: dict[str, Any], context_page: str
+) -> tuple[str, list[dict[str, str]], bool]:
     """Generate a clear, helpful, strictly factual reply without inventing missing numbers."""
     parts: list[str] = []
     citations: list[dict[str, str]] = []
     q_lower = question.lower()
+    confident = True
 
     if ctx["degrees"]:
-        d = ctx["degrees"][0]
-        parts.append(
-            f"**{d.name} ({d.short_name})**: {d.simple_explanation}\n"
-            f"- **Typical duration:** {d.typical_duration} ({d.duration_varies_note})\n"
-            f"- **Eligibility:** {d.eligibility_summary}\n"
-            f"- **What you study:** {d.what_it_teaches}"
-        )
-        citations.append({"label": d.name, "url": f"/degrees/{d.slug}"})
+        for d in ctx["degrees"][:2]:
+            parts.append(
+                f"**{d.name} ({d.short_name})**: {d.simple_explanation}\n"
+                f"- **Typical duration:** {d.typical_duration} ({d.duration_varies_note})\n"
+                f"- **Eligibility:** {d.eligibility_summary}\n"
+                f"- **What you study:** {d.what_it_teaches}"
+            )
+            citations.append({"label": d.name, "url": f"/degrees/{d.slug}"})
 
     if ctx["courses"]:
         for c in ctx["courses"][:2]:
@@ -189,38 +214,62 @@ def _synthesize_grounded_local_answer(question: str, ctx: dict[str, Any], contex
             )
             citations.append({"label": col.college_name, "url": f"/colleges/{col.slug}"})
     elif any(w in q_lower for w in ("college", "fee", "placement", "package", "cutoff", "rank", "seat")):
-        if ctx["total_colleges_in_db"] == 0:
+        if "compare" in q_lower and "college" in q_lower:
             parts.append(
-                "**College & fee records are currently empty in the runtime database.** "
-                "COLLEGENTRA never fabricates college fees, cutoffs, or placement packages. "
-                "Once your verified `data/collegentra_master.xlsx` workbook is synced (`python sync_excel.py`), "
-                "I will answer using only those verified records and cite their source."
+                "**How to compare colleges fairly on COLLEGENTRA:**\n"
+                "1. Compare up to 4 colleges side by side in the **Compare Colleges** tool.\n"
+                "2. Check official tuition fees separately from indicative fee estimates.\n"
+                "3. Verify accreditation (NAAC/NBA), university affiliation, entrance exams, hostel support, and published sources rather than relying on one number."
             )
+            citations.append({"label": "Compare Colleges", "url": "/compare/colleges"})
+        elif "before choosing" in q_lower or "check" in q_lower:
+            parts.append(
+                "**What to check before choosing a college:**\n"
+                "1. Recognition & accreditation (UGC, AICTE, NAAC, NBA).\n"
+                "2. Total annual tuition + hostel fee and scholarship eligibility.\n"
+                "3. Exact courses/specialisations offered and official admission route.\n"
+                "4. Always confirm current-year fees and counselling rules on the college's official portal."
+            )
+            citations.append({"label": "Browse College Directory", "url": "/colleges"})
+        elif ctx["total_colleges_in_db"] == 0:
+            confident = False
+            parts.append(HUMAN_HANDOFF_LOW_CONFIDENCE_TEXT)
+            citations.append({"label": "Browse College Directory", "url": "/colleges"})
         else:
-            parts.append(
-                "I could not find a matching verified college record for that exact query in SQLite. "
-                "For any unlisted college, fees, cutoffs, and placement statistics are marked **Not published / Not verified**."
-            )
-        citations.append({"label": "Browse College Directory", "url": "/colleges"})
+            confident = False
+            parts.append(HUMAN_HANDOFF_LOW_CONFIDENCE_TEXT)
+            citations.append({"label": "Browse College Directory", "url": "/colleges"})
 
     if not parts:
-        # Helpful starting orientation
-        parts.append(
-            "I'm the **COLLEGENTRA AI Guide**. I can help you:\n"
-            "1. Understand degrees like **B.Tech, B.E., B.Sc, BCA, BBA, B.Com, B.Arch, B.Des, or Diploma** in plain words.\n"
-            "2. Explore engineering & non-engineering courses (from **CSE & ECE** to **Mechanical, Civil, Biotech, or Design**) without pressure.\n"
-            "3. Understand **EAPCET, JEE, CUET, state counselling, and merit admission routes** without false guarantees.\n"
-            "4. Look up **verified college records** once imported from your Excel workbook."
-        )
-        if context_page:
-            parts.append(f"_Current context:_ `{context_page}`")
-        citations.extend(
-            [
+        # Built-in foundational beginner concept guides before marking unknown
+        if any(w in q_lower for w in ("counselling", "counseling", "allotment", "choice filling")):
+            parts.append(
+                "**What is Counselling?** Counselling is the official online seat-allotment process run by a state higher-education body or university after an entrance exam. "
+                "You register on the official portal, verify your documents, fill in your preferred colleges/branches in order, and receive a seat allotment based on rank, category, and availability."
+            )
+            citations.append({"label": "Admissions & Counselling", "url": "/admissions"})
+        elif any(w in q_lower for w in ("entrance exam", "eapcet", "jee", "cuet", "kcet", "bitsat")):
+            parts.append(
+                "**What is an Entrance Examination?** An entrance test (such as EAPCET, JEE Main, CUET, KCET, or university exams like BITSAT/VITEEE) is an admission test used to qualify for specific degrees or state counselling. "
+                "If you did not take an entrance exam, many colleges also admit through Class 12 merit or university portals."
+            )
+            citations.append({"label": "Admissions & Entrance Exams", "url": "/admissions"})
+        elif any(w in q_lower for w in ("after class 12", "after 12th", "which courses")):
+            parts.append(
+                "**Courses available after Class 12 (non-medical):** You can explore Engineering & Computing (B.Tech/B.E., BCA, B.Sc CS), Pure Sciences (B.Sc), Business & Commerce (BBA, B.Com), Design & Architecture (B.Des, B.Arch), Law (BA LLB / BBA LLB), Media, Hospitality, Agriculture, and Diplomas."
+            )
+            citations.extend([
+                {"label": "Understand Degrees", "url": "/degrees"},
+                {"label": "Explore Courses", "url": "/courses"},
+            ])
+        else:
+            confident = False
+            parts.append(HUMAN_HANDOFF_LOW_CONFIDENCE_TEXT)
+            citations.extend([
                 {"label": "Understand Degrees", "url": "/degrees"},
                 {"label": "Explore Courses", "url": "/courses"},
                 {"label": "Guided Discovery", "url": "/discover"},
-            ]
-        )
+            ])
 
     if ctx["student_context"]:
         sc = ctx["student_context"]
@@ -234,7 +283,7 @@ def _synthesize_grounded_local_answer(question: str, ctx: dict[str, Any], contex
         if notes:
             parts.append(f"_Personalized with your My Future context ({'; '.join(notes)})._")
 
-    return "\n\n".join(parts), citations
+    return "\n\n".join(parts), citations, confident
 
 
 def _try_external_ai(
@@ -334,6 +383,27 @@ def ask_ai_guide(
         session.add(conv)
         session.flush()
 
+    from urllib.parse import quote
+
+    q_lower = question.lower()
+    user_requested_human = any(phrase in q_lower for phrase in HUMAN_HANDOFF_TRIGGERS)
+
+    # Carry forward the previous user question if current prompt is a short frustration phrase
+    carried_question = question
+    if user_requested_human:
+        prev_msgs = list(
+            session.execute(
+                select(Message)
+                .where(Message.session_id == sid, Message.sender == "user")
+                .order_by(Message.message_id.desc())
+                .limit(1)
+            )
+            .scalars()
+            .all()
+        )
+        if prev_msgs and prev_msgs[0].content:
+            carried_question = f"{prev_msgs[0].content} (Follow-up: {question})"
+
     now = datetime.now(timezone.utc).isoformat()
     session.add(Message(session_id=sid, sender="user", content=question, created_at=now))
 
@@ -345,11 +415,39 @@ def ask_ai_guide(
         excluded_types=excluded_types,
     )
 
-    answer_text = _try_external_ai(question, ctx, ai_provider, ai_api_key, ai_model)
+    answer_text = None if user_requested_human else _try_external_ai(question, ctx, ai_provider, ai_api_key, ai_model)
     mode = "external_llm_rag" if answer_text else "grounded_local_rag"
-    local_text, citations = _synthesize_grounded_local_answer(question, ctx, context_page)
-    if not answer_text:
+    local_text, citations, confident = _synthesize_grounded_local_answer(question, ctx, context_page)
+
+    if user_requested_human:
+        if "incorrect" in q_lower or "wrong" in q_lower:
+            answer_text = (
+                "Thank you for flagging that. We want every detail on COLLEGENTRA to be accurate and verified. "
+                "You can send this directly to our team below without rewriting your question."
+            )
+        else:
+            answer_text = (
+                "No problem at all — education terms and options can feel confusing at first. "
+                "You can contact the COLLEGENTRA team directly using the options below, and we've carried your question forward for you."
+            )
+    elif not answer_text:
         answer_text = local_text
+
+    show_handoff = bool(user_requested_human or (mode == "grounded_local_rag" and not confident))
+    page_label = context_page or "AI Guide"
+    category_hint = "Incorrect Information" if ("incorrect" in q_lower or "wrong" in q_lower) else "General Question"
+    support_url = f"/support?page={quote(page_label)}&category={quote(category_hint)}&q={quote(carried_question[:500])}"
+    mailto_url = build_support_mailto(question=carried_question[:500], page_name=page_label)
+
+    human_handoff = {
+        "show": show_handoff,
+        "reason": "user_requested" if user_requested_human else ("low_confidence" if not confident else ""),
+        "message": HUMAN_HANDOFF_LOW_CONFIDENCE_TEXT if not confident else "",
+        "support_url": support_url,
+        "mailto_url": mailto_url,
+        "instagram_url": OFFICIAL_INSTAGRAM_URL,
+        "prefilled_question": carried_question[:500],
+    }
 
     session.add(
         Message(
@@ -367,4 +465,5 @@ def ask_ai_guide(
         "mode": mode,
         "answer": answer_text,
         "citations": citations,
+        "human_handoff": human_handoff,
     }

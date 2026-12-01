@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}What's New at COLLEGENTRA? — Platform Updates{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="OFFICIAL PLATFORM UPDATES",
+  title_html="What's New at <em>COLLEGENTRA?</em>",
+  subtitle="Official updates about new features, website improvements, college directory additions, course updates, and verified admission announcements—published newest first.",
+  image_file="hero-campus.jpg"
+) }}
+
+<section class="section">
+  <form class="search-bar-panel" method="get" action="{{ url_for('support.whats_new_page') }}">
+    <div class="search-grid">
+      <label class="field">
+        <span>Filter by Update Category</span>
+        <select name="category">
+          <option value="">All Official Updates</option>
+          {% for cat in categories %}
+            <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="search-btn-wrap" style="gap:8px;">
+        <button type="submit" class="button button-dark">Filter Updates →</button>
+        {% if selected_category %}<a class="button button-ghost" href="{{ url_for('support.whats_new_page') }}">All</a>{% endif %}
+      </div>
+    </div>
+  </form>
+
+  {% if announcements %}
+  <div class="family-courses-list">
+    {% for ann in announcements %}
+    <article class="detail-card">
+      <div class="card-top-meta">
+        <span class="kicker">{{ ann.category | upper }}</span>
+        <span class="pill-soft">{{ ann.published_date or ann.created_at[:10] }}</span>
+      </div>
+      <h2>{{ ann.title }}</h2>
+      <p>{{ ann.description }}</p>
+      {% if ann.optional_link %}
+        <a class="card-cta-link" href="{{ ann.optional_link }}">Explore Update →</a>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state-box">
+    <h3>No official announcements published yet.</h3>
+    <p>Only administrator-published announcements appear here—we never publish unverified notes or raw database sync logs automatically. Check back anytime or explore our directory and guides.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+      <a class="button button-amber btn-sm" href="{{ url_for('home.discover') }}">Start Guided Discovery →</a>
+      <a class="button button-outline btn-sm" href="{{ url_for('support.suggestions_page') }}">Share an Idea →</a>
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

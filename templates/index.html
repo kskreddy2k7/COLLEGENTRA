@@ -55,6 +55,45 @@
   </svg>
 </section>
 
+<!-- 4 CLEAR STARTING POINTS FOR FIRST-TIME VISITORS -->
+<section class="starting-points-band" aria-label="Choose where to start on COLLEGENTRA">
+  <div class="starting-points-inner">
+    <div class="section-heading compact-heading" style="margin-bottom:22px;">
+      <div>
+        <span class="kicker">FIRST TIME HERE? START SIMPLE</span>
+        <h2 style="margin:4px 0 0;">Pick the option that sounds like you</h2>
+      </div>
+      <p>Choose your starting point below—everything on COLLEGENTRA is written in plain language for students and parents.</p>
+    </div>
+    <div class="starting-points-grid">
+      <a class="starting-point-card reveal-on-scroll" href="{{ url_for('home.discover') }}">
+        <span class="sp-letter">A</span>
+        <h3>I don't know what to study.</h3>
+        <p>Answer five short questions about your interests, location, and budget.</p>
+        <span class="sp-cta">Start Guided Discovery →</span>
+      </a>
+      <a class="starting-point-card reveal-on-scroll" href="{{ url_for('courses.courses_index') }}">
+        <span class="sp-letter">B</span>
+        <h3>I know what I want to study.</h3>
+        <p>Compare undergraduate courses and see what degrees teach in plain words.</p>
+        <span class="sp-cta">Explore Courses &amp; Degrees →</span>
+      </a>
+      <a class="starting-point-card reveal-on-scroll" href="{{ url_for('colleges.colleges_index') }}">
+        <span class="sp-letter">C</span>
+        <h3>I want to find colleges.</h3>
+        <p>Search verified and directory institutions across India by course, city, or budget.</p>
+        <span class="sp-cta">Browse College Directory →</span>
+      </a>
+      <a class="starting-point-card reveal-on-scroll" href="{{ url_for('admissions.admissions_index') }}">
+        <span class="sp-letter">D</span>
+        <h3>I want to understand admissions.</h3>
+        <p>Learn how entrance exams, counselling rounds, direct routes, and scholarships work.</p>
+        <span class="sp-cta">Open Admissions Guide →</span>
+      </a>
+    </div>
+  </div>
+</section>
+
 <!-- CURVED WHITE SHOWCASE: 3 KEY BENEFITS + 6 ILLUSTRATED FEATURE EXPERIENCES -->
 {% include "components/_features.html" %}
 

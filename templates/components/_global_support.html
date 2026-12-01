@@ -1,0 +1,172 @@
+<!-- Global Floating Help Trigger + Reusable Support Panel -->
+<button
+  type="button"
+  class="global-help-trigger"
+  id="globalHelpTrigger"
+  aria-haspopup="dialog"
+  aria-expanded="false"
+  aria-controls="globalHelpPanel"
+  aria-label="Need Help? Ask COLLEGENTRA"
+>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+  </svg>
+  <span class="global-help-trigger-label">Need Help?</span>
+</button>
+
+<div class="global-help-backdrop" id="globalHelpBackdrop" hidden></div>
+
+<aside
+  class="global-help-panel"
+  id="globalHelpPanel"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="globalHelpTitle"
+  data-page-url="{{ request.path }}"
+  data-page-label="{{ contextual_help.page_label }}"
+  data-default-category="{{ contextual_help.default_category }}"
+  hidden
+>
+  <div class="help-panel-head">
+    <div>
+      <span class="kicker">ASK COLLEGENTRA · {{ contextual_help.page_label | upper }}</span>
+      <h2 id="globalHelpTitle">How can we help you?</h2>
+    </div>
+    <button type="button" class="help-panel-close" id="globalHelpClose" aria-label="Close help panel">✕</button>
+  </div>
+
+  <div class="help-panel-body">
+    <!-- Panel Home Menu -->
+    <div id="helpViewMenu">
+      <p class="help-panel-intro">
+        Whether you have a question, need clarification or are stuck somewhere, we're happy to help.
+        <strong>Students and parents are welcome to contact us.</strong>
+      </p>
+
+      <div class="help-action-cards">
+        <a class="help-action-card" href="{{ url_for('ai_guide.ai_guide_page', context=request.path) }}">
+          <span class="help-action-badge">A. ASK AI</span>
+          <strong>Open COLLEGENTRA AI Guide →</strong>
+          <small>Get quick explanations about courses, colleges, admissions and careers.</small>
+        </a>
+
+        <button type="button" class="help-action-card" data-help-view="contact" data-help-category="{{ contextual_help.default_category }}">
+          <span class="help-action-badge">B. CONTACT THE TEAM</span>
+          <strong>Ask the COLLEGENTRA Team →</strong>
+          <small>Still confused? Ask the COLLEGENTRA team directly via Email, Instagram, or message form.</small>
+        </button>
+
+        <button type="button" class="help-action-card" data-help-view="contact" data-help-category="Website Technical Problem">
+          <span class="help-action-badge">C. REPORT A PROBLEM</span>
+          <strong>Report Issue or Incorrect Info →</strong>
+          <small>Found something incorrect or having trouble using the website?</small>
+        </button>
+
+        <button type="button" class="help-action-card" data-help-view="idea">
+          <span class="help-action-badge">D. SHARE AN IDEA</span>
+          <strong>Suggest a Feature or Improvement →</strong>
+          <small>Have an idea that could make COLLEGENTRA better?</small>
+        </button>
+      </div>
+
+      <div class="help-quick-links">
+        <a href="{{ url_for('support.feedback_page') }}">Give Feedback</a>
+        <a href="{{ url_for('support.reviews_page') }}">Student &amp; Parent Reviews</a>
+        <a href="{{ url_for('support.whats_new_page') }}">What's New</a>
+      </div>
+    </div>
+
+    <!-- Sub-view B/C: Contact Team & Reusable Support Form -->
+    <div id="helpViewContact" hidden>
+      <button type="button" class="help-back-btn" data-help-back>← Back to Help Options</button>
+      <h3 class="help-subhead" id="helpContactHeading">Contact the COLLEGENTRA Team</h3>
+      <p class="small-note">Our team responds when available. No sign-in required—students and parents are always welcome.</p>
+
+      <div class="help-direct-channels">
+        <a class="button button-amber btn-sm" href="{{ support_contact.mailto_default }}">Send an Email ({{ support_contact.email }}) ↗</a>
+        <a class="button button-outline btn-sm" href="{{ support_contact.instagram_url }}" target="_blank" rel="noopener noreferrer">Message on Instagram ({{ support_contact.instagram_handle }}) ↗</a>
+      </div>
+
+      <form id="panelSupportForm" class="help-mini-form" action="{{ url_for('support.submit_support_request') }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="page_url" value="{{ request.path }}">
+        <input type="hidden" name="page_title" value="{{ contextual_help.page_label }}">
+        <div class="hp-trap" aria-hidden="true">
+          <label>Leave blank <input type="text" name="website_url_hp" tabindex="-1" autocomplete="off"></label>
+        </div>
+
+        <label class="field">
+          <span>I am a</span>
+          <select name="visitor_role">
+            {% for role in visitor_roles %}<option value="{{ role }}">{{ role }}</option>{% endfor %}
+          </select>
+        </label>
+        <label class="field">
+          <span>What do you need help with?</span>
+          <select name="category" id="panelSupportCategory">
+            {% for cat in support_categories %}
+              <option value="{{ cat }}" {% if cat == contextual_help.default_category %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <div class="help-two-inputs">
+          <label class="field">
+            <span>Name (optional)</span>
+            <input type="text" name="name" maxlength="120" placeholder="Your name">
+          </label>
+          <label class="field">
+            <span>Email (optional for reply)</span>
+            <input type="email" name="email" maxlength="254" placeholder="you@example.com">
+          </label>
+        </div>
+        <label class="field">
+          <span>Your Question or Problem Details *</span>
+          <textarea name="message" rows="3" required minlength="5" maxlength="3000" placeholder="Tell us what confused you or what looks wrong..."></textarea>
+        </label>
+        <button type="submit" class="button button-dark" style="width:100%;justify-content:center;">Send Message to Team →</button>
+        <div class="help-form-status" id="panelSupportStatus" hidden></div>
+      </form>
+    </div>
+
+    <!-- Sub-view D: Share an Idea Form -->
+    <div id="helpViewIdea" hidden>
+      <button type="button" class="help-back-btn" data-help-back>← Back to Help Options</button>
+      <h3 class="help-subhead">Share Your Idea</h3>
+      <p class="small-note">Suggest new colleges, courses, better explanations, or mobile/accessibility improvements. Ideas are reviewed privately by the team.</p>
+
+      <form id="panelIdeaForm" class="help-mini-form" action="{{ url_for('support.suggestions_page') }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="page_context" value="{{ request.path }}">
+        <div class="hp-trap" aria-hidden="true">
+          <label>Leave blank <input type="text" name="website_url_hp" tabindex="-1" autocomplete="off"></label>
+        </div>
+
+        <label class="field">
+          <span>I am a</span>
+          <select name="visitor_role">
+            {% for role in visitor_roles %}<option value="{{ role }}">{{ role }}</option>{% endfor %}
+          </select>
+        </label>
+        <label class="field">
+          <span>Suggestion Category</span>
+          <select name="category">
+            {% for cat in suggestion_categories %}<option value="{{ cat }}">{{ cat }}</option>{% endfor %}
+          </select>
+        </label>
+        <label class="field">
+          <span>Short Idea Title *</span>
+          <input type="text" name="title" required minlength="3" maxlength="180" placeholder="e.g. Add more polytechnic diploma options">
+        </label>
+        <label class="field">
+          <span>Describe Your Idea *</span>
+          <textarea name="details" rows="3" required minlength="8" maxlength="3000" placeholder="How would this help students or parents?"></textarea>
+        </label>
+        <button type="submit" class="button button-dark" style="width:100%;justify-content:center;">Submit Idea Privately →</button>
+        <div class="help-form-status" id="panelIdeaStatus" hidden></div>
+      </form>
+      <p class="small-note" style="margin-top:10px;"><a class="inline-link" href="{{ url_for('support.suggestions_page') }}">Open full Share Your Idea page ↗</a></p>
+    </div>
+  </div>
+</aside>

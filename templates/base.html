@@ -44,13 +44,18 @@
 
   <main id="main">
     {% block content %}{% endblock %}
+    {% if not hide_contextual_help %}
+      {% include "components/_contextual_help.html" %}
+    {% endif %}
   </main>
 
   {% include "components/_footer.html" %}
+  {% include "components/_global_support.html" %}
 
   <script src="https://unpkg.com/lucide@latest" defer></script>
   <script src="{{ url_for('static', filename='js/navigation.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/interactions.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/support.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
   {% block scripts %}{% endblock %}
 </body>

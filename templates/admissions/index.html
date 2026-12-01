@@ -14,6 +14,24 @@
     <strong>Important transparency rule:</strong> Management quota, Category-B, or spot/vacant-seat admissions are NEVER guaranteed. Only rely on official state higher education council notifications and published fee regulations for the current academic year.
   </div>
 
+  <div class="cards-grid-3" style="margin:20px 0 32px;">
+    <article class="info-card">
+      <span class="kicker">HOW ENTRANCE EXAMS WORK</span>
+      <h3>1. Qualify via Test</h3>
+      <p><strong>What it is:</strong> National (JEE Main, CUET), state CET (EAPCET, KCET, MHT-CET), or university exams (BITSAT, VITEEE, SRMJEEE).<br><strong>Verify:</strong> Applicable year, subjects required in Class 12, and official exam dates.</p>
+    </article>
+    <article class="info-card">
+      <span class="kicker">HOW COUNSELLING WORKS</span>
+      <h3>2. Choice Filling &amp; Allotment</h3>
+      <p><strong>What it is:</strong> State or university portals allot seats by rank, category, and preference order.<br><strong>Verify:</strong> Official counselling schedule, fee reimbursement eligibility, and document verification.</p>
+    </article>
+    <article class="info-card">
+      <span class="kicker">INSTITUTIONAL &amp; MERIT ROUTES</span>
+      <h3>3. Direct / University Portals</h3>
+      <p><strong>What it is:</strong> Merit-based Class 12 admissions or university-conducted processes.<br><strong>Verify:</strong> Exact branch fee, refund rules, and UGC/AICTE recognition directly on the college website.</p>
+    </article>
+  </div>
+
   <h2 class="sub-title">Government Counselling and Institutional Admission Routes</h2>
   <div class="cards-grid-2">
     {% for r in routes %}
@@ -86,8 +104,11 @@
   </div>
 
   <div class="next-step-strip">
-    <div><span class="kicker">FINANCIAL SUPPORT</span><h3>Explore Scholarships &amp; Fee Support Schemes</h3></div>
-    <a class="button button-dark" href="{{ url_for('admissions.scholarships_index') }}">View Scholarships →</a>
+    <div><span class="kicker">NEXT STEPS</span><h3>Explore Scholarships &amp; Review Matching Colleges</h3></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <a class="button button-amber" href="{{ url_for('colleges.colleges_index') }}">Review the Colleges You're Interested In →</a>
+      <a class="button button-dark" href="{{ url_for('admissions.scholarships_index') }}">View Scholarships →</a>
+    </div>
   </div>
 </section>
 {% endblock %}

@@ -16,8 +16,42 @@ from routes import csrf_required, get_db
 from services.career_service import list_career_ecosystem
 from services.course_service import get_explore_map_data
 from services.recommendation_service import normalize_discovery_answers, run_guided_discovery
+from services.supabase_client import (
+    is_supabase_enabled,
+    sb_clear_discovery_preferences,
+    sb_get_discovery_preferences,
+    sb_list_saved_colleges,
+    sb_save_discovery_preferences,
+)
 
 home_bp = Blueprint("home", __name__)
+
+
+def _restore_sb_discovery_to_session() -> dict | None:
+    if not (current_user.is_authenticated and is_supabase_enabled()):
+        return None
+    prefs = sb_get_discovery_preferences(str(current_user.user_id))
+    if not prefs:
+        return None
+    raw = {
+        "study_area": prefs.get("study_area") or "",
+        "state": prefs.get("state") or "",
+        "anywhere": "1" if prefs.get("anywhere") else "",
+        "budget_max": prefs.get("budget_max") or "any",
+        "entrance": prefs.get("entrance") or "",
+        "exam_name": prefs.get("exam_name") or "",
+        "priorities": list(prefs.get("priorities_json") or ["balance"]),
+    }
+    answers = normalize_discovery_answers(raw)
+    restored = {
+        "result_id": "sb-saved",
+        "status": "SUBMITTED",
+        "answers": answers,
+        "submitted_at": prefs.get("updated_at") or "",
+    }
+    session["guided_discovery"] = restored
+    session.modified = True
+    return restored
 
 
 @home_bp.route("/")
@@ -118,10 +152,12 @@ def discover():
             "submitted_at": datetime.now(timezone.utc).isoformat(),
         }
         session.modified = True
+        if current_user.is_authenticated and is_supabase_enabled():
+            sb_save_discovery_preferences(str(current_user.user_id), answers)
         return redirect(url_for("home.discover_results"), code=303)
 
     states = list(db.execute(select(StateUT).order_by(StateUT.state_name)).scalars().all())
-    saved_state = session.get("guided_discovery") or {}
+    saved_state = session.get("guided_discovery") or _restore_sb_discovery_to_session() or {}
     saved_answers = saved_state.get("answers")
     is_edit = request.args.get("edit") == "1"
 
@@ -140,7 +176,9 @@ def discover():
             "anywhere": "1",
             "budget_max": "any",
             "entrance": "",
+            "exam_name": "",
             "priority": "balance",
+            "priorities": ["balance"],
         }
         wizard_status = "NOT_STARTED"
         has_saved_results = False
@@ -157,7 +195,7 @@ def discover():
 
 @home_bp.route("/discover/results", methods=["GET"])
 def discover_results():
-    state_data = session.get("guided_discovery") or {}
+    state_data = session.get("guided_discovery") or _restore_sb_discovery_to_session() or {}
     raw_answers = state_data.get("answers")
     if not raw_answers:
         return redirect(url_for("home.discover"))
@@ -176,13 +214,16 @@ def discover_results():
 
     saved_ids: set[str] = set()
     if current_user.is_authenticated:
-        saved_ids = set(
-            db.execute(
-                select(SavedCollege.college_id).where(SavedCollege.user_id == current_user.user_id)
+        if is_supabase_enabled():
+            saved_ids = {r["college_id"] for r in sb_list_saved_colleges(str(current_user.user_id))}
+        else:
+            saved_ids = set(
+                db.execute(
+                    select(SavedCollege.college_id).where(SavedCollege.user_id == current_user.user_id)
+                )
+                .scalars()
+                .all()
             )
-            .scalars()
-            .all()
-        )
 
     return render_template(
         "discover_results.html",
@@ -215,6 +256,8 @@ def discover_adjust():
     state_data["status"] = "SUBMITTED"
     session["guided_discovery"] = state_data
     session.modified = True
+    if current_user.is_authenticated and is_supabase_enabled():
+        sb_save_discovery_preferences(str(current_user.user_id), state_data["answers"])
     return redirect(url_for("home.discover_results"), code=303)
 
 
@@ -223,4 +266,6 @@ def discover_adjust():
 def discover_reset():
     session.pop("guided_discovery", None)
     session.modified = True
+    if current_user.is_authenticated and is_supabase_enabled():
+        sb_clear_discovery_preferences(str(current_user.user_id))
     return redirect(url_for("home.discover"), code=303)

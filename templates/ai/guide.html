@@ -3,32 +3,37 @@
 {% block title %}COLLEGENTRA AI Guide — Grounded Education Assistant{% endblock %}
 {% block content %}
 {{ page_hero(
-  eyebrow="COLLEGENTRA AI GUIDE · 3-LAYER GROUNDED RAG",
-  title_html="Ask anything about degrees, branches, careers, or <em>colleges.</em>",
-  subtitle="Answers pull from COLLEGENTRA's educational guides and database records. If a fee, cutoff, or placement figure isn't verified, the guide tells you honestly instead of guessing.",
+  eyebrow="COLLEGENTRA AI GUIDE · EDUCATIONAL GUIDANCE",
+  title_html="Not sure what something means? <em>Ask us.</em>",
+  subtitle="We're here to help you understand your education options. Ask about degrees, courses, entrance exams, or college records—AI guidance assists your learning and never guarantees admission or career success.",
   image_file="page-ai-guide.jpg",
   pills=[
-    "Mode: " ~ ("External LLM + Local RAG" if ai_configured else "Built-in Grounded RAG Engine (offline-ready)"),
+    "Mode: " ~ ("External LLM + Database Records" if ai_configured else "Built-in Educational Assistant"),
   ] + (["Context: " ~ context_page] if context_page else [])
 ) }}
 
 <section class="section">
   <div class="ai-layout">
     <aside class="ai-prompts-card">
-      <h3>Try asking:</h3>
+      <h3>Example questions you can tap:</h3>
       <div class="prompt-chip-list">
         {% for prompt in [
-          'What is the difference between B.Tech and BCA?',
-          'What do students actually learn in ECE?',
-          'Compare Mechanical Engineering vs Mechatronics',
-          'How does EAPCET counselling differ from university exams?',
-          'Show verified college fees or placements'
+          'What is the difference between B.Tech and B.Sc?',
+          'Which courses are available after Class 12?',
+          'What is an entrance examination?',
+          'What is counselling?',
+          'How do I compare colleges?',
+          'What should I check before choosing a college?'
         ] %}
         <button type="button" class="prompt-chip" data-prompt="{{ prompt }}">{{ prompt }}</button>
         {% endfor %}
       </div>
       <div class="notice-banner" style="margin-top:20px;">
-        <strong>Privacy &amp; Safety:</strong> Your name and email are not shared with external AI providers. College-related answers use the records available in COLLEGENTRA's database.
+        <strong>Privacy &amp; Guidance Note:</strong> Your name and email are not shared with external AI providers. College-related answers use the records available in COLLEGENTRA's database—always verify official admissions and fees on the institution's portal.
+      </div>
+      <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;">
+        <a class="button button-amber btn-sm" href="{{ url_for('support.contact_support', page='/ai-guide') }}">Contact the Team →</a>
+        <a class="button button-outline btn-sm" href="{{ support_contact.mailto_default }}">Email Us ↗</a>
       </div>
     </aside>
 
@@ -59,7 +64,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const contextPage = {{ context_page | tojson }};
   let sessionId = null;
 
-  const appendMsg = (sender, text, citations = []) => {
+  const appendMsg = (sender, text, citations = [], handoff = null) => {
     const wrap = document.createElement("div");
     wrap.className = `ai-msg ${sender === "user" ? "ai-msg-user" : "ai-msg-bot"}`;
     const role = document.createElement("div");
@@ -81,6 +86,38 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       wrap.append(cites);
     }
+
+    if (handoff && handoff.show) {
+      const box = document.createElement("div");
+      box.className = "ai-human-handoff";
+      const label = document.createElement("p");
+      label.className = "ai-handoff-note";
+      label.textContent = "Prefer human clarification? Your question is already included in the links below:";
+      const btns = document.createElement("div");
+      btns.className = "ai-handoff-actions";
+
+      const contactA = document.createElement("a");
+      contactA.className = "button button-amber btn-sm";
+      contactA.href = handoff.support_url || "/support";
+      contactA.textContent = "Contact the Team →";
+
+      const emailA = document.createElement("a");
+      emailA.className = "button button-outline btn-sm";
+      emailA.href = handoff.mailto_url || "mailto:official.i2flow.ai@gmail.com";
+      emailA.textContent = "Email Us ↗";
+
+      const igA = document.createElement("a");
+      igA.className = "button button-ghost btn-sm";
+      igA.href = handoff.instagram_url || "https://www.instagram.com/i2flow.ai/";
+      igA.target = "_blank";
+      igA.rel = "noopener noreferrer";
+      igA.textContent = "Message on Instagram ↗";
+
+      btns.append(contactA, emailA, igA);
+      box.append(label, btns);
+      wrap.append(box);
+    }
+
     messages.append(wrap);
     messages.scrollTop = messages.scrollHeight;
   };
@@ -101,9 +138,14 @@ document.addEventListener("DOMContentLoaded", () => {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Request failed");
       sessionId = data.session_id;
-      appendMsg("bot", data.answer, data.citations || []);
+      appendMsg("bot", data.answer, data.citations || [], data.human_handoff || null);
     } catch (err) {
-      appendMsg("bot", "Sorry, I couldn't reach the guide service right now. You can keep exploring Degrees, Courses, and Colleges directly.");
+      appendMsg("bot", "Sorry, I couldn't reach the guide service right now. You can contact the COLLEGENTRA team directly below.", [], {
+        show: true,
+        support_url: "/support?page=%2Fai-guide&q=" + encodeURIComponent(trimmed),
+        mailto_url: "mailto:official.i2flow.ai@gmail.com?subject=COLLEGENTRA%20Help%20Request&body=" + encodeURIComponent(trimmed),
+        instagram_url: "https://www.instagram.com/i2flow.ai/"
+      });
     } finally {
       sendBtn.disabled = false;
       sendBtn.textContent = "Ask →";

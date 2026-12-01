@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Admin Support &amp; Moderation Console — COLLEGENTRA{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="ADMINISTRATOR ONLY · SUPPORT &amp; MODERATION",
+  title_html="Support Inbox, Reviews &amp; <em>Announcements</em>",
+  subtitle="Review student &amp; parent messages, moderate community reviews before public display, triage feature suggestions, and publish official What's New updates.",
+  image_file="hero-campus.jpg",
+  breadcrumb_html='<a href="' ~ url_for('admin.sync_dashboard') ~ '">← Admin Data Sync Console</a>'
+) }}
+
+<section class="section">
+  <h2 class="sub-title" style="margin-top:0;">1. Support Requests &amp; Problem Reports ({{ support_requests | length }})</h2>
+  {% if support_requests %}
+  <div class="family-courses-list" style="margin-bottom:36px;">
+    {% for r in support_requests %}
+    <article class="detail-card">
+      <div class="card-top-meta">
+        <span class="kicker">{{ r.visitor_role }} · {{ r.category }} · Page: {{ r.page_url or '/' }}</span>
+        <span class="pill-soft">{{ r.status }} · {{ r.created_at[:16] | replace('T', ' ') }} UTC</span>
+      </div>
+      <p><strong>From:</strong> {{ r.name or 'Not provided' }}{% if r.email %} ({{ r.email }}){% endif %}</p>
+      <p>{{ r.message }}</p>
+      <form method="post" action="{{ url_for('admin.update_support_request_status', request_id=r.request_id) }}" class="two-col" style="margin-top:10px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select name="status">
+          {% for st in ['New', 'Reviewed', 'Responded', 'Resolved'] %}
+            <option value="{{ st }}" {% if r.status == st %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+        <input type="text" name="admin_notes" value="{{ r.admin_notes or '' }}" placeholder="Internal admin note...">
+        <button type="submit" class="button button-dark btn-sm">Update Status</button>
+      </form>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state-box" style="margin-bottom:36px;"><p>No support messages submitted yet.</p></div>
+  {% endif %}
+
+  <h2 class="sub-title">2. Student &amp; Parent Reviews Moderation ({{ reviews | length }})</h2>
+  {% if reviews %}
+  <div class="family-courses-list" style="margin-bottom:36px;">
+    {% for rev in reviews %}
+    <article class="detail-card">
+      <div class="card-top-meta">
+        <span class="kicker">{{ rev.display_name }} ({{ rev.visitor_role }}) · Status: {{ rev.moderation_status | upper }}</span>
+        <span class="pill-soft">{{ rev.rating }}/5 · {{ rev.created_at[:10] }}</span>
+      </div>
+      <p>{{ rev.experience_text }}</p>
+      {% if rev.what_was_useful %}<p class="small-note"><strong>Useful:</strong> {{ rev.what_was_useful }}</p>{% endif %}
+      {% if rev.what_could_improve %}<p class="small-note"><strong>Improve:</strong> {{ rev.what_could_improve }}</p>{% endif %}
+      <p class="small-note">Private email (never shown publicly): {{ rev.email_private or 'None' }}</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
+        <form method="post" action="{{ url_for('admin.admin_moderate_review', review_id=rev.review_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="approve">
+          <button type="submit" class="button button-amber btn-sm">Approve Publicly</button>
+        </form>
+        <form method="post" action="{{ url_for('admin.admin_moderate_review', review_id=rev.review_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="reject">
+          <button type="submit" class="button button-outline btn-sm">Reject</button>
+        </form>
+        <form method="post" action="{{ url_for('admin.admin_moderate_review', review_id=rev.review_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="remove">
+          <button type="submit" class="button button-ghost btn-sm">Remove</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state-box" style="margin-bottom:36px;"><p>No reviews awaiting moderation.</p></div>
+  {% endif %}
+
+  <h2 class="sub-title">3. Feature Suggestions Triage ({{ suggestions | length }})</h2>
+  {% if suggestions %}
+  <div class="family-courses-list" style="margin-bottom:36px;">
+    {% for s in suggestions %}
+    <article class="detail-card">
+      <div class="card-top-meta">
+        <span class="kicker">{{ s.category }} · {{ s.visitor_role }}</span>
+        <span class="pill-soft">{{ s.status }} · {{ s.created_at[:10] }}</span>
+      </div>
+      <h3>{{ s.title }}</h3>
+      <p>{{ s.details }}</p>
+      <form method="post" action="{{ url_for('admin.admin_update_suggestion', suggestion_id=s.suggestion_id) }}" class="two-col" style="margin-top:10px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select name="status">
+          {% for st in suggestion_statuses %}
+            <option value="{{ st }}" {% if s.status == st %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+        <input type="text" name="admin_notes" value="{{ s.admin_notes or '' }}" placeholder="Optional note...">
+        <button type="submit" class="button button-dark btn-sm">Save Status</button>
+      </form>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state-box" style="margin-bottom:36px;"><p>No feature suggestions yet.</p></div>
+  {% endif %}
+
+  <h2 class="sub-title">4. Official What's New Announcements</h2>
+  <div class="detail-grid-2" style="margin-bottom:24px;">
+    <article class="detail-card">
+      <span class="kicker">PUBLISH OFFICIAL UPDATE</span>
+      <h3>Create Announcement</h3>
+      <form method="post" action="{{ url_for('admin.admin_create_announcement') }}" class="stack-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="field">
+          <span>Title *</span>
+          <input type="text" name="title" required minlength="3" maxlength="200">
+        </label>
+        <label class="field">
+          <span>Category *</span>
+          <select name="category" required>
+            {% for cat in announcement_categories %}<option value="{{ cat }}">{{ cat }}</option>{% endfor %}
+          </select>
+        </label>
+        <label class="field">
+          <span>Description *</span>
+          <textarea name="description" rows="3" required minlength="8" maxlength="3000"></textarea>
+        </label>
+        <div class="two-col">
+          <label class="field">
+            <span>Publication Date (YYYY-MM-DD)</span>
+            <input type="text" name="published_date" placeholder="2026-12-01">
+          </label>
+          <label class="field">
+            <span>Publication Status</span>
+            <select name="publication_status">
+              <option value="published">Published (Live on What's New)</option>
+              <option value="draft">Draft (Hidden)</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span>Optional Link (e.g. /colleges or https://...)</span>
+          <input type="text" name="optional_link" maxlength="400">
+        </label>
+        <button type="submit" class="button button-dark">Save Announcement →</button>
+      </form>
+    </article>
+
+    <div>
+      <h3>Existing Announcements ({{ announcements | length }})</h3>
+      {% if announcements %}
+      <div class="family-courses-list">
+        {% for ann in announcements %}
+        <article class="info-card">
+          <div class="card-top-meta">
+            <span class="kicker">{{ ann.category }}</span>
+            <span class="pill-soft">{{ ann.publication_status | upper }}</span>
+          </div>
+          <strong>{{ ann.title }}</strong>
+          <p class="small-note">{{ ann.description[:140] }}{% if ann.description|length > 140 %}...{% endif %}</p>
+          <form method="post" action="{{ url_for('admin.admin_toggle_announcement', announcement_id=ann.announcement_id) }}" style="margin-top:8px;display:flex;gap:8px;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <select name="publication_status">
+              <option value="published" {% if ann.publication_status == 'published' %}selected{% endif %}>Published</option>
+              <option value="draft" {% if ann.publication_status == 'draft' %}selected{% endif %}>Draft</option>
+              <option value="archived" {% if ann.publication_status == 'archived' %}selected{% endif %}>Archived</option>
+            </select>
+            <button type="submit" class="button button-outline btn-sm">Update</button>
+          </form>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state-box"><p>No announcements created yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <h2 class="sub-title">5. Recent Private Feedback ({{ feedback_list | length }})</h2>
+  {% if feedback_list %}
+  <div class="cards-grid-2">
+    {% for fb in feedback_list %}
+    <article class="info-card">
+      <div class="card-top-meta">
+        <span class="kicker">{{ fb.visitor_role }} · {{ 'Anonymous' if fb.is_anonymous else (fb.display_name or 'Visitor') }}</span>
+        <span class="pill-soft">{{ (fb.rating|string ~ '/5') if fb.rating else 'No rating' }} · Mobile: {{ fb.mobile_easy or 'N/A' }}</span>
+      </div>
+      {% if fb.liked_text %}<p><strong>Liked:</strong> {{ fb.liked_text }}</p>{% endif %}
+      {% if fb.confused_text %}<p><strong>Confused:</strong> {{ fb.confused_text }}</p>{% endif %}
+      {% if fb.improved_text %}<p><strong>Improve:</strong> {{ fb.improved_text }}</p>{% endif %}
+      {% if fb.feature_request_text %}<p><strong>Feature request:</strong> {{ fb.feature_request_text }}</p>{% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state-box"><p>No private feedback submissions yet.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

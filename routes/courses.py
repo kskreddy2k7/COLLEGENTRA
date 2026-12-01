@@ -74,15 +74,20 @@ def course_detail(slug: str):
     session["recent_courses"] = [cid, *recent][:5]
     is_saved = False
     if current_user.is_authenticated:
-        is_saved = (
-            db.execute(
-                select(SavedCourse).where(
-                    SavedCourse.user_id == current_user.user_id,
-                    SavedCourse.course_id == detail["course"].course_id,
-                )
-            ).scalar_one_or_none()
-            is not None
-        )
+        from services.supabase_client import is_supabase_enabled, sb_list_saved_courses
+        if is_supabase_enabled():
+            saved_rows = sb_list_saved_courses(str(current_user.user_id))
+            is_saved = any(r.get("course_id") == detail["course"].course_id for r in saved_rows)
+        else:
+            is_saved = (
+                db.execute(
+                    select(SavedCourse).where(
+                        SavedCourse.user_id == current_user.user_id,
+                        SavedCourse.course_id == detail["course"].course_id,
+                    )
+                ).scalar_one_or_none()
+                is not None
+            )
     return render_template("courses/detail.html", **detail, is_saved=is_saved)
 
 

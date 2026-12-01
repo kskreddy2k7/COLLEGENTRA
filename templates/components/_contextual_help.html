@@ -1,0 +1,22 @@
+<!-- Non-intrusive Contextual Help Strip shown consistently across pages -->
+<section class="contextual-help-wrap" aria-label="Page help and team contact">
+  <div class="contextual-help-strip">
+    <div class="contextual-help-copy">
+      <span class="kicker">NEED HELP ON {{ contextual_help.page_label | upper }}?</span>
+      <p class="contextual-help-main">{{ contextual_help.message }}</p>
+      <p class="contextual-help-sub">
+        Stuck somewhere? Have a doubt? Need a little more clarity? Don't hesitate to ask.
+        We're happy to help you understand your options.
+      </p>
+    </div>
+    <div class="contextual-help-actions">
+      <button
+        type="button"
+        class="button button-amber btn-sm js-open-help-contact"
+        data-help-category="{{ contextual_help.default_category }}"
+      >Ask Us / Contact Team</button>
+      <a class="button button-outline btn-sm" href="{{ url_for('ai_guide.ai_guide_page', context=request.path) }}">Ask AI Guide →</a>
+      <a class="inline-link" href="{{ url_for('support.contact_support', page=request.path, category=contextual_help.default_category) }}">Contact Page</a>
+    </div>
+  </div>
+</section>

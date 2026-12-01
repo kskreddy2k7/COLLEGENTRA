@@ -338,13 +338,18 @@
           <a class="button button-outline btn-sm" href="{{ url_for('comparison.compare_colleges') }}">Decision Studio ⇄</a>
         </div>
       {% else %}
-        <p class="muted-text">No synced institutions currently match this branch in SQLite. Sync additional rows in Google Sheets or explore all institutions below.</p>
+        <p class="muted-text">College-level course records for this branch are currently being updated. Check the College Directory or admission routes to explore related institutions.</p>
         <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;">
           <a class="button button-amber btn-sm" href="{{ url_for('colleges.colleges_index') }}">Open College Directory →</a>
           <a class="button button-outline btn-sm" href="{{ url_for('admissions.admissions_index') }}">Admission Routes</a>
         </div>
       {% endif %}
     </div>
+  </div>
+
+  <div class="next-step-strip">
+    <div><span class="kicker">NEXT STEP</span><h3>Find colleges offering {{ course.short_name or course.course_name }}</h3></div>
+    <a class="button button-amber" href="{{ url_for('colleges.colleges_index', course=course.short_name or course.course_name) }}">Find Colleges Offering This Course →</a>
   </div>
 </section>
 {% endblock %}

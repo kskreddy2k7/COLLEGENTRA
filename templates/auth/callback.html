@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Signing You In — COLLEGENTRA{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="detail-card" style="max-width:540px;margin:40px auto;text-align:center;">
+    <span class="kicker">VERIFYING YOUR SESSION</span>
+    <h2>Completing verification…</h2>
+    <p id="callbackMsg">Please wait a moment while we complete your verification safely.</p>
+    <div id="callbackFallback" style="margin-top:16px;" hidden>
+      <a class="button button-dark" href="{{ url_for('auth.login') }}">Return to Sign In →</a>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  const hash = window.location.hash.replace(/^#/, "");
+  const params = new URLSearchParams(hash);
+  const accessToken = params.get("access_token");
+  const refreshToken = params.get("refresh_token") || "";
+  const type = params.get("type") || "";
+  const msgEl = document.getElementById("callbackMsg");
+  const fallbackEl = document.getElementById("callbackFallback");
+
+  if (!accessToken) {
+    msgEl.textContent = "This verification link appears incomplete or expired. Please sign in or request a new link.";
+    fallbackEl.hidden = false;
+    return;
+  }
+
+  try {
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
+    const res = await fetch("{{ url_for('auth.session_exchange') }}", {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "X-CSRF-Token": csrf},
+      body: JSON.stringify({access_token: accessToken, refresh_token: refreshToken, type})
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || "Could not verify session.");
+    window.location.replace(data.redirect || "{{ url_for('student.my_future') }}");
+  } catch (err) {
+    msgEl.textContent = err.message || "Verification link expired or invalid.";
+    fallbackEl.hidden = false;
+  }
+});
+</script>
+{% endblock %}

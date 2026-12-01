@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Share Your Idea — COLLEGENTRA{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="SUGGESTIONS &amp; FEATURE REQUESTS",
+  title_html="Have an idea to make <em>COLLEGENTRA clearer?</em>",
+  subtitle="Suggest new colleges, courses, clearer explanations, mobile improvements, accessibility upgrades, or data corrections. Submissions are reviewed privately by the team.",
+  image_file="page-courses.jpg"
+) }}
+
+<section class="section">
+  <div class="detail-grid-2">
+    <article class="detail-card">
+      <span class="kicker">PRIVATE SUGGESTION FORM</span>
+      <h2>Submit an Idea or Correction</h2>
+
+      {% if submitted %}
+      <div class="flash flash-success" style="margin:14px 0;">
+        <strong>Idea received!</strong> Thank you for suggesting an improvement. Status starts at <em>Received</em> for team review.
+      </div>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('support.suggestions_page') }}" class="stack-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="page_context" value="{{ request.referrer or '/suggestions' }}">
+        <div class="hp-trap" aria-hidden="true">
+          <label>Leave blank <input type="text" name="website_url_hp" tabindex="-1" autocomplete="off"></label>
+        </div>
+
+        <div class="two-col">
+          <label class="field">
+            <span>I am a</span>
+            <select name="visitor_role">
+              {% for role in visitor_roles %}<option value="{{ role }}">{{ role }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="field">
+            <span>Suggestion Category *</span>
+            <select name="category" required>
+              {% for cat in suggestion_categories %}<option value="{{ cat }}">{{ cat }}</option>{% endfor %}
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Idea Title *</span>
+          <input type="text" name="title" required minlength="3" maxlength="180" placeholder="e.g. Explain AP vs Telangana EAPCET counselling differences">
+        </label>
+
+        <label class="field">
+          <span>Details &amp; How It Helps *</span>
+          <textarea name="details" rows="4" required minlength="8" maxlength="3000" placeholder="Share as much detail as you'd like..."></textarea>
+        </label>
+
+        <div class="two-col">
+          <label class="field">
+            <span>Name (optional)</span>
+            <input type="text" name="submitter_name" maxlength="100" placeholder="Optional">
+          </label>
+          <label class="field">
+            <span>Email (optional, private)</span>
+            <input type="email" name="submitter_email" maxlength="254" placeholder="you@example.com">
+          </label>
+        </div>
+
+        <button type="submit" class="button button-dark">Submit Idea Privately →</button>
+      </form>
+    </article>
+
+    <aside class="detail-card">
+      <span class="kicker">HOW SUGGESTIONS ARE REVIEWED</span>
+      <h3>Review Statuses</h3>
+      <p>Every idea is stored privately for administrator review. While we read every suggestion carefully, we cannot promise that every suggestion will be implemented.</p>
+      <div class="tag-row" style="margin:14px 0 20px;">
+        {% for st in suggestion_statuses %}
+          <span class="pill-soft">{{ st }}</span>
+        {% endfor %}
+      </div>
+
+      {% if current_user.is_authenticated and my_suggestions %}
+      <h3>Your Submitted Ideas ({{ my_suggestions | length }})</h3>
+      <div class="family-courses-list">
+        {% for s in my_suggestions %}
+        <div class="info-card">
+          <div class="card-top-meta">
+            <span class="kicker">{{ s.category }}</span>
+            <span class="pill-soft">{{ s.status }}</span>
+          </div>
+          <strong>{{ s.title }}</strong>
+          {% if s.admin_notes %}<p class="small-note">Team note: {{ s.admin_notes }}</p>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="notice-banner">
+        <strong>Privacy:</strong> Submitted ideas are private to the COLLEGENTRA team (and visible to you in your account if signed in when submitting). No personal details are shared publicly.
+      </div>
+      {% endif %}
+    </aside>
+  </div>
+</section>
+{% endblock %}

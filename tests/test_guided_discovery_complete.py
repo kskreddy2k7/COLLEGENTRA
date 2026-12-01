@@ -28,7 +28,7 @@ def test_wizard_prg_refresh_edit_and_reset_preserves_account(test_app, client, t
     # 1. Opening wizard starts clean (NOT_STARTED)
     init_res = client.get("/discover")
     assert init_res.status_code == 200
-    assert "1. What do you want to study?" in init_res.get_data(as_text=True)
+    assert "Step 1 — What would you like to study?" in init_res.get_data(as_text=True)
 
     # Register and save a college so we prove reset NEVER deletes user/saved data
     client.post(
@@ -79,12 +79,12 @@ def test_wizard_prg_refresh_edit_and_reset_preserves_account(test_app, client, t
     ehtml = edit_res.get_data(as_text=True)
     assert 'value="Hyderabad"' in ehtml
     assert 'value="engineering" checked' in ehtml
-    assert 'value="eapcet" checked' in ehtml
+    assert 'value="taken" checked' in ehtml
 
     # 8. Start New Discovery clears discovery session ONLY, preserving user & saved colleges
     reset_res = client.post("/discover/reset", follow_redirects=True)
     assert reset_res.status_code == 200
-    assert "1. What do you want to study?" in reset_res.get_data(as_text=True)
+    assert "Step 1 — What would you like to study?" in reset_res.get_data(as_text=True)
     with test_app.extensions["db_manager"].session() as s:
         assert s.query(SavedCollege).count() == 1
     assert client.get("/discover/results", follow_redirects=False).status_code == 302
