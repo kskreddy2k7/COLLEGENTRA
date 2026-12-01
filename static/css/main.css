@@ -1,0 +1,18 @@
+/* COLLEGENTRA Master Stylesheet Entry Point */
+@import url("./theme.css");
+@import url("./hero.css");
+@import url("./components.css");
+@import url("./responsive.css");
+
+/* Official Brand Palette Tokens */
+:root {
+  --ivory: #FFF9F0;
+  --champagne: #E9B64F;
+  --amber: #F5A623;
+  --saffron: #C96719;
+  --cocoa: #71391F;
+  --olive: #747B25;
+  --white: #FFFFFF;
+  --sand: #F1E5D2;
+  --text: #38281F;
+}

@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Future Explorer — Visual Course Map | COLLEGENTRA{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="FUTURE EXPLORER · VISUAL TAXONOMY MAP",
+  title_html="See the whole map of <em>non-medical possibilities.</em>",
+  subtitle="Start at the root, tap any of the " ~ total_families ~ " families to expand its clusters and " ~ total_courses ~ " programmes, and inspect how related courses connect without treating them as identical.",
+  image_file="page-courses.jpg",
+  actions_html='<a class="button button-amber" href="' ~ url_for("home.discover") ~ '">Switch to 5-Step Guided Discovery →</a><a class="button button-outline" href="' ~ url_for("courses.courses_index") ~ '">Search All Courses</a>'
+) }}
+
+<section class="section explore-map-section">
+  <!-- Interactive Tree Root Header -->
+  <div class="tree-root-banner">
+    <div class="tree-root-node">
+      <span>ROOT</span>
+      <b>FUTURE EXPLORER</b>
+      <small>All Recognized Non-Medical Pathways</small>
+    </div>
+    <div class="tree-stem" aria-hidden="true"></div>
+  </div>
+
+  <!-- Interactive Family Branch Bar (Desktop horizontal branch nodes / Mobile touch tabs) -->
+  <div class="explore-branches-bar" role="tablist" aria-label="Course Families">
+    {% for node in family_nodes %}
+    {% set is_active = (focus_family == node.family.slug) or (not focus_family and loop.first) %}
+    <button type="button"
+            class="branch-pill {% if is_active %}active{% endif %}"
+            data-fam-slug="{{ node.family.slug }}"
+            data-fam-idx="{{ loop.index0 }}"
+            role="tab"
+            aria-selected="{{ 'true' if is_active else 'false' }}">
+      <span class="branch-idx">{{ "%02d" | format(loop.index) }}</span>
+      <b>{{ node.family.short_name }}</b>
+      <small>{{ node.course_count }}</small>
+    </button>
+    {% endfor %}
+  </div>
+
+  <!-- Interactive Split Stage: Left Cluster Tree + Right Live Course & Relationship Inspector -->
+  <div class="explore-workspace">
+    <div class="explore-tree-panel" id="exploreTreePanel" aria-live="polite">
+      <!-- Populated dynamically -->
+    </div>
+    <aside class="explore-inspector" id="exploreInspector" aria-live="polite">
+      <!-- Populated dynamically when a course node is selected -->
+    </aside>
+  </div>
+
+  <script id="exploreMapJson" type="application/json">
+    {
+      "families": [
+        {% for node in family_nodes %}
+        {
+          "family_id": {{ node.family.family_id | tojson }},
+          "slug": {{ node.family.slug | tojson }},
+          "name": {{ node.family.name | tojson }},
+          "short_name": {{ node.family.short_name | tojson }},
+          "tagline": {{ node.family.tagline | tojson }},
+          "concept_hook": {{ node.family.concept_hook | tojson }},
+          "course_count": {{ node.course_count }},
+          "learning_sequence": {{ node.learning_sequence | tojson }},
+          "clusters": [
+            {% for cl in node.clusters %}
+            {
+              "name": {{ cl.name | tojson }},
+              "courses": [
+                {% for c in cl.courses %}
+                {
+                  "course_id": {{ c.course_id | tojson }},
+                  "slug": {{ c.slug | tojson }},
+                  "course_name": {{ c.course_name | tojson }},
+                  "short_name": {{ (c.short_name or c.course_name) | tojson }},
+                  "degree_label": {{ (c.degree_label or '') | tojson }},
+                  "simple_explanation": {{ (c.simple_explanation or '') | tojson }},
+                  "real_world_example": {{ (c.real_world_example or '') | tojson }},
+                  "tools": {{ (c.tools_and_languages or '') | tojson }},
+                  "possible_roles": {{ (c.possible_roles or '') | tojson }}
+                }{% if not loop.last %},{% endif %}
+                {% endfor %}
+              ]
+            }{% if not loop.last %},{% endif %}
+            {% endfor %}
+          ]
+        }{% if not loop.last %},{% endif %}
+        {% endfor %}
+      ],
+      "relationships": {{ rel_for_course | tojson }},
+      "careers": {{ careers_for_course | tojson }}
+    }
+  </script>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const dataEl = document.getElementById("exploreMapJson");
+  const treePanel = document.getElementById("exploreTreePanel");
+  const inspector = document.getElementById("exploreInspector");
+  const pills = [...document.querySelectorAll(".branch-pill")];
+  if (!dataEl || !treePanel || !inspector) return;
+
+  const payload = JSON.parse(dataEl.textContent || "{}");
+  const families = payload.families || [];
+  const rels = payload.relationships || {};
+  const careers = payload.careers || {};
+  let activeFamIdx = Math.max(0, pills.findIndex(p => p.classList.contains("active")));
+
+  const inspectCourse = (courseObj) => {
+    if (!courseObj) return;
+    document.querySelectorAll(".tree-course-node").forEach(el => {
+      el.classList.toggle("active", el.dataset.courseSlug === courseObj.slug);
+    });
+    const myRels = rels[courseObj.course_id] || [];
+    const myCareers = careers[courseObj.course_id] || [];
+    const compareTarget = myRels.length ? `&c2=${myRels[0].slug}` : "";
+
+    inspector.innerHTML = `
+      <span class="kicker">${courseObj.degree_label || 'Programme'}</span>
+      <h3>${courseObj.course_name}</h3>
+      <p class="muted-text">${courseObj.simple_explanation}</p>
+      ${courseObj.real_world_example ? `<div class="inspector-box"><b>Real-world picture</b><p>${courseObj.real_world_example}</p></div>` : ""}
+      ${courseObj.tools ? `<div class="inspector-box"><b>Tools &amp; subjects</b><p>${courseObj.tools}</p></div>` : ""}
+
+      <div class="inspector-box">
+        <b>Connected Programmes (Related, Not Identical)</b>
+        ${myRels.length ? `
+          <div class="rel-list">
+            ${myRels.slice(0, 5).map(r => `
+              <a class="rel-chip" href="/courses/${r.slug}">
+                <span class="rel-type">${r.type}</span>
+                <b>${r.full_name}</b>
+                <small>${r.explanation}</small>
+              </a>
+            `).join("")}
+          </div>
+        ` : `<p class="small-note">Explore neighbouring nodes in this family tree to compare options.</p>`}
+      </div>
+
+      ${myCareers.length ? `
+        <div class="inspector-box">
+          <b>Possible Career Pathways</b>
+          <div class="tag-row">
+            ${myCareers.map(car => `<a class="tag-chip" href="/careers/${car.slug}">${car.title} ↗</a>`).join("")}
+          </div>
+        </div>
+      ` : ""}
+
+      <div class="inspector-actions">
+        <a class="button button-amber button-full" href="/courses/${courseObj.slug}">Enter ${courseObj.short_name} World →</a>
+        <a class="button button-outline button-full" href="/compare/courses?c1=${courseObj.slug}${compareTarget}">Compare With Related Branch ⇄</a>
+        <a class="button button-ghost button-full" href="/colleges?course=${encodeURIComponent(courseObj.course_name)}">Find Colleges Offering This</a>
+      </div>
+    `;
+  };
+
+  const renderFamilyTree = (idx) => {
+    activeFamIdx = idx;
+    const fam = families[idx];
+    if (!fam) return;
+    pills.forEach((p, i) => {
+      p.classList.toggle("active", i === idx);
+      p.setAttribute("aria-selected", String(i === idx));
+    });
+
+    let firstCourse = null;
+    const clustersHtml = fam.clusters.map(cl => {
+      if (!firstCourse && cl.courses.length) firstCourse = cl.courses[0];
+      return `
+        <div class="tree-cluster-block">
+          <div class="tree-cluster-head">
+            <span class="cluster-dot"></span>
+            <h4>${cl.name}</h4>
+          </div>
+          <div class="tree-course-row">
+            ${cl.courses.map(c => `
+              <button type="button" class="tree-course-node" data-course-slug="${c.slug}">
+                <b>${c.short_name}</b>
+                <small>${c.degree_label}</small>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    treePanel.innerHTML = `
+      <div class="tree-family-header">
+        <div>
+          <span class="kicker">FAMILY ${String(idx + 1).padStart(2, '0')} · ${fam.course_count} PROGRAMMES</span>
+          <h2>${fam.name}</h2>
+          <p>${fam.concept_hook}</p>
+        </div>
+        <a class="button button-dark btn-sm" href="/courses?family=${fam.slug}">Browse Full Family →</a>
+      </div>
+      <div class="tree-clusters-stack">${clustersHtml}</div>
+    `;
+
+    const allCourses = fam.clusters.flatMap(cl => cl.courses);
+    treePanel.querySelectorAll(".tree-course-node").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const found = allCourses.find(c => c.slug === btn.dataset.courseSlug);
+        inspectCourse(found);
+      });
+    });
+
+    if (firstCourse) inspectCourse(firstCourse);
+  };
+
+  pills.forEach(p => p.addEventListener("click", () => renderFamilyTree(Number(p.dataset.famIdx))));
+  renderFamilyTree(activeFamIdx);
+});
+</script>
+{% endblock %}

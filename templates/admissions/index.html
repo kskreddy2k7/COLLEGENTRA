@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Admissions &amp; Pathways — COLLEGENTRA{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="ADMISSIONS &amp; ALTERNATIVE PATHWAYS",
+  title_html="Understand every route — <em>without panic or false promises.</em>",
+  subtitle="Learn how EAPCET, JEE Main, CUET, state counselling, university exams, and Class 12 merit pathways work in India. Information is year-specific and always tied to official portals.",
+  svg_variant="admissions"
+) }}
+
+<section class="section">
+  <div class="notice-banner">
+    <strong>Important transparency rule:</strong> Management quota, Category-B, or spot/vacant-seat admissions are NEVER guaranteed. Only rely on official state higher education council notifications and published fee regulations for the current academic year.
+  </div>
+
+  <h2 class="sub-title">Government Counselling vs University &amp; Institutional Routes</h2>
+  <div class="cards-grid-2">
+    {% for r in routes %}
+    <article class="detail-card">
+      <div class="card-top-meta">
+        <span class="kicker">{{ r.route_category | display_val }}</span>
+        <span class="pill-soft">{{ r.academic_year | display_val }}</span>
+      </div>
+      <h3>{{ r.route_name }}</h3>
+      <p>{{ r.eligibility or r.description or '' }}</p>
+      {% if r.required_subjects %}<p class="small-note"><strong>Subjects:</strong> {{ r.required_subjects }}{% if r.min_marks_percent %} (Min {{ r.min_marks_percent }}%){% endif %}</p>{% endif %}
+      {% if r.official_rule_summary %}<p class="small-note"><strong>Rule summary:</strong> {{ r.official_rule_summary }}</p>{% endif %}
+      {% if r.application_url or r.admission_portal_url %}
+        <a class="card-cta-link" href="{{ r.application_url or r.admission_portal_url }}" target="_blank" rel="noopener noreferrer">Official Admission Portal ↗</a>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+
+  <h2 class="sub-title" style="margin-top:46px;">Major Entrance Examinations</h2>
+  <div class="cards-grid-3">
+    {% for ex in exams %}
+    <article class="info-card">
+      <div class="card-top-meta">
+        <span class="kicker">{{ (ex.level or ex.mode or 'Entrance Exam') }} · {{ ex.state_or_scope or ex.exam_cycle or 'India' }}</span>
+        <span class="pill-soft">{{ ex.academic_year | display_val }}</span>
+      </div>
+      <h3>{{ ex.short_name or ex.exam_name }}</h3>
+      <p class="card-subtitle">{{ ex.exam_name }}{% if ex.conducting_body %} · {{ ex.conducting_body }}{% endif %}</p>
+      <p>{{ ex.overview | display_val('') }}</p>
+      {% if ex.application_end or ex.exam_start %}
+        <p class="small-note"><strong>Key dates:</strong> Apply by {{ ex.application_end | display_val('TBA') }} · Exam {{ ex.exam_start | display_val('TBA') }}</p>
+      {% endif %}
+      {% if ex.application_fee %}<p class="small-note"><strong>Application fee:</strong> {{ ex.application_fee | inr }}</p>{% endif %}
+      {% if ex.applicable_degrees %}<p class="small-note"><strong>Degrees:</strong> {{ ex.applicable_degrees }}</p>{% endif %}
+      {% if ex.official_website %}
+        <a class="card-cta-link" href="{{ ex.official_website }}" target="_blank" rel="noopener noreferrer">Official Portal ↗</a>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+
+  <h2 class="sub-title" style="margin-top:46px;">All-India State &amp; UT Counselling Directory</h2>
+  <form class="search-bar-panel" method="get" action="{{ url_for('admissions.admissions_index') }}">
+    <div class="search-grid">
+      <label class="field">
+        <span>Filter by State or Union Territory</span>
+        <input type="search" name="state" value="{{ state_q }}" placeholder="e.g. Telangana, Andhra Pradesh, Karnataka, Maharashtra">
+      </label>
+      <div class="search-btn-wrap">
+        <button class="button button-dark" type="submit">Filter States →</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="table-scroll">
+    <table class="compare-table">
+      <thead><tr><th>State / UT</th><th>Type</th><th>Region</th><th>Counselling Body / Key Process</th></tr></thead>
+      <tbody>
+        {% for st in states %}
+        <tr>
+          <td><strong>{{ st.state_name }}</strong> ({{ st.state_code }})</td>
+          <td>{{ st.type }}</td>
+          <td>{{ st.region }}</td>
+          <td>{{ st.counselling_body | display_val }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="next-step-strip">
+    <div><span class="kicker">FINANCIAL SUPPORT</span><h3>Explore Scholarships &amp; Fee Support Schemes</h3></div>
+    <a class="button button-dark" href="{{ url_for('admissions.scholarships_index') }}">View Scholarships →</a>
+  </div>
+</section>
+{% endblock %}

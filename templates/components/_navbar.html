@@ -1,0 +1,38 @@
+<header class="site-header">
+  <a class="brand" href="{{ url_for('home.home') }}" aria-label="COLLEGENTRA home">
+    {% if brand_assets.has_logo %}
+      <img class="brand-logo-img" src="{{ url_for('static', filename='images/collegentra-emblem-transparent.png') }}" alt="COLLEGENTRA emblem" width="40" height="40">
+      <img class="brand-logo-mobile" src="{{ url_for('static', filename='images/collegentra-emblem-mobile.png') }}" alt="COLLEGENTRA emblem" width="32" height="32">
+    {% else %}
+      <span class="brand-seal-placeholder" aria-hidden="true">C</span>
+    {% endif %}
+    <span>COLLEGENTRA</span>
+  </a>
+
+  <button class="menu-toggle" id="menuToggle" aria-label="Open navigation" aria-expanded="false">☰</button>
+
+  <nav class="main-nav" id="mainNav" aria-label="Main navigation">
+    <a href="{{ url_for('home.discover') }}" class="{% if request.endpoint == 'home.discover' %}active-nav{% endif %}">Discover</a>
+    <a href="{{ url_for('education.degrees_index') }}" class="{% if request.blueprint == 'education' %}active-nav{% endif %}">Degrees</a>
+    <a href="{{ url_for('courses.courses_index') }}" class="{% if request.blueprint == 'courses' and request.endpoint != 'courses.explore_map' %}active-nav{% endif %}">Courses</a>
+    <a href="{{ url_for('careers.careers_index') }}" class="{% if request.blueprint == 'careers' %}active-nav{% endif %}">Careers</a>
+    <a href="{{ url_for('colleges.colleges_index') }}" class="{% if request.blueprint == 'colleges' %}active-nav{% endif %}">Colleges</a>
+    <a href="{{ url_for('comparison.compare_colleges') }}" class="{% if request.blueprint == 'comparison' %}active-nav{% endif %}">Compare</a>
+    <a href="{{ url_for('admissions.admissions_index') }}" class="{% if request.blueprint == 'admissions' %}active-nav{% endif %}">Admissions</a>
+    <a href="{{ url_for('ai_guide.ai_guide_page') }}" class="{% if request.blueprint == 'ai_guide' %}active-nav{% endif %}">AI Guide</a>
+  </nav>
+
+  <div class="header-actions">
+    {% if current_user.is_authenticated %}
+      <a class="nav-cta" href="{{ url_for('student.my_future') }}">My Future <span>↗</span></a>
+    {% else %}
+      <a class="nav-link-quiet" href="{{ url_for('auth.login') }}">Sign in</a>
+      <a class="nav-cta" href="{{ url_for('auth.smart_prompt', intent='my_future', next=url_for('student.my_future')) }}"
+         data-auth-prompt
+         data-prompt-title="Your journey, all in one place."
+         data-prompt-subtitle="Sign in to revisit saved courses, colleges, preferences and applications."
+         data-login-url="{{ url_for('auth.login', intent='my_future', next=url_for('student.my_future')) }}"
+         data-register-url="{{ url_for('auth.register', intent='my_future', next=url_for('student.my_future')) }}">My Future <span aria-hidden="true">↗</span></a>
+    {% endif %}
+  </div>
+</header>

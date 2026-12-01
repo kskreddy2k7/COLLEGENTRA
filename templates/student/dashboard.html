@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}My Future Space — COLLEGENTRA{% endblock %}
+{% block content %}
+<section class="page-hero-illustrated">
+  <div class="hero-sun-rays"></div>
+  <div class="page-hero-grid">
+    <div>
+      <div class="eyebrow"><span class="eyebrow-dot"></span> MY FUTURE SPACE · {{ current_user.role | upper }}</div>
+      <h1>Your future, <em>taking shape.</em></h1>
+      <p>Hello, {{ current_user.full_name }}. Everything you have saved, compared, and tracked lives here calmly in one place.</p>
+      <div class="hero-actions">
+        <a class="hero-btn-primary" href="{{ url_for('home.discover') }}">Continue Guided Discovery →</a>
+        <a class="hero-btn-secondary" href="{{ url_for('student.my_profile') }}">Edit Profile &amp; Preferences</a>
+        {% if current_user.role == 'admin' %}
+          <a class="hero-btn-secondary" href="{{ url_for('admin.sync_dashboard') }}">Admin Data Sync ↻</a>
+        {% endif %}
+        <form method="post" action="{{ url_for('auth.logout') }}" style="display:inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="button button-ghost">Sign out</button>
+        </form>
+      </div>
+    </div>
+    <div class="page-hero-art-card">
+      <img src="{{ url_for('static', filename='illustrations/page-degrees.jpg') }}" alt="Your personalized education planning space" loading="eager">
+    </div>
+  </div>
+  <svg class="hero-curve-divider" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,44 C360,92 1080,-12 1440,42 L1440,70 L0,70 Z" fill="#FFF9F0"/>
+  </svg>
+</section>
+
+<section class="section">
+  <div class="student-nav-pills">
+    <a class="pill-nav active" href="{{ url_for('student.my_future') }}">Overview</a>
+    <a class="pill-nav" href="{{ url_for('student.my_courses') }}">Saved Courses ({{ saved_courses | length }})</a>
+    <a class="pill-nav" href="{{ url_for('student.my_careers') }}">Saved Careers ({{ saved_careers | length }})</a>
+    <a class="pill-nav" href="{{ url_for('student.my_colleges') }}">Saved Colleges ({{ saved_colleges | length }})</a>
+    <a class="pill-nav" href="{{ url_for('student.my_comparisons') }}">Comparisons ({{ comparisons | length }})</a>
+    <a class="pill-nav" href="{{ url_for('student.my_applications') }}">Applications ({{ applications | length }})</a>
+    <a class="pill-nav" href="{{ url_for('student.my_profile') }}">Profile &amp; Security</a>
+  </div>
+
+  <!-- Profile Completion + Summary -->
+  <div class="completion-panel">
+    <div class="completion-head">
+      <div>
+        <span class="kicker">OPTIONAL PROFILE COMPLETION · {{ completion.percent }}%</span>
+        <h3>Build your preferences gradually ({{ completion.filled_count }} of {{ completion.total_count }} optional steps completed)</h3>
+        {% if completion.missing %}
+          <p class="small-note">Next optional details you can add anytime: {{ completion.missing | join(', ') }}.</p>
+        {% else %}
+          <p class="small-note">All optional educational and preference details are filled in.</p>
+        {% endif %}
+      </div>
+      <a class="hero-btn-secondary" href="{{ url_for('student.my_profile') }}">Update Profile →</a>
+    </div>
+    <div class="wizard-bar" style="margin-top:12px;"><i style="width:{{ completion.percent }}%"></i></div>
+  </div>
+
+  {% if not saved_courses and not saved_colleges and not saved_careers and not comparisons and not applications %}
+  <div class="empty-state-box" style="margin:26px 0;">
+    <h3>Your exploration starts here.</h3>
+    <p>You haven't saved anything yet. Explore courses and colleges, then save the ones that interest you.</p>
+    <div class="hero-actions" style="justify-content:center;">
+      <a class="hero-btn-primary" href="{{ url_for('courses.courses_index') }}">Explore courses →</a>
+      <a class="hero-btn-secondary" href="{{ url_for('colleges.colleges_index') }}">Browse colleges</a>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="cards-grid-3">
+    <div class="info-card">
+      <span class="kicker">COURSES</span>
+      <h3>{{ saved_courses | length }} Saved Course(s)</h3>
+      <p>Branches you are reading and comparing.</p>
+      <a class="card-cta-link" href="{{ url_for('student.my_courses') }}">Manage Saved Courses →</a>
+    </div>
+    <div class="info-card">
+      <span class="kicker">CAREERS</span>
+      <h3>{{ saved_careers | length }} Saved Career(s)</h3>
+      <p>Real-world job roles that interest you.</p>
+      <a class="card-cta-link" href="{{ url_for('student.my_careers') }}">Manage Saved Careers →</a>
+    </div>
+    <div class="info-card">
+      <span class="kicker">COLLEGES &amp; TRACKER</span>
+      <h3>{{ saved_colleges | length }} Colleges · {{ applications | length }} Applications</h3>
+      <p>Shortlisted institutions and counselling progress.</p>
+      <a class="card-cta-link" href="{{ url_for('student.my_applications') }}">Open Application Tracker →</a>
+    </div>
+  </div>
+
+  <div class="detail-grid-2" style="margin-top:26px;">
+    <article class="detail-card">
+      <span class="kicker">RECOMMENDED NEXT STEPS</span>
+      <h3>Based on your preferences</h3>
+      <div class="next-step-list">
+        {% for step in next_steps %}
+        <a class="next-step-row" href="{{ step.url }}">
+          <div>
+            <strong>{{ step.title }}</strong>
+            <small>{{ step.desc }}</small>
+          </div>
+          <span>→</span>
+        </a>
+        {% endfor %}
+      </div>
+    </article>
+
+    <article class="detail-card">
+      <span class="kicker">RECENTLY EXPLORED COURSES</span>
+      <h3>Pick up where you left off</h3>
+      {% if recent_courses %}
+      <div class="next-step-list">
+        {% for rc in recent_courses %}
+        <a class="next-step-row" href="{{ url_for('courses.course_detail', slug=rc.slug) }}">
+          <div>
+            <strong>{{ rc.course_name }}</strong>
+            <small>{{ rc.degree_label }} · {{ rc.category }}</small>
+          </div>
+          <span>→</span>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted-text">Courses you view during this session will appear here so you can jump right back in.</p>
+      <a class="card-cta-link" href="{{ url_for('courses.explore_map') }}">Open Visual Course Map →</a>
+      {% endif %}
+    </article>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Something Went Wrong — COLLEGENTRA{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="500 · TEMPORARY ISSUE",
+  title_html="Something unexpected <em>happened.</em>",
+  subtitle="Please try again in a moment, or return to the homepage while we keep things steady.",
+  image_file="hero-campus.jpg",
+  actions_html='<a class="hero-btn-primary" href="' ~ url_for('home.home') ~ '">Back to Homepage →</a>'
+) }}
+{% endblock %}

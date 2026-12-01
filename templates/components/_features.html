@@ -1,0 +1,128 @@
+<section class="curved-showcase-wrap" aria-label="Core platform benefits and discovery worlds">
+  <div class="curved-showcase-inner">
+    <!-- Top 3 Key Benefits Row -->
+    <div class="three-benefits-row reveal-on-scroll">
+      <div class="benefit-pill-item">
+        <div class="benefit-icon-box" aria-hidden="true">
+          <i data-lucide="compass"></i>
+        </div>
+        <div>
+          <h3>Discover your possibilities.</h3>
+          <p>See every non-medical path clearly—from software and chips to design, law, business, and agriculture.</p>
+        </div>
+      </div>
+      <div class="benefit-pill-item">
+        <div class="benefit-icon-box" aria-hidden="true">
+          <i data-lucide="graduation-cap"></i>
+        </div>
+        <div>
+          <h3>Understand your education.</h3>
+          <p>Know what degrees mean, what subjects you study, and what real projects you build before choosing.</p>
+        </div>
+      </div>
+      <div class="benefit-pill-item">
+        <div class="benefit-icon-box" aria-hidden="true">
+          <i data-lucide="lightbulb"></i>
+        </div>
+        <div>
+          <h3>Plan your future.</h3>
+          <p>Compare verified colleges side by side on your own priorities without rank pressure or guesswork.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Six Illustrated Feature Panels (2x3 Warm Rounded Showcase) -->
+    <div class="six-features-grid">
+      <a class="feature-spotlight-tile reveal-on-scroll" href="{{ url_for('education.degrees_index') }}">
+        <div class="feature-mini-art" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="40" height="40">
+            <path d="M8 20L24 12L40 20L24 28Z" fill="#E9B64F" stroke="#71391F" stroke-width="2"/>
+            <path d="M14 24V33C14 35.5 18.5 38 24 38C29.5 38 34 35.5 34 33V24" fill="none" stroke="#71391F" stroke-width="2"/>
+            <line x1="38" y1="21" x2="38" y2="33" stroke="#C96719" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="feature-tile-body">
+          <h4>Explore Degree Paths</h4>
+          <p>Understand B.Tech, B.Sc, BCA, BBA, B.Arch, B.Des, Integrated Law, and more in plain words.</p>
+          <span class="feature-tile-link">Open Degree Tree →</span>
+        </div>
+      </a>
+
+      <a class="feature-spotlight-tile reveal-on-scroll" href="{{ url_for('courses.explore_map') }}">
+        <div class="feature-mini-art olive" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="40" height="40">
+            <circle cx="24" cy="14" r="5" fill="#F5A623" stroke="#71391F" stroke-width="2"/>
+            <circle cx="12" cy="34" r="5" fill="#747B25" stroke="#71391F" stroke-width="2"/>
+            <circle cx="36" cy="34" r="5" fill="#E9B64F" stroke="#71391F" stroke-width="2"/>
+            <path d="M21 18L14 29M27 18L34 29M17 34H31" stroke="#71391F" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="feature-tile-body">
+          <h4>Discover Course Families</h4>
+          <p>Navigate our interactive 10-family taxonomy map to see how 90+ non-medical courses connect.</p>
+          <span class="feature-tile-link">Open Future Map →</span>
+        </div>
+      </a>
+
+      <a class="feature-spotlight-tile reveal-on-scroll" href="{{ url_for('courses.courses_index') }}">
+        <div class="feature-mini-art" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="40" height="40">
+            <rect x="8" y="12" width="32" height="22" rx="4" fill="#FFFFFF" stroke="#71391F" stroke-width="2"/>
+            <path d="M18 20L14 23L18 26M30 20L34 23L30 26M26 18L22 28" stroke="#C96719" stroke-width="2" stroke-linecap="round"/>
+            <line x1="16" y1="38" x2="32" y2="38" stroke="#71391F" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="feature-tile-body">
+          <h4>Understand Real-World Skills</h4>
+          <p>Tap into interactive topic lessons, lab projects, tools, and visual system diagrams per branch.</p>
+          <span class="feature-tile-link">Explore Course Worlds →</span>
+        </div>
+      </a>
+
+      <a class="feature-spotlight-tile reveal-on-scroll" href="{{ url_for('home.discover') }}">
+        <div class="feature-mini-art olive" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="40" height="40">
+            <path d="M10 36C16 26 22 28 26 20C30 12 35 12 38 12" fill="none" stroke="#747B25" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="10" cy="36" r="4" fill="#E9B64F" stroke="#71391F" stroke-width="2"/>
+            <circle cx="38" cy="12" r="4" fill="#F5A623" stroke="#71391F" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="feature-tile-body">
+          <h4>Find Your Learning Journey</h4>
+          <p>Answer 5 calm questions about your interests, budget, and exam route—with zero rank shaming.</p>
+          <span class="feature-tile-link">Start 5-Step Discovery →</span>
+        </div>
+      </a>
+
+      <a class="feature-spotlight-tile reveal-on-scroll" href="{{ url_for('careers.careers_index') }}">
+        <div class="feature-mini-art" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="40" height="40">
+            <rect x="10" y="16" width="28" height="20" rx="4" fill="#F5A623" fill-opacity="0.28" stroke="#71391F" stroke-width="2"/>
+            <path d="M18 16V12C18 10.9 18.9 10 20 10H28C29.1 10 30 10.9 30 12V16" fill="none" stroke="#71391F" stroke-width="2"/>
+            <line x1="10" y1="25" x2="38" y2="25" stroke="#C96719" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="feature-tile-body">
+          <h4>Explore Career Opportunities</h4>
+          <p>See daily responsibilities, tools, and how multiple degrees lead into real-world professions.</p>
+          <span class="feature-tile-link">View Career Ecosystem →</span>
+        </div>
+      </a>
+
+      <a class="feature-spotlight-tile reveal-on-scroll" href="{{ url_for('colleges.colleges_index') }}">
+        <div class="feature-mini-art olive" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="40" height="40">
+            <polygon points="8,20 24,10 40,20" fill="#E9B64F" stroke="#71391F" stroke-width="2"/>
+            <rect x="12" y="20" width="24" height="16" fill="#FFFFFF" stroke="#71391F" stroke-width="2"/>
+            <rect x="21" y="25" width="6" height="11" fill="#747B25"/>
+          </svg>
+        </div>
+        <div class="feature-tile-body">
+          <h4>Discover Colleges</h4>
+          <p>Search all-India verified institutions, check transparent fees &amp; placements, and compare up to 4.</p>
+          <span class="feature-tile-link">Search Colleges →</span>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>

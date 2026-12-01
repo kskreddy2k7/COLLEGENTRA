@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ prompt_meta.title }} — COLLEGENTRA{% endblock %}
+{% block content %}
+<section class="auth-section">
+  <div class="auth-card auth-prompt-card">
+    <div class="auth-prompt-icon" aria-hidden="true"><i data-lucide="bookmark-check"></i></div>
+    <span class="kicker">{{ prompt_meta.kicker }}</span>
+    <h1>{{ prompt_meta.title }}</h1>
+    <p class="muted-text">{{ prompt_meta.subtitle }}</p>
+    <p class="small-note">Public course, degree, career, and college guides remain completely open without logging in. An account is only needed when you want to save items to your private space.</p>
+
+    <div class="prompt-actions-stack">
+      <a class="hero-btn-primary button-full" style="justify-content:center;"
+         href="{{ url_for('auth.login', next=next_url, intent=intent) }}">Sign in →</a>
+      <a class="hero-btn-secondary button-full" style="justify-content:center;"
+         href="{{ url_for('auth.register', next=next_url, intent=intent) }}">Create free account</a>
+      <a class="button button-ghost button-full" style="justify-content:center;"
+         href="{{ next_url }}">Continue exploring</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

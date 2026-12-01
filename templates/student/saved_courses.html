@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Saved Courses — My Future Space{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="MY FUTURE SPACE · COURSES",
+  title_html="Saved <em>Courses</em>",
+  subtitle="Courses and branches you shortlisted to explore deeper.",
+  svg_variant="admissions",
+  breadcrumb_html='<a href="' ~ url_for('student.my_future') ~ '">← My Future Space</a>'
+) }}
+<section class="section">
+  {% if rows %}
+  <div class="cards-grid-3">
+    {% for c, saved in rows %}
+    <article class="info-card">
+      <span class="kicker">{{ c.category }} · {{ c.degree_label }}</span>
+      <h3><a href="{{ url_for('courses.course_detail', slug=c.slug) }}">{{ c.course_name }}</a></h3>
+      <p>{{ c.simple_explanation }}</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;">
+        <a class="card-cta-link" href="{{ url_for('courses.course_detail', slug=c.slug) }}">Open →</a>
+        <form method="post" action="{{ url_for('student.remove_course') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="course_id" value="{{ c.course_id }}">
+          <button class="button button-ghost btn-sm" type="submit">Remove</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state-box"><h3>No saved courses yet</h3><p>Explore branches in the Course Explorer and save the ones you want to revisit.</p><a class="button button-dark" href="{{ url_for('courses.courses_index') }}">Browse Courses →</a></div>
+  {% endif %}
+</section>
+{% endblock %}

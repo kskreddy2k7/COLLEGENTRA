@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Sign In — COLLEGENTRA{% endblock %}
+{% block content %}
+<section class="auth-split-section">
+  <div class="auth-split-grid">
+    <aside class="auth-split-showcase">
+      <div class="auth-brand-row">
+        {% if brand_assets.has_logo %}
+          <img src="{{ url_for('static', filename='images/collegentra-emblem-transparent.png') }}" alt="COLLEGENTRA emblem" width="46" height="46">
+        {% endif %}
+        <div>
+          <span class="kicker">COLLEGENTRA · MY FUTURE SPACE</span>
+          <small class="muted-text">Understand before you choose</small>
+        </div>
+      </div>
+
+      <h1 class="auth-hero-title">Welcome back to <em>your future.</em></h1>
+      <p class="hero-lead">Continue exploring your possibilities, revisit your discoveries, and keep your educational journey organized—at your own pace.</p>
+
+      <div class="auth-illustration-card">
+        <img src="{{ url_for('static', filename='illustrations/hero-campus.jpg') }}" alt="Sunlit COLLEGENTRA university campus pathway">
+      </div>
+
+      <div class="auth-trust-badges">
+        <span><i data-lucide="compass"></i> Public exploration always free</span>
+        <span><i data-lucide="shield-check"></i> Private &amp; non-commercial</span>
+      </div>
+    </aside>
+
+    <div class="auth-card auth-split-panel">
+      {% if prompt_meta %}
+      <div class="auth-prompt-banner">
+        <span class="kicker">{{ prompt_meta.kicker }}</span>
+        <strong>{{ prompt_meta.title }}</strong>
+        <p>{{ prompt_meta.subtitle }}</p>
+      </div>
+      {% else %}
+      <span class="kicker">STUDENT SIGN IN</span>
+      {% endif %}
+
+      <h2>Welcome back.</h2>
+      <p class="muted-text">Sign in to access saved courses, bookmarked colleges, comparisons, and your application tracker.</p>
+
+      <form method="post" action="{{ url_for('auth.login') }}" class="form-stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+        {% if intent %}<input type="hidden" name="intent" value="{{ intent }}">{% endif %}
+
+        <label class="field">
+          <span>Email Address</span>
+          <input type="email" name="email" value="{{ prefill_email or '' }}" required autocomplete="email" placeholder="student@example.com">
+        </label>
+
+        <label class="field">
+          <span>Password</span>
+          <div class="password-wrap">
+            <input type="password" name="password" id="loginPassword" required autocomplete="current-password" placeholder="Enter your password">
+            <button type="button" class="pw-toggle-btn" data-toggle-pw="loginPassword" aria-label="Show password">Show</button>
+          </div>
+        </label>
+
+        <div class="auth-meta-row">
+          <label class="auth-remember">
+            <input type="checkbox" name="remember" value="on">
+            <span>Remember me</span>
+          </label>
+          <a class="inline-link" href="{{ url_for('auth.forgot_password') }}">Forgot password?</a>
+        </div>
+
+        <button type="submit" class="hero-btn-primary button-full" style="justify-content:center;">Sign in →</button>
+      </form>
+
+      <p class="auth-switch">New to COLLEGENTRA? <a class="inline-link" href="{{ url_for('auth.register', next=next_url, intent=intent) }}">Create your free account</a></p>
+      <p class="auth-continue-link"><a href="{{ next_url or url_for('courses.courses_index') }}">Continue exploring without signing in →</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

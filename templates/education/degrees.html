@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Degree Explorer — COLLEGENTRA{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="DEGREE TAXONOMY TREE",
+  title_html="A degree is a <em>structured learning path,</em> not just three letters.",
+  subtitle="Have you ever wondered how B.Tech differs from B.E., why BCA focuses directly on software, or how Law, Design, Commerce, and Humanities fit together? Explore the whole non-medical degree tree below.",
+  image_file="page-degrees.jpg",
+  actions_html='<a class="button button-amber" href="' ~ url_for("courses.explore_map") ~ '">Open Visual Course Map →</a><a class="button button-outline" href="' ~ url_for("ai_guide.ai_guide_page", q="Compare B.Tech vs B.Sc vs BCA") ~ '">Ask AI Guide</a>'
+) }}
+
+<section class="section">
+  <div class="tree-root-banner">
+    <div class="tree-root-node">
+      <span>CONCEPT</span>
+      <b>UNDERGRADUATE DEGREE</b>
+      <small>Earned at a recognized university or autonomous college</small>
+    </div>
+    <div class="tree-stem" aria-hidden="true"></div>
+  </div>
+
+  <div class="notice-banner">
+    <strong>Variation rule:</strong> Duration (e.g., 3-year general vs 4-year Honours under NEP 2020) and eligibility rules vary by university and regulatory council (AICTE, UGC, COA, BCI, ICAR, NCTE). Never assume identical rules across institutions.
+  </div>
+
+  <!-- Taxonomy Branches Grouped by DegreeType -->
+  <div class="degree-taxonomy-stack">
+    {% for group in taxonomy %}
+    <section class="taxonomy-branch-panel">
+      <div class="taxonomy-branch-head">
+        <div>
+          <span class="kicker">{{ group.degree_type.level }}</span>
+          <h2>{{ group.degree_type.name }}</h2>
+          <p>{{ group.degree_type.description }}</p>
+        </div>
+      </div>
+
+      <div class="taxonomy-leaves-grid">
+        {% for item in group.degrees %}
+        {% set d = item.degree %}
+        <article class="degree-leaf">
+          <div class="card-top-meta">
+            <h3><a href="{{ url_for('education.degree_detail', slug=d.slug) }}">{{ d.short_name }}</a></h3>
+            <span class="pill-soft">{{ d.typical_duration }}</span>
+          </div>
+          <div class="card-subtitle">{{ d.name }}</div>
+          <p>{{ d.simple_explanation }}</p>
+          {% if item.sample_courses %}
+          <div class="tag-row">
+            {% for sc in item.sample_courses %}
+              <a class="tag-chip" href="{{ url_for('courses.course_detail', slug=sc.slug) }}">{{ sc.short_name or sc.course_name }}</a>
+            {% endfor %}
+          </div>
+          {% endif %}
+          <div class="leaf-footer">
+            <span>{{ item.course_count }} connected course(s)</span>
+            <a class="inline-link" href="{{ url_for('education.degree_detail', slug=d.slug) }}">Read Full Guide →</a>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

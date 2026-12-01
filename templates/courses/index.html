@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Course Explorer — COLLEGENTRA{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="NON-MEDICAL COURSE ECOSYSTEM",
+  title_html="Explore courses by <em>related family,</em> not random lists.",
+  subtitle="Discover 90+ recognized non-medical undergraduate programmes across 10 connected families — from Computing and Semiconductors to Design, Agriculture, Law, Media, and Business.",
+  image_file="page-courses.jpg",
+  actions_html='<a class="button button-amber" href="' ~ url_for("courses.explore_map") ~ '">Open Interactive Visual Map ✦</a><a class="button button-outline" href="' ~ url_for("courses.compare_courses_view") ~ '">Compare Courses ⇄</a>'
+) }}
+
+<section class="section">
+  <form class="search-bar-panel" method="get" action="{{ url_for('courses.courses_index') }}">
+    <div class="search-grid">
+      <label class="field">
+        <span>Search courses, subjects, or tools</span>
+        <input type="search" name="q" value="{{ q }}" placeholder="e.g. VLSI, Econometrics, Robotics, Figma, Law, Civil...">
+      </label>
+      <label class="field">
+        <span>Course Family</span>
+        <select name="family">
+          <option value="">All 10 families</option>
+          {% for fam in families %}
+            <option value="{{ fam.slug }}" {% if selected_family == fam.slug %}selected{% endif %}>{{ fam.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span>Degree</span>
+        <select name="degree">
+          <option value="">All degrees</option>
+          {% for d in degrees %}
+            <option value="{{ d.degree_id }}" {% if selected_degree == d.degree_id %}selected{% endif %}>{{ d.short_name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="search-btn-wrap" style="gap:8px;">
+        <button class="button button-dark" type="submit">Search →</button>
+        {% if has_active_filter %}<a class="button button-ghost" href="{{ url_for('courses.courses_index') }}">Reset</a>{% endif %}
+      </div>
+    </div>
+  </form>
+
+  {% if has_active_filter %}
+    <div class="toolbar-row">
+      <p class="muted-text">Showing <strong>{{ courses | length }}</strong> matching non-medical programme(s).</p>
+    </div>
+    {% if courses %}
+    <div class="family-courses-list">
+      {% for c in courses %}
+      <article class="course-strip-row">
+        <div class="strip-main">
+          <span class="kicker">{{ c.category }} · {{ c.sub_cluster or c.degree_label }}</span>
+          <h3><a href="{{ url_for('courses.course_detail', slug=c.slug) }}">{{ c.course_name }}</a> <span class="pill-soft">{{ c.degree_label }}</span></h3>
+          <p>{{ c.concept_hook or c.simple_explanation }}</p>
+        </div>
+        <div class="strip-actions">
+          <a class="button button-amber btn-sm" href="{{ url_for('courses.course_detail', slug=c.slug) }}">Enter Course World →</a>
+          <a class="button button-outline btn-sm" href="{{ url_for('courses.compare_courses_view', c1=c.slug) }}">Compare ⇄</a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state-box">
+      <h3>No courses matched “{{ q }}”</h3>
+      <p>Note: Medical and clinical healthcare programmes (such as MBBS, BDS, nursing, pharmacy, and physiotherapy) are excluded by design. Try another non-medical keyword or explore the 10 families below.</p>
+      <a class="button button-dark" href="{{ url_for('courses.courses_index') }}">View All 10 Families</a>
+    </div>
+    {% endif %}
+  {% else %}
+    <div class="notice-banner">
+      <strong>Note on completeness:</strong> COLLEGENTRA organizes recognized non-medical undergraduate pathways into 10 extensible families. New programmes can be added through Excel without changing code. Medical/healthcare clinical programmes are intentionally excluded.
+    </div>
+
+    <!-- 10 Family Ecosystem Panels (replaces repetitive uniform 3-card grid) -->
+    <div class="family-panels-stack">
+      {% for node in family_nodes %}
+      <section class="family-env-panel" id="{{ node.family.slug }}">
+        <div class="family-env-header">
+          <div>
+            <span class="kicker">FAMILY {{ "%02d" | format(loop.index) }} · {{ node.course_count }} PROGRAMMES</span>
+            <h2>{{ node.family.name }}</h2>
+            <p class="family-hook">{{ node.family.concept_hook }}</p>
+          </div>
+          <div class="family-env-cta">
+            <a class="button button-outline btn-sm" href="{{ url_for('courses.explore_map', family=node.family.slug) }}">Open in Visual Map ✦</a>
+          </div>
+        </div>
+
+        <div class="family-clusters-wrap">
+          {% for cl in node.clusters %}
+          <div class="cluster-column">
+            <div class="cluster-col-title">{{ cl.name }}</div>
+            <div class="cluster-node-links">
+              {% for c in cl.courses %}
+              <a class="cluster-node-item" href="{{ url_for('courses.course_detail', slug=c.slug) }}">
+                <div>
+                  <b>{{ c.course_name }}</b>
+                  <small>{{ c.degree_label }}</small>
+                </div>
+                <span>→</span>
+              </a>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

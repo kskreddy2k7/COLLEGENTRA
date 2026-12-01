@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Page Not Found — COLLEGENTRA{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="404 · PAGE NOT FOUND",
+  title_html="We couldn't find that page.",
+  subtitle="No worries — your exploration can continue from any of our main guides below.",
+  image_file="hero-campus.jpg",
+  actions_html='<a class="hero-btn-primary" href="' ~ url_for('home.home') ~ '">Back to Homepage →</a><a class="hero-btn-secondary" href="' ~ url_for('courses.courses_index') ~ '">Explore Courses ↗</a>'
+) }}
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Saved Careers — My Future Space{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="MY FUTURE SPACE · CAREERS",
+  title_html="Saved <em>Careers</em>",
+  subtitle="Career paths you want to connect back to courses and skills.",
+  image_file="page-careers.jpg",
+  breadcrumb_html='<a href="' ~ url_for('student.my_future') ~ '">← My Future Space</a>'
+) }}
+<section class="section">
+  {% if rows %}
+  <div class="cards-grid-3">
+    {% for car, saved in rows %}
+    <article class="info-card">
+      <span class="kicker">{{ car.category }}</span>
+      <h3><a href="{{ url_for('careers.career_detail', slug=car.slug) }}">{{ car.title }}</a></h3>
+      <p>{{ car.tagline }}</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;">
+        <a class="card-cta-link" href="{{ url_for('careers.career_detail', slug=car.slug) }}">Open →</a>
+        <form method="post" action="{{ url_for('student.remove_career') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="career_id" value="{{ car.career_id }}">
+          <button class="button button-ghost btn-sm" type="submit">Remove</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state-box"><h3>No saved careers yet</h3><p>Discover real job roles and daily responsibilities in the Career Explorer.</p><a class="button button-dark" href="{{ url_for('careers.careers_index') }}">Browse Careers →</a></div>
+  {% endif %}
+</section>
+{% endblock %}

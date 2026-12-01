@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Application Tracker — My Future Space{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="MY FUTURE SPACE · TRACKER",
+  title_html="Application &amp; <em>Counselling Tracker</em>",
+  subtitle="Track counselling rounds, application deadlines, and personal notes in one place.",
+  svg_variant="admissions",
+  breadcrumb_html='<a href="' ~ url_for('student.my_future') ~ '">← My Future Space</a>'
+) }}
+<section class="section">
+  <form method="post" action="{{ url_for('student.my_applications') }}" class="search-bar-panel">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h3 style="margin-top:0;">Add College Application</h3>
+    <div class="search-grid">
+      {% if colleges %}
+      <label class="field">
+        <span>Select Verified College (optional)</span>
+        <select name="college_id">
+          <option value="">-- Or type college name --</option>
+          {% for c in colleges %}<option value="{{ c.college_id }}">{{ c.college_name }}</option>{% endfor %}
+        </select>
+      </label>
+      {% endif %}
+      <label class="field">
+        <span>College Name</span>
+        <input type="text" name="college_name_custom" placeholder="Official college name">
+      </label>
+      <label class="field">
+        <span>Course / Branch</span>
+        <input type="text" name="course_name" placeholder="e.g. B.Tech ECE">
+      </label>
+      <label class="field">
+        <span>Admission Route</span>
+        <input type="text" name="admission_route" placeholder="e.g. EAPCET Counselling">
+      </label>
+      <label class="field">
+        <span>Status</span>
+        <select name="status">
+          {% for st in ['Researching', 'Shortlisted', 'Applied', 'Counselling', 'Decision Pending', 'Closed'] %}
+            <option value="{{ st }}">{{ st }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span>Deadline</span>
+        <input type="date" name="deadline_date">
+      </label>
+    </div>
+    <label class="field" style="margin-top:12px;">
+      <span>Personal Notes</span>
+      <input type="text" name="notes" placeholder="Documents needed, fee deadline, questions to ask...">
+    </label>
+    <div style="margin-top:14px;"><button type="submit" class="button button-dark">Add to Tracker →</button></div>
+  </form>
+
+  {% if applications %}
+  <div class="table-scroll">
+    <table class="compare-table">
+      <thead><tr><th>College</th><th>Course &amp; Route</th><th>Deadline</th><th>Status</th><th>Notes</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for a in applications %}
+        {% set linked = col_map.get(a.college_id) %}
+        <tr>
+          <td><strong>{{ linked.college_name if linked else a.college_name_custom }}</strong></td>
+          <td>{{ a.course_name | display_val }}<br><small>{{ a.admission_route | display_val }}</small></td>
+          <td>{{ a.deadline_date | display_val('No deadline set') }}</td>
+          <td>
+            <form method="post" action="{{ url_for('student.update_application') }}" style="display:flex;gap:6px;align-items:center;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="application_id" value="{{ a.application_id }}">
+              <select name="status" class="compact-select">
+                {% for st in ['Researching', 'Shortlisted', 'Applied', 'Counselling', 'Decision Pending', 'Closed'] %}
+                  <option value="{{ st }}" {% if a.status == st %}selected{% endif %}>{{ st }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="button button-outline btn-sm">Update</button>
+            </form>
+          </td>
+          <td>{{ a.notes | display_val('-') }}</td>
+          <td>
+            <form method="post" action="{{ url_for('student.delete_application') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="application_id" value="{{ a.application_id }}">
+              <button type="submit" class="button button-ghost btn-sm">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

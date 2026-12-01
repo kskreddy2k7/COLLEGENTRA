@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Scholarships &amp; Fee Support — COLLEGENTRA{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="SCHOLARSHIPS &amp; FEE SUPPORT",
+  title_html="Check official scholarships before assuming <em>cost is a barrier.</em>",
+  subtitle="Central government portals, state fee reimbursement schemes, and verified institution scholarships.",
+  svg_variant="admissions",
+  breadcrumb_html='<a href="' ~ url_for('admissions.admissions_index') ~ '">← Admissions</a>'
+) }}
+
+<section class="section">
+  <form class="search-bar-panel" method="get" action="{{ url_for('admissions.scholarships_index') }}">
+    <div class="search-grid">
+      <label class="field"><span>State / Scope</span><input type="search" name="state" value="{{ state_q }}" placeholder="e.g. All India, Telangana..."></label>
+      <label class="field"><span>Provider</span><input type="search" name="provider" value="{{ provider_q }}" placeholder="e.g. Central, State, Institution"></label>
+      <div class="search-btn-wrap"><button class="button button-dark" type="submit">Filter Schemes →</button></div>
+    </div>
+  </form>
+
+  <div class="cards-grid-2">
+    {% for s in scholarships %}
+    <article class="detail-card">
+      <div class="card-top-meta">
+        <span class="kicker">{{ s.provider | display_val }} · {{ s.state | display_val }}</span>
+        <span class="pill-soft">{{ s.academic_year | display_val }}</span>
+      </div>
+      <h3>{{ s.scholarship_name }}</h3>
+      {% if s.programme_scope %}<p class="small-note"><strong>Scope:</strong> {{ s.programme_scope }}{% if s.required_exam %} · Exam: {{ s.required_exam }}{% endif %}</p>{% endif %}
+      <p><strong>Eligibility:</strong> {{ s.eligibility_summary | display_val }}</p>
+      <p><strong>Support:</strong> {{ s.benefit_summary | display_val }}</p>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;">
+        {% if s.official_url %}
+          <a class="card-cta-link" href="{{ s.official_url }}" target="_blank" rel="noopener noreferrer">Official Portal ↗</a>
+        {% endif %}
+        {% if s.notification_url and s.notification_url != s.official_url %}
+          <a class="card-cta-link" href="{{ s.notification_url }}" target="_blank" rel="noopener noreferrer">Notification Page ↗</a>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

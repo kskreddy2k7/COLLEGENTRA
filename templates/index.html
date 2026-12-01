@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+{% block title %}COLLEGENTRA — Learn From a Vision. Build the Future You Imagine.{% endblock %}
+{% block content %}
+
+<!-- CINEMATIC SUNLIT HERO (Recreates Visual Design Reference) -->
+<section class="sunlit-hero">
+  <div class="hero-sun-rays"></div>
+  <svg class="hero-ribbon-svg" viewBox="0 0 1440 640" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M-40,140 C260,30 560,260 920,120 C1160,28 1340,115 1500,75" fill="none" stroke="#E9B64F" stroke-width="1.6" stroke-opacity="0.45"/>
+    <path d="M-40,510 C320,410 610,590 1020,440 C1230,365 1370,410 1500,385" fill="none" stroke="#C96719" stroke-width="1.2" stroke-opacity="0.24"/>
+  </svg>
+
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <div class="eyebrow"><span class="eyebrow-dot"></span> YOUR FUTURE · YOUR CHOICE · YOUR COLLEGE</div>
+      <h1>Learn from a <em>vision.</em><br>Build the future <em>you imagine.</em></h1>
+      <p class="hero-lead">Discover what you can study, understand where each path can lead, and find colleges that fit your future. Start exploring without pressure or confusion.</p>
+      <div class="hero-actions">
+        <a class="hero-btn-primary" href="{{ url_for('courses.explore_map') }}">Explore Your Future <span aria-hidden="true">→</span></a>
+        <a class="hero-btn-secondary" href="{{ url_for('education.degrees_index') }}">Discover Degrees</a>
+      </div>
+      <div class="hero-note">
+        <span class="avatar-stack"><i>✦</i><i>↗</i><i>◎</i></span>
+        <span>{{ total_courses }} non-medical pathways across 10 families · Evidence-backed college discovery.</span>
+      </div>
+    </div>
+
+    <div class="hero-visual-stage" aria-label="Sunlit university campus illustration with COLLEGENTRA emblem">
+      <!-- Floating educational symbols -->
+      <div class="float-symbol sym-1" aria-hidden="true"><i data-lucide="atom"></i></div>
+      <div class="float-symbol sym-2 olive" aria-hidden="true"><i data-lucide="lightbulb"></i></div>
+      <div class="float-symbol sym-3" aria-hidden="true"><i data-lucide="graduation-cap"></i></div>
+      <div class="float-symbol sym-4 olive" aria-hidden="true"><i data-lucide="book-open"></i></div>
+
+      <div class="hero-campus-frame">
+        <img class="hero-campus-img"
+             src="{{ url_for('static', filename='illustrations/hero-campus.jpg') }}"
+             alt="Sunlit university campus and golden meadow pathway">
+        {% if brand_assets.has_hero %}
+        <div class="hero-emblem-badge">
+          <img src="{{ url_for('static', filename='images/collegentra-emblem-hero.png') }}" alt="Official COLLEGENTRA emblem">
+          <div>
+            <b>COLLEGENTRA</b>
+            <small>Understand before you choose</small>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Curved White Transition Wave -->
+  <svg class="hero-curve-divider" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,40 C360,92 1080,-12 1440,38 L1440,70 L0,70 Z" fill="#FFFFFF"/>
+  </svg>
+</section>
+
+<!-- CURVED WHITE SHOWCASE: 3 KEY BENEFITS + 6 ILLUSTRATED FEATURE EXPERIENCES -->
+{% include "components/_features.html" %}
+
+<!-- INTERACTIVE 10-FAMILY CONSTELLATION EXPLORER -->
+<section class="section world-explorer-section reveal-on-scroll" id="discover">
+  <div class="section-heading">
+    <div>
+      <div class="eyebrow dark-eyebrow">INTERACTIVE COURSE ECOSYSTEM</div>
+      <h2>Ten worlds of study.<br><em>Tap one to look inside.</em></h2>
+    </div>
+    <p>Engineering is only one branch of the tree. Explore computing, electronics, robotics, science, business, design, architecture, agriculture, law, media, and humanities.</p>
+  </div>
+
+  <div class="constellation-shell" id="homeConstellation">
+    <div class="family-selector-rail" role="tablist" aria-label="Course Families">
+      {% for node in family_nodes %}
+      <button type="button"
+              class="family-tab-btn {% if loop.first %}active{% endif %}"
+              data-fam-idx="{{ loop.index0 }}"
+              role="tab"
+              aria-selected="{{ 'true' if loop.first else 'false' }}">
+        <span class="fam-tab-num">{{ "%02d" | format(loop.index) }}</span>
+        <span>
+          <b>{{ node.family.short_name }}</b>
+          <small>{{ node.course_count }} programmes</small>
+        </span>
+      </button>
+      {% endfor %}
+    </div>
+
+    <div class="family-spotlight-stage" id="homeFamilyStage" aria-live="polite"></div>
+  </div>
+  <script id="homeFamiliesJson" type="application/json">
+    [
+      {% for node in family_nodes %}
+      {
+        "name": {{ node.family.name | tojson }},
+        "short_name": {{ node.family.short_name | tojson }},
+        "slug": {{ node.family.slug | tojson }},
+        "tagline": {{ node.family.tagline | tojson }},
+        "concept_hook": {{ node.family.concept_hook | tojson }},
+        "course_count": {{ node.course_count }},
+        "clusters": [
+          {% for cl in node.clusters %}
+          {
+            "name": {{ cl.name | tojson }},
+            "courses": [
+              {% for c in cl.courses[:5] %}
+              {"name": {{ c.course_name | tojson }}, "short": {{ (c.short_name or c.course_name) | tojson }}, "slug": {{ c.slug | tojson }}, "degree": {{ (c.degree_label or '') | tojson }}}{% if not loop.last %},{% endif %}
+              {% endfor %}
+            ]
+          }{% if not loop.last %},{% endif %}
+          {% endfor %}
+        ]
+      }{% if not loop.last %},{% endif %}
+      {% endfor %}
+    ]
+  </script>
+</section>
+
+<!-- REAL-WORLD PROJECT & APPLICATION SHOWCASE -->
+<section class="section showcase-section reveal-on-scroll" id="projects-showcase">
+  <div class="section-heading">
+    <div>
+      <div class="eyebrow dark-eyebrow">WHAT STUDENTS ACTUALLY BUILD &amp; DO</div>
+      <h2>Don't judge a course by its title.<br><em>Look at what you create.</em></h2>
+    </div>
+    <p>Switch between real-world student creations across engineering, science, design, business, and law to see which subjects bring them to life.</p>
+  </div>
+
+  <div class="project-switcher" id="projectShowcase">
+    <div class="project-tabs" role="tablist">
+      <button type="button" class="project-tab active" data-proj="0">UPI &amp; Campus Cloud</button>
+      <button type="button" class="project-tab" data-proj="1">Smart Farm Sensor &amp; 5G</button>
+      <button type="button" class="project-tab" data-proj="2">EV Suspension &amp; Robot Arm</button>
+      <button type="button" class="project-tab" data-proj="3">Flood-Safe Bridge &amp; GIS</button>
+      <button type="button" class="project-tab" data-proj="4">Accessible App UX &amp; Civic Plan</button>
+    </div>
+    <div class="project-stage" id="projectStage"></div>
+  </div>
+</section>
+
+<!-- CAREER ECOSYSTEM BAND (Rich Cocoa Contrast Section) -->
+<section class="career-section reveal-on-scroll" id="careers">
+  <div class="career-inner">
+    <div class="career-copy">
+      <div class="eyebrow">CAREER ECOSYSTEM</div>
+      <h2>Multiple paths lead to<br>every <em>real-world role.</em></h2>
+      <p>No single degree guarantees a job—and you don't need only CSE to build a meaningful career. Explore what professionals actually do each day across our career guides.</p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <a href="{{ url_for('careers.careers_index') }}" class="button button-amber">Explore Career Ecosystem →</a>
+        <a href="{{ url_for('courses.compare_courses_view') }}" class="button button-outline light-outline">Compare Courses ⇄</a>
+      </div>
+    </div>
+    <div class="career-ecosystem-preview">
+      {% for group in career_ecosystem %}
+      <div class="eco-cluster-card">
+        <span class="eco-cat">{{ group.category }}</span>
+        <div class="eco-role-pills">
+          {% for item in group['items'][:3] %}
+          <a class="eco-role-link" href="{{ url_for('careers.career_detail', slug=item.career.slug) }}">
+            <b>{{ item.career.title }}</b>
+            <small>{{ item.degrees | join(' · ') }}</small>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- GUIDED PERSONAL STARTER -->
+<section class="start-section reveal-on-scroll" id="start">
+  <div class="start-panel">
+    <div class="start-copy">
+      <span class="eyebrow">YOUR PACE · YOUR CHOICES</span>
+      <h2>Still figuring out<br>where to <em>begin?</em></h2>
+      <p>Whether you wrote EAPCET/JEE, skipped entrance tests completely, or are exploring with your parents—start with 2 quick taps here or jump into the 5-step discovery.</p>
+      <div class="start-assurance"><span>✓</span> No pressure <span>✓</span> Non-medical pathways <span>✓</span> Honest college data</div>
+      <div style="margin-top:22px;display:flex;gap:12px;flex-wrap:wrap;">
+        <a class="button button-amber" href="{{ url_for('home.discover') }}">Open 5-Step Discovery →</a>
+        <a class="button button-outline" href="{{ url_for('colleges.colleges_index') }}">Browse College Directory</a>
+      </div>
+    </div>
+    <div class="guide-widget">
+      <div class="guide-progress"><span id="stepLabel">YOUR STARTING POINT · 1 OF 2</span><div><i id="progressBar"></i></div></div>
+      <div id="guideStepOne">
+        <h3>Where are you in your education journey?</h3><p class="guide-hint">Choose the option that feels closest.</p>
+        <div class="choice-list">
+          <label class="choice"><input type="radio" name="stage" value="12th"><span class="choice-check"></span><span><b>Studying Class 12</b><small>I'm thinking about what's next</small></span></label>
+          <label class="choice"><input type="radio" name="stage" value="completed" checked><span class="choice-check"></span><span><b>Completed Class 12</b><small>I'm ready to explore my options</small></span></label>
+          <label class="choice"><input type="radio" name="stage" value="college"><span class="choice-check"></span><span><b>Already in college</b><small>I want to understand my direction</small></span></label>
+          <label class="choice"><input type="radio" name="stage" value="parent"><span class="choice-check"></span><span><b>Parent or guardian</b><small>I'm supporting a student</small></span></label>
+        </div>
+        <button class="button button-dark button-full" id="toStepTwo">Continue <span>→</span></button>
+      </div>
+      <div id="guideStepTwo" hidden>
+        <h3>What kind of things interest you?</h3><p class="guide-hint">You can choose the closest match. It's okay if you're unsure.</p>
+        <div class="interest-grid">
+          <label class="interest-choice"><input type="radio" name="interest" value="computers"><span>⌘</span><b>Computers &amp; apps</b></label>
+          <label class="interest-choice"><input type="radio" name="interest" value="electronics"><span>◈</span><b>Electronics &amp; gadgets</b></label>
+          <label class="interest-choice"><input type="radio" name="interest" value="machines"><span>⚙</span><b>Machines &amp; making</b></label>
+          <label class="interest-choice"><input type="radio" name="interest" value="design"><span>⌖</span><b>Design &amp; building</b></label>
+          <label class="interest-choice"><input type="radio" name="interest" value="business"><span>↗</span><b>Business &amp; people</b></label>
+          <label class="interest-choice"><input type="radio" name="interest" value="science"><span>✳</span><b>Science &amp; numbers</b></label>
+          <label class="interest-choice interest-wide"><input type="radio" name="interest" value="not-sure" checked><span>☁</span><b>I'm still figuring it out</b></label>
+        </div>
+        <div class="guide-buttons"><button class="button button-ghost" id="backStep">Back</button><button class="button button-amber" id="getSuggestions">Show me where to start <span>→</span></button></div>
+      </div>
+      <div id="guideResults" hidden aria-live="polite">
+        <div class="result-icon">✦</div><span class="result-kicker">YOUR EXPLORATION STARTS HERE</span><h3 id="resultTitle">A few paths to explore</h3><p id="resultMessage" class="guide-hint"></p><div id="suggestionList" class="suggestion-list"></div><button class="button button-dark button-full" id="restartGuide">Explore again</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="ai-promo-section reveal-on-scroll">
+  <div class="ai-promo-card">
+    <div>
+      <div class="eyebrow"><span class="eyebrow-dot"></span> COLLEGENTRA AI GUIDE</div>
+      <h2>Have a question no brochure answers?<br><em>Ask in plain words.</em></h2>
+      <p>Ask our grounded AI guide about any degree, course connection, career, or verified college record — without hype, rank shaming, or invented facts.</p>
+    </div>
+    <div class="ai-promo-actions">
+      <a class="button button-amber" href="{{ url_for('ai_guide.ai_guide_page', q='How do CSE, ECE, and BCA differ?') }}">Open AI Guide <span>→</span></a>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const famEl = document.getElementById("homeFamiliesJson");
+  const stage = document.getElementById("homeFamilyStage");
+  const tabs = [...document.querySelectorAll(".family-tab-btn")];
+  if (famEl && stage && tabs.length) {
+    const families = JSON.parse(famEl.textContent || "[]");
+    const renderFamily = (idx) => {
+      const f = families[idx];
+      if (!f) return;
+      tabs.forEach((b, i) => {
+        b.classList.toggle("active", i === idx);
+        b.setAttribute("aria-selected", String(i === idx));
+      });
+      const clustersHtml = f.clusters.map(cl => `
+        <div class="spot-cluster">
+          <span class="spot-cluster-title">${cl.name}</span>
+          <div class="spot-course-links">
+            ${cl.courses.map(c => `<a href="/courses/${c.slug}" class="spot-course-node"><b>${c.short}</b><small>${c.degree}</small></a>`).join("")}
+          </div>
+        </div>
+      `).join("");
+      stage.innerHTML = `
+        <div class="spot-head">
+          <div>
+            <span class="kicker">COURSE FAMILY · ${f.course_count} PROGRAMMES</span>
+            <h3>${f.name}</h3>
+            <p class="spot-hook">${f.concept_hook}</p>
+          </div>
+          <a class="button button-amber btn-sm" href="/explore?family=${f.slug}">Explore Visual Tree →</a>
+        </div>
+        <div class="spot-clusters-grid">${clustersHtml}</div>
+        <div class="spot-footer">
+          <a class="inline-link" href="/courses?family=${f.slug}">View all ${f.course_count} ${f.short_name} programmes →</a>
+          <span class="muted-text">Related branches shown together — click any node to step inside.</span>
+        </div>
+      `;
+    };
+    tabs.forEach(btn => btn.addEventListener("click", () => renderFamily(Number(btn.dataset.famIdx))));
+    renderFamily(0);
+  }
+
+  const projStage = document.getElementById("projectStage");
+  const projTabs = [...document.querySelectorAll(".project-tab")];
+  const projects = [
+    {
+      title: "Campus Bus & UPI Payment Backend",
+      domain: "Computers & Digital Technology",
+      what: "Real-time bus location tracker and encrypted student fee ledger handling hundreds of concurrent requests.",
+      subjects: ["Data Structures", "Databases (SQL)", "Computer Networks", "APIs & Cloud"],
+      tools: "Python, JavaScript, SQLite/PostgreSQL, Linux, Git",
+      courses: [{label: "CSE", url: "/courses/computer-science-and-engineering"}, {label: "IT", url: "/courses/information-technology"}, {label: "BCA", url: "/courses/bca-computing"}]
+    },
+    {
+      title: "Solar Soil-Moisture Sensor + LoRa Link",
+      domain: "Electronics, Semiconductors & IoT",
+      what: "Battery-powered field node measuring root moisture and sending low-power wireless alerts over 2 km to a pump controller.",
+      subjects: ["Electronic Circuits", "Microcontrollers", "Embedded C", "Wireless Communication"],
+      tools: "C, KiCad PCB, Oscilloscope, LoRa/ESP32",
+      courses: [{label: "ECE", url: "/courses/electronics-and-communication-engineering"}, {label: "Embedded", url: "/courses/embedded-systems"}, {label: "IoT", url: "/courses/iot"}]
+    },
+    {
+      title: "3D-Printed Vision-Guided Sorting Arm",
+      domain: "Mechanical, Automotive & Robotics",
+      what: "A desktop robotic arm designed in CAD, simulated for joint stress, and controlled by camera coordinates.",
+      subjects: ["Mechanics & CAD", "Kinematics", "Sensors & Actuators", "Manufacturing"],
+      tools: "SolidWorks, ANSYS, Python, ROS 2, Servo Motors",
+      courses: [{label: "Mechanical", url: "/courses/mechanical-engineering"}, {label: "Mechatronics", url: "/courses/mechatronics"}, {label: "Robotics", url: "/courses/robotics"}]
+    },
+    {
+      title: "Monsoon-Resilient Footbridge & Flood Map",
+      domain: "Civil, Infrastructure & Geoinformatics",
+      what: "Testing local clay soil samples, sizing steel-concrete beams, and mapping rainwater runoff contours via satellite GIS.",
+      subjects: ["Structural Analysis", "Geotech Soil Lab", "Hydraulics", "Remote Sensing GIS"],
+      tools: "STAAD.Pro, AutoCAD, QGIS, Total Station",
+      courses: [{label: "Civil", url: "/courses/civil-engineering"}, {label: "Geoinformatics", url: "/courses/geoinformatics"}, {label: "B.Plan", url: "/courses/bplan-urban-planning"}]
+    },
+    {
+      title: "Accessible Regional-Language Scholarship Portal",
+      domain: "Design, Business & Social Policy",
+      what: "Interviewing first-generation students, simplifying complex legal scheme rules, and prototyping a clear 3-step screen flow.",
+      subjects: ["User Research", "Interaction Design", "Public Policy", "Economics"],
+      tools: "Figma, Usability Testing, Plain-Language Editing",
+      courses: [{label: "B.Des UX", url: "/courses/interaction-ux-design"}, {label: "Psychology", url: "/courses/ba-psychology"}, {label: "Integrated Law", url: "/courses/integrated-law-llb"}]
+    }
+  ];
+
+  if (projStage && projTabs.length) {
+    const renderProj = (idx) => {
+      const p = projects[idx];
+      projTabs.forEach((t, i) => t.classList.toggle("active", i === idx));
+      projStage.innerHTML = `
+        <div class="proj-grid">
+          <div class="proj-main">
+            <span class="kicker">${p.domain}</span>
+            <h3>${p.title}</h3>
+            <p>${p.what}</p>
+            <div class="proj-tools"><strong>Tools &amp; Environment:</strong> ${p.tools}</div>
+          </div>
+          <div class="proj-meta">
+            <span class="spot-cluster-title">Subjects That Power This</span>
+            <div class="tag-row">${p.subjects.map(s => `<span class="tag-chip">${s}</span>`).join("")}</div>
+            <span class="spot-cluster-title" style="margin-top:16px;display:block;">Courses Where You Build This</span>
+            <div class="tag-row">${p.courses.map(c => `<a class="button button-outline btn-sm" href="${c.url}">${c.label} ↗</a>`).join("")}</div>
+          </div>
+        </div>
+      `;
+    };
+    projTabs.forEach(t => t.addEventListener("click", () => renderProj(Number(t.dataset.proj))));
+    renderProj(0);
+  }
+});
+</script>
+{% endblock %}

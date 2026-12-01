@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Saved Colleges — My Future Space{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="MY FUTURE SPACE · COLLEGES",
+  title_html="Saved <em>Colleges</em>",
+  subtitle="Institutions shortlisted from your searches and Decision Studio comparisons.",
+  image_file="hero-campus.jpg",
+  breadcrumb_html='<a href="' ~ url_for('student.my_future') ~ '">← My Future Space</a>'
+) }}
+<section class="section">
+  {% if rows %}
+  <div class="cards-grid-2">
+    {% for col, saved in rows %}
+    <article class="college-card">
+      <span class="kicker">{{ col.institution_type | display_val }} · {{ col.state | display_val }}</span>
+      <h3><a href="{{ url_for('colleges.college_detail', slug=col.slug) }}">{{ col.college_name }}</a></h3>
+      <p class="muted-text">{{ col.city | display_val }}, {{ col.state | display_val }}</p>
+      <div class="college-card-actions">
+        <a class="button button-dark btn-sm" href="{{ url_for('colleges.college_detail', slug=col.slug) }}">View Profile →</a>
+        <form method="post" action="{{ url_for('student.remove_college') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="college_id" value="{{ col.college_id }}">
+          <button class="button button-ghost btn-sm" type="submit">Remove</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state-box"><h3>No saved colleges yet</h3><p>Shortlist institutions from the College Directory to review and compare them here.</p><a class="button button-dark" href="{{ url_for('colleges.colleges_index') }}">Browse Colleges →</a></div>
+  {% endif %}
+</section>
+{% endblock %}

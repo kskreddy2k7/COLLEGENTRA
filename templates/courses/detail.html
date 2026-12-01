@@ -1,0 +1,408 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}{{ course.course_name }} — COLLEGENTRA Learning World{% endblock %}
+{% block content %}
+<section class="page-hero-illustrated">
+  <div class="hero-sun-rays"></div>
+  <div class="page-hero-grid">
+    <div>
+      <div class="breadcrumb">
+        <a href="{{ url_for('courses.explore_map', family=family.slug if family else '') }}">← Future Explorer Map</a>
+        {% if family %} · <a href="{{ url_for('courses.courses_index', family=family.slug) }}">{{ family.short_name }}</a>{% endif %}
+        {% if course.sub_cluster %} · {{ course.sub_cluster }}{% endif %}
+      </div>
+      <div class="eyebrow"><span class="eyebrow-dot"></span> {{ course.degree_label }} · {{ course.short_name or course.course_name }}</div>
+      <h1>{{ course.course_name }}</h1>
+      <p class="course-concept-hook">{{ course.concept_hook or course.simple_explanation }}</p>
+      <div class="hero-actions">
+        <a class="button button-amber" href="{{ url_for('colleges.colleges_index', course=course.course_name) }}">Find Colleges Offering This →</a>
+        <a class="button button-outline" href="{{ url_for('courses.compare_courses_view', c1=course.slug) }}">Compare With Related Branch ⇄</a>
+        {% if current_user.is_authenticated %}
+          {% if is_saved %}
+            <form method="post" action="{{ url_for('student.remove_course') }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="course_id" value="{{ course.course_id }}">
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button type="submit" class="button button-ghost">✓ Saved in My Future</button>
+            </form>
+          {% else %}
+            <form method="post" action="{{ url_for('student.save_course') }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="course_id" value="{{ course.course_id }}">
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button type="submit" class="button button-ghost">+ Save Course</button>
+            </form>
+          {% endif %}
+        {% else %}
+          <a class="button button-ghost"
+             href="{{ url_for('auth.smart_prompt', intent='save_course', target_id=course.course_id, next=request.path) }}"
+             data-auth-prompt
+             data-prompt-title="Keep this course in your future list."
+             data-prompt-subtitle="Sign in to save this discovery and return to it whenever you want."
+             data-prompt-href="{{ url_for('auth.smart_prompt', intent='save_course', target_id=course.course_id, next=request.path) }}">+ Save Course</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="page-hero-art-card">
+      <img src="{{ url_for('static', filename='illustrations/page-courses.jpg') }}" alt="{{ course.course_name }} concepts illustration">
+    </div>
+  </div>
+  <svg class="hero-curve-divider" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,44 C360,92 1080,-12 1440,42 L1440,70 L0,70 Z" fill="#FFF9F0"/>
+  </svg>
+</section>
+
+<!-- Sticky Section Jump Bar -->
+<nav class="sticky-subnav" aria-label="Course world sections">
+  <a href="#world-system">System Map</a>
+  {% if lessons %}<a href="#visual-map">Interactive Lessons</a>{% endif %}
+  <a href="#learning-order">Learning Order</a>
+  <a href="#what-you-build">Projects &amp; Tools</a>
+  <a href="#relationships">Related Courses</a>
+  <a href="#careers-link">Careers</a>
+  <a href="#colleges-link">Colleges</a>
+</nav>
+
+<!-- 1 & 2. INSIDE THIS WORLD — FAMILY-DISTINCT VISUAL SYSTEM DIAGRAM -->
+{% if world_diagram %}
+<section class="section" id="world-system">
+  <div class="section-heading compact-heading">
+    <div>
+      <div class="eyebrow dark-eyebrow">1. WHAT THIS FIELD ACTUALLY DOES</div>
+      <h2>{{ world_diagram.title }}</h2>
+    </div>
+    <p>{{ world_diagram.subtitle }} Click any node below to see how it connects to {{ course.short_name or course.course_name }}.</p>
+  </div>
+
+  <div class="world-diagram-stage" id="worldSystemStage">
+    <div class="world-nodes-row">
+      {% for node in world_diagram.nodes %}
+      <button type="button" class="world-sys-node {% if loop.first %}active{% endif %}"
+              data-node-desc="{{ node.desc }}" data-node-title="{{ node.label }}">
+        <span>0{{ loop.index }}</span>
+        <b>{{ node.label }}</b>
+      </button>
+      {% if not loop.last %}<div class="world-connector" aria-hidden="true">→</div>{% endif %}
+      {% endfor %}
+    </div>
+    <div class="world-node-detail" id="worldNodeDetail" aria-live="polite">
+      <strong>{{ world_diagram.nodes[0].label }}:</strong> {{ world_diagram.nodes[0].desc }}
+    </div>
+  </div>
+
+  <div class="story-two-panel">
+    <div class="story-block warm">
+      <span class="kicker">IN PLAIN ENGLISH</span>
+      <h3>What you actually learn</h3>
+      <p>{{ course.simple_explanation }}</p>
+      <p><strong>Classroom focus:</strong> {{ course.what_students_learn }}</p>
+    </div>
+    <div class="story-block">
+      <span class="kicker">REAL-WORLD PICTURE</span>
+      <h3>Why it matters outside college</h3>
+      <p>{{ course.real_world_example }}</p>
+      <p><strong>Who thrives here:</strong> {{ course.who_might_enjoy }}</p>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- 3 & 4. INTERACTIVE LEARNING MAP (Distinct per family, progressive disclosure) -->
+{% if lessons %}
+<section class="section visual-learning-section" id="visual-map">
+  <div class="section-heading compact-heading">
+    <div>
+      <div class="eyebrow dark-eyebrow">INTERACTIVE TOPIC MAP · {{ lessons_source_label | upper }}</div>
+      <h2>Tap a topic to see <em>how it works.</em></h2>
+    </div>
+    <p>Explore core concepts visually — each topic opens a diagram, real-life example, hands-on try-it idea, and quick self-check.</p>
+  </div>
+
+  <div class="visual-map-shell" id="visualMapApp">
+    <div class="topic-rail" role="tablist" aria-label="Course topics">
+      {% for l in lessons %}
+      <button type="button"
+              class="topic-pill {% if loop.first %}active{% endif %}"
+              data-lesson-idx="{{ loop.index0 }}"
+              role="tab"
+              aria-selected="{{ 'true' if loop.first else 'false' }}">
+        <span class="topic-num">{{ "%02d" | format(loop.index) }}</span>
+        <b>{{ l.title }}</b>
+      </button>
+      {% endfor %}
+    </div>
+
+    <div class="lesson-stage" id="lessonStage" aria-live="polite"></div>
+  </div>
+  <script id="lessonsJson" type="application/json">{{ lessons | tojson }}</script>
+</section>
+{% endif %}
+
+<!-- 5. 8-LEVEL LEARNING SEQUENCE -->
+{% if learning_sequence %}
+<section class="section" id="learning-order">
+  <div class="section-heading compact-heading">
+    <div>
+      <div class="eyebrow dark-eyebrow">MEANINGFUL DISCOVERY ORDER</div>
+      <h2>How learning builds — <em>step by step.</em></h2>
+    </div>
+    <p>An illustrative 8-level progression from beginner curiosity to college selection (not a claim that every university uses the exact same semester sequence).</p>
+  </div>
+  <div class="sequence-timeline">
+    {% for step in learning_sequence %}
+    <div class="seq-step">
+      <span class="seq-badge">{{ step.level }}</span>
+      <h4>{{ step.title }}</h4>
+      <p>{{ step.detail }}</p>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- 6. CONNECTED SUBJECTS, PROJECTS SHOWCASE & TOOLS -->
+<section class="section" id="what-you-build">
+  <div class="detail-grid-2">
+    <div class="detail-card">
+      <span class="kicker">CONNECTED SUBJECTS</span>
+      <h3>Core Academic Pillars</h3>
+      <div class="tag-row">
+        {% for sub in course.core_subjects | split_csv %}
+          <span class="tag-chip">{{ sub }}</span>
+        {% endfor %}
+      </div>
+      <p style="margin-top:10px;"><strong>Math &amp; science expectation:</strong> {{ course.math_physics_requirement }}</p>
+      <p><strong>Honest challenges:</strong> {{ course.difficulty_and_challenges }}</p>
+    </div>
+
+    <div class="detail-card accent-warm">
+      <span class="kicker">WHAT STUDENTS BUILD &amp; TOOLS</span>
+      <h3>Hands-On Labs, Projects &amp; Tech</h3>
+      <p><strong>Labs &amp; workshops:</strong> {{ course.practical_labs }}</p>
+      <p><strong>Languages, software &amp; methods:</strong> {{ course.tools_and_languages }}</p>
+      <p><strong>Lab equipment:</strong> {{ course.equipment_and_software }}</p>
+      {% if projects %}
+      <div class="mini-proj-list">
+        {% for p in projects %}
+        <div class="mini-proj-pill"><b>{{ p.title }}</b><small>{{ p.difficulty }}</small></div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Eligibility, Pros/Cons & Official Curricula vs Illustrative 4-Year Journey -->
+  <div class="curriculum-split">
+    <div class="detail-card">
+      <span class="kicker">ELIGIBILITY &amp; OFFICIAL CURRICULA</span>
+      <h3>Admission &amp; Published Syllabi</h3>
+      {% if course_eligibility %}
+        <p><strong>Typical eligibility:</strong> {{ course_eligibility.stream_requirement }}</p>
+        <p><strong>Entrance / merit routes:</strong> {{ course_eligibility.entrance_note }}</p>
+        <p class="small-note">{{ course_eligibility.varies_note }}</p>
+      {% endif %}
+      {% if official_subjects or curricula %}
+        {% for cur in curricula %}
+          <p><strong>{{ cur.university_or_body }} ({{ cur.academic_year }}):</strong> {{ cur.semester_summary }}</p>
+        {% endfor %}
+        <ul class="clean-list">
+          {% for s in official_subjects %}<li>Sem {{ s.semester }} — {{ s.subject_name }}</li>{% endfor %}
+        </ul>
+      {% else %}
+        <p class="small-note">Official university-specific semester syllabi are not yet attached in SQLite; verify the affiliated university's active syllabus before enrolling.</p>
+      {% endif %}
+    </div>
+
+    <div class="detail-card">
+      <span class="kicker">ILLUSTRATIVE 4-YEAR LEARNING JOURNEY</span>
+      <h3>How Skills Mature Over Time (Non-Official)</h3>
+      <div class="roadmap-list">
+        {% for step in roadmap %}
+        <div class="roadmap-item">
+          <b>{{ step.year }}</b>
+          <p>{{ step.focus }}</p>
+          <small>{{ step.activities }}</small>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. EXPLICIT TYPED COURSE RELATIONSHIPS -->
+<section class="section" id="relationships">
+  <div class="section-heading compact-heading">
+    <div>
+      <div class="eyebrow dark-eyebrow">HOW THIS CONNECTS</div>
+      <h2>Related programmes — <em>not identical.</em></h2>
+    </div>
+    <p>See exactly how {{ course.short_name or course.course_name }} relates to neighbouring branches, specializations, and alternative study pathways.</p>
+  </div>
+
+  {% if typed_relationships %}
+  <div class="typed-rel-grid">
+    {% for rel in typed_relationships %}
+    <article class="typed-rel-card">
+      <div class="card-top-meta">
+        <span class="rel-badge">{{ rel.relationship_type }}</span>
+        <span class="pill-soft">{{ rel.course.degree_label }}</span>
+      </div>
+      <h3><a href="{{ url_for('courses.course_detail', slug=rel.course.slug) }}">{{ rel.course.course_name }}</a></h3>
+      <p>{{ rel.explanation }}</p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:auto;">
+        <a class="card-cta-link" href="{{ url_for('courses.course_detail', slug=rel.course.slug) }}">Explore →</a>
+        <a class="card-cta-link" href="{{ url_for('courses.compare_courses_view', c1=course.slug, c2=rel.course.slug) }}">Compare With {{ course.short_name or course.course_name }} ⇄</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% elif related_courses %}
+  <div class="typed-rel-grid">
+    {% for rc in related_courses %}
+    <article class="typed-rel-card">
+      <span class="rel-badge">Related field</span>
+      <h3><a href="{{ url_for('courses.course_detail', slug=rc.slug) }}">{{ rc.course_name }}</a></h3>
+      <p>{{ rc.simple_explanation | truncate(120) }}</p>
+      <a class="card-cta-link" href="{{ url_for('courses.compare_courses_view', c1=course.slug, c2=rc.slug) }}">Compare ⇄</a>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+
+<!-- 8. CAREERS & COLLEGES -->
+<section class="section" id="careers-link">
+  <div class="detail-grid-2">
+    <div class="detail-card">
+      <span class="kicker">CAREER OPPORTUNITIES (NO GUARANTEED OUTCOMES)</span>
+      <h3>Where Skills Can Lead</h3>
+      <p><strong>Skills built:</strong> {{ course.skills_developed }}</p>
+      <p><strong>Possible roles:</strong> {{ course.possible_roles }}</p>
+      <p><strong>Daily work:</strong> {{ course.daily_responsibilities }}</p>
+      <p><strong>Higher studies:</strong> {{ course.higher_education }}</p>
+      {% if career_links %}
+      <div class="tag-row" style="margin-top:8px;">
+        {% for car, note in career_links %}
+          <a class="button button-outline btn-sm" href="{{ url_for('careers.career_detail', slug=car.slug) }}">{{ car.title }} ↗</a>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="detail-card" id="colleges-link">
+      <span class="kicker">VERIFIED COLLEGES OFFERING THIS PROGRAMME</span>
+      <h3>Take the Next Step</h3>
+      {% if offering_colleges %}
+        <ul class="clean-list">
+          {% for col, cc in offering_colleges %}
+          <li>
+            <a class="inline-link" href="{{ url_for('colleges.college_detail', slug=col.slug) }}">{{ col.college_name }}</a>
+            ({{ col.city | display_val }}, {{ col.state | display_val }}) — Fee: {{ cc.tuition_fee | inr }}
+          </li>
+          {% endfor %}
+        </ul>
+        <div style="margin-top:12px;">
+          <a class="button button-amber btn-sm" href="{{ url_for('colleges.colleges_index', course=course.course_name) }}">Search All Offering Colleges →</a>
+        </div>
+      {% else %}
+        <p class="muted-text">No Excel-imported college listings currently match this branch in SQLite. Once verified colleges are synced from <code>data/collegentra_master.xlsx</code>, matching institutions will appear here automatically.</p>
+        <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="button button-amber btn-sm" href="{{ url_for('colleges.colleges_index') }}">Open College Directory →</a>
+          <a class="button button-outline btn-sm" href="{{ url_for('admissions.admissions_index') }}">Admission Routes</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  // Interactive World System Diagram
+  const sysNodes = [...document.querySelectorAll(".world-sys-node")];
+  const detailBox = document.getElementById("worldNodeDetail");
+  sysNodes.forEach(btn => {
+    btn.addEventListener("click", () => {
+      sysNodes.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      if (detailBox) {
+        detailBox.innerHTML = `<strong>${btn.dataset.nodeTitle}:</strong> ${btn.dataset.nodeDesc}`;
+      }
+    });
+  });
+
+  // Interactive Topic Map Lessons
+  const dataEl = document.getElementById("lessonsJson");
+  const stage = document.getElementById("lessonStage");
+  if (!dataEl || !stage) return;
+  const lessons = JSON.parse(dataEl.textContent || "[]");
+  const pills = [...document.querySelectorAll(".topic-pill")];
+
+  const renderLesson = (idx) => {
+    const l = lessons[idx];
+    if (!l) return;
+    pills.forEach((p, i) => {
+      p.classList.toggle("active", i === idx);
+      p.setAttribute("aria-selected", String(i === idx));
+    });
+
+    const nodes = l.visual_nodes || [];
+    const svgWidth = 640;
+    const stepW = nodes.length > 1 ? (svgWidth - 140) / (nodes.length - 1) : 0;
+    const svgNodes = nodes.map((label, i) => {
+      const x = nodes.length === 1 ? 320 : 70 + i * stepW;
+      const fill = i === 0 ? "#E9B64F" : i === nodes.length - 1 ? "#747B25" : "#F1E5D2";
+      const textFill = i === nodes.length - 1 ? "#FFF9F0" : "#38281F";
+      const line = i < nodes.length - 1
+        ? `<line x1="${x + 56}" y1="54" x2="${x + stepW - 56}" y2="54" stroke="#C96719" stroke-width="2" stroke-dasharray="5 5"/>`
+        : "";
+      return `${line}<g><rect x="${x - 56}" y="28" width="112" height="52" rx="12" fill="${fill}" stroke="#71391F" stroke-opacity="0.2"/><text x="${x}" y="58" text-anchor="middle" fill="${textFill}" font-size="11" font-weight="700" font-family="DM Sans, sans-serif">${label.slice(0, 18)}</text></g>`;
+    }).join("");
+
+    const optsHtml = (l.activity_options || []).map(opt => `
+      <button type="button" class="quiz-option" data-opt="${opt.replace(/"/g, '&quot;')}">${opt}</button>
+    `).join("");
+
+    stage.innerHTML = `
+      <div class="lesson-header">
+        <span class="kicker">VISUAL TOPIC · ${l.visual_diagram_type.toUpperCase()}</span>
+        <h3>${l.title}</h3>
+        <p class="lesson-lead">${l.simple_explanation}</p>
+      </div>
+      <div class="diagram-box">
+        <svg viewBox="0 0 640 108" class="lesson-svg" role="img" aria-label="Visual flow for ${l.title}">
+          <rect x="0" y="0" width="640" height="108" rx="16" fill="#FFF9F0"/>
+          ${svgNodes}
+        </svg>
+      </div>
+      <div class="lesson-two-col">
+        <div class="lesson-subbox"><b>Real-life application</b><p>${l.real_life_application}</p></div>
+        <div class="lesson-subbox"><b>Try / imagine this</b><p>${l.practical_example}</p></div>
+      </div>
+      <div class="lesson-quiz">
+        <b>Quick check: ${l.activity_question}</b>
+        <div class="quiz-options">${optsHtml}</div>
+        <div class="quiz-feedback" id="quizFeedback" hidden></div>
+      </div>
+      ${l.related_career_slug ? `<div class="lesson-footer"><a class="card-cta-link" href="/careers/${l.related_career_slug}">Related career pathway →</a></div>` : ""}
+    `;
+
+    stage.querySelectorAll(".quiz-option").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const chosen = btn.dataset.opt;
+        const fb = document.getElementById("quizFeedback");
+        const correct = chosen === l.activity_answer;
+        stage.querySelectorAll(".quiz-option").forEach(b => b.classList.remove("selected-right", "selected-wrong"));
+        btn.classList.add(correct ? "selected-right" : "selected-wrong");
+        fb.hidden = false;
+        fb.textContent = (correct ? "Nice! " : "Not quite — ") + l.activity_explanation;
+      });
+    });
+  };
+
+  pills.forEach(p => p.addEventListener("click", () => renderLesson(Number(p.dataset.lessonIdx))));
+  if (lessons.length) renderLesson(0);
+});
+</script>
+{% endblock %}

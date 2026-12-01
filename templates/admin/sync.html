@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Admin Synchronisation Console — COLLEGENTRA{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="ADMINISTRATOR ONLY · READ-ONLY SYNC CONSOLE",
+  title_html="Google Sheets &amp; Excel <em>Synchronisation</em>",
+  subtitle="Preview changes in dry-run mode or refresh the SQLite database safely with automatic pre-sync backups. Read-only access: the website never modifies your source spreadsheet.",
+  image_file="hero-campus.jpg",
+  breadcrumb_html='<a href="' ~ url_for('student.my_future') ~ '">← My Future Space</a>'
+) }}
+
+<section class="section">
+  <div class="cards-grid-3" style="margin-bottom:24px;">
+    <article class="info-card">
+      <span class="kicker">DATABASE SNAPSHOT</span>
+      <h3>{{ counts.colleges }} Institutions</h3>
+      <p>{{ counts.programmes }} programmes · {{ counts.fees }} fee rows · {{ counts.exams }} exams · {{ counts.scholarships }} scholarships</p>
+    </article>
+    <article class="info-card">
+      <span class="kicker">LAST SUCCESSFUL SYNC</span>
+      <h3>{% if last_success %}{{ last_success.completed_at[:19] | replace('T', ' ') }} UTC{% else %}Not synced yet{% endif %}</h3>
+      <p>{% if last_success %}{{ last_success.summary }}{% else %}Run a dry-run preview first or run Google Sheets sync below.{% endif %}</p>
+    </article>
+    <article class="info-card">
+      <span class="kicker">READ-ONLY GOOGLE SHEETS SOURCE</span>
+      <h3>ID: <code>{{ spreadsheet_id }}</code></h3>
+      <p>{{ tab_gids | length }} configured worksheet tabs · Zero OAuth / JSON keys required.</p>
+      {% if spreadsheet_url %}
+        <a class="card-cta-link" href="{{ spreadsheet_url }}" target="_blank" rel="noopener noreferrer">Open Source Sheet ↗</a>
+      {% endif %}
+    </article>
+  </div>
+
+  <div class="detail-grid-2">
+    <article class="detail-card">
+      <span class="kicker">GOOGLE SHEETS READ-ONLY CSV EXPORT</span>
+      <h3>Refresh directly from Google Sheets</h3>
+      <p class="small-note">Fetches every configured worksheet tab via Google Sheets read-only CSV export by <code>gid</code>, validates headers/relationships, creates a timestamped SQLite backup, and leaves existing data untouched if Google Sheets is unreachable.</p>
+      <div class="hero-actions" style="margin-top:16px;">
+        <form method="post" action="{{ url_for('admin.run_manual_sync') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="source" value="google">
+          <input type="hidden" name="mode" value="dry_run">
+          <button type="submit" class="hero-btn-secondary">Dry-Run Google Sheets Preview</button>
+        </form>
+        <form method="post" action="{{ url_for('admin.run_manual_sync') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="source" value="google">
+          <input type="hidden" name="mode" value="live">
+          <button type="submit" class="hero-btn-primary">Sync Google Sheets Now →</button>
+        </form>
+      </div>
+    </article>
+
+    <article class="detail-card">
+      <span class="kicker">LOCAL EXCEL WORKBOOK SYNC</span>
+      <h3>Sync from local <code>.xlsx</code> file</h3>
+      <p class="small-note">Workbook path: <code>{{ excel_path }}</code> · Status: <strong>{% if excel_exists %}Found{% else %}Missing{% endif %}</strong></p>
+      <div class="hero-actions" style="margin-top:16px;">
+        <form method="post" action="{{ url_for('admin.run_manual_sync') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="source" value="excel">
+          <input type="hidden" name="mode" value="dry_run">
+          <button type="submit" class="hero-btn-secondary">Dry-Run Local Excel</button>
+        </form>
+        <form method="post" action="{{ url_for('admin.run_manual_sync') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="source" value="excel">
+          <input type="hidden" name="mode" value="live">
+          <button type="submit" class="button button-dark">Sync Local Excel →</button>
+        </form>
+      </div>
+    </article>
+  </div>
+
+  <h2 class="sub-title" style="margin-top:38px;">Recent Synchronisation Batches</h2>
+  {% if updates %}
+  <div class="table-scroll">
+    <table class="compare-table">
+      <thead>
+        <tr><th>Batch ID</th><th>Completed (UTC)</th><th>Status</th><th>Inserted</th><th>Updated</th><th>Skipped</th><th>Errors</th><th>Summary</th></tr>
+      </thead>
+      <tbody>
+        {% for u in updates %}
+        <tr>
+          <td><code>{{ u.batch_id }}</code></td>
+          <td>{{ (u.completed_at or u.started_at)[:19] | replace('T', ' ') }}</td>
+          <td><span class="badge badge-verified">{{ u.status }}</span></td>
+          <td>{{ u.records_inserted }}</td>
+          <td>{{ u.records_updated }}</td>
+          <td>{{ u.records_skipped }}</td>
+          <td>{{ u.error_count }}</td>
+          <td>{{ u.summary }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state-box"><p>No sync runs recorded yet.</p></div>
+  {% endif %}
+
+  {% if report_preview %}
+  <h2 class="sub-title" style="margin-top:38px;">Latest Validation &amp; Sync Report (<code>sync_report.txt</code>)</h2>
+  <pre class="detail-card" style="overflow-x:auto;font-size:12px;line-height:1.5;white-space:pre-wrap;">{{ report_preview }}</pre>
+  {% endif %}
+</section>
+{% endblock %}

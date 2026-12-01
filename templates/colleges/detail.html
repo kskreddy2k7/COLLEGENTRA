@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+{% block title %}{{ college.college_name }} — COLLEGENTRA{% endblock %}
+{% block content %}
+<section class="page-hero-illustrated">
+  <div class="hero-sun-rays"></div>
+  <div class="page-hero-grid">
+    <div>
+      <div class="breadcrumb"><a href="{{ url_for('colleges.colleges_index') }}">← All Colleges</a> · {{ college.state | display_val }}</div>
+      <div class="eyebrow"><span class="eyebrow-dot"></span> {{ college.institution_type | display_val }} · {{ college.management_type | display_val }} · ID: {{ college.college_id }}</div>
+      <h1>{{ college.college_name }}</h1>
+      <p>{{ college.city | display_val }}, {{ college.district | display_val }}, {{ college.state | display_val }}</p>
+      <div class="hero-pills">
+        <span class="hero-pill">Verification: {{ college.verification_status }}</span>
+        <span class="hero-pill">Last verified: {{ college.last_verified_date | display_val('Awaiting verification') }}</span>
+        {% if college.nirf_rank %}<span class="hero-pill">NIRF {{ college.nirf_category or '' }} #{{ college.nirf_rank }} ({{ college.nirf_year or 'Year not published' }})</span>{% endif %}
+      </div>
+      <div class="hero-actions">
+        <a class="hero-btn-primary" href="{{ url_for('comparison.compare_colleges', c1=college.slug) }}">Add to Decision Studio ⇄</a>
+        {% if current_user.is_authenticated %}
+          {% if is_saved %}
+            <form method="post" action="{{ url_for('student.remove_college') }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="college_id" value="{{ college.college_id }}">
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button type="submit" class="hero-btn-secondary">✓ Saved in My Future</button>
+            </form>
+          {% else %}
+            <form method="post" action="{{ url_for('student.save_college') }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="college_id" value="{{ college.college_id }}">
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button type="submit" class="hero-btn-secondary">+ Save College</button>
+            </form>
+          {% endif %}
+        {% else %}
+          <a class="hero-btn-secondary"
+             href="{{ url_for('auth.smart_prompt', intent='save_college', target_id=college.college_id, next=request.path) }}"
+             data-auth-prompt
+             data-prompt-title="Found a college you like?"
+             data-prompt-subtitle="Create your free account to save colleges and compare your favourites later."
+             data-prompt-href="{{ url_for('auth.smart_prompt', intent='save_college', target_id=college.college_id, next=request.path) }}">+ Save College</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="page-hero-art-card">
+      <img src="{{ url_for('static', filename='illustrations/hero-campus.jpg') }}" alt="{{ college.college_name }} sunlit campus overview" loading="eager">
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="detail-grid-2">
+    <article class="detail-card">
+      <h3>Institution Identity &amp; Location</h3>
+      <dl class="kv-list">
+        <dt>Official Name</dt><dd>{{ college.college_name }}{% if college.short_name %} ({{ college.short_name }}){% endif %}</dd>
+        <dt>College ID / Slug</dt><dd>{{ college.college_id }} / <code>{{ college.slug }}</code></dd>
+        <dt>Category &amp; Ownership</dt><dd>{{ college.institution_type | display_val }} · {{ college.management_type | display_val }}</dd>
+        {% if college.collegentra_tier %}
+        <dt>COLLEGENTRA Tier</dt><dd><strong>{{ college.collegentra_tier }}</strong>{% if college.tier_reason %}<br><small>{{ college.tier_reason }}</small>{% endif %}</dd>
+        {% endif %}
+        <dt>Address</dt><dd>{{ college.address | display_val }}, {{ college.city | display_val }}, {{ college.district | display_val }}, {{ college.state | display_val }} {{ college.pincode or '' }}</dd>
+        <dt>Official Website</dt>
+        <dd>{% if college.official_website %}<a class="inline-link" href="{{ college.official_website }}" target="_blank" rel="noopener noreferrer">{{ college.official_website }} ↗</a>{% else %}Not published{% endif %}</dd>
+        {% if college.admission_website %}
+        <dt>Admission Portal</dt>
+        <dd><a class="inline-link" href="{{ college.admission_website }}" target="_blank" rel="noopener noreferrer">{{ college.admission_website }} ↗</a></dd>
+        {% endif %}
+        <dt>Contact</dt><dd>{{ college.contact_email | display_val }} · {{ college.contact_phone | display_val }}</dd>
+      </dl>
+    </article>
+
+    <article class="detail-card">
+      <h3>Affiliation, Approvals &amp; Academics</h3>
+      <dl class="kv-list">
+        <dt>Affiliated University</dt><dd>{{ (university.university_name if university else college.affiliated_university_name) | display_val }}</dd>
+        <dt>Established Year</dt><dd>{{ college.established_year | display_val }}</dd>
+        <dt>Approval Status</dt><dd>{{ college.approval_status | display_val('Not verified') }}</dd>
+        <dt>Accreditation</dt><dd>{{ college.accreditation | display_val('Not published') }}</dd>
+        <dt>Faculty &amp; Academics</dt><dd>{{ college.faculty_info | display_val('Not published') }}</dd>
+        <dt>Internship Exposure</dt><dd>{{ college.internship_exposure | display_val('Not published') }}</dd>
+      </dl>
+      {% if accreditations %}
+      <div class="tag-row" style="margin-top:12px;">
+        {% for acc in accreditations %}
+          <span class="tag-chip">{{ acc.body_name }}{% if acc.category_or_scope %} ({{ acc.category_or_scope }}){% endif %}: {{ acc.grade_or_status | display_val }}{% if acc.year %} · {{ acc.year }}{% endif %}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </article>
+  </div>
+
+  {% if campuses %}
+  <h2 class="sub-title" style="margin-top:34px;">Campuses Listed ({{ campuses | length }})</h2>
+  <div class="cards-grid-3">
+    {% for camp in campuses %}
+    <article class="info-card">
+      <span class="kicker">{{ camp.campus_id }} · {{ camp.verification_status | display_val }}</span>
+      <h3>{{ camp.campus_name }}</h3>
+      <p>{{ camp.city | display_val }}{% if camp.district %}, {{ camp.district }}{% endif %} · {{ camp.state | display_val }}</p>
+      {% if camp.contact %}<p class="small-note">{{ camp.contact }}</p>{% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Courses, Eligibility, Admission Routes & Fees -->
+  <h2 class="sub-title" style="margin-top:42px;">Courses, Branches, Eligibility &amp; Tuition Fees</h2>
+  {% if college_courses %}
+  <div class="table-scroll">
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th>Degree</th><th>Course / Branch</th><th>Duration</th><th>Eligibility</th>
+          <th>Entrance Exam</th><th>Admission Route</th><th>Annual Intake</th><th>Tuition Fee</th><th>Year &amp; Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cc in college_courses %}
+        <tr>
+          <td>{{ cc.degree | display_val }}</td>
+          <td><strong>{{ cc.course_name }}</strong>{% if cc.branch_name %}<br><small>{{ cc.branch_name }}</small>{% endif %}</td>
+          <td>{{ cc.duration | display_val }}</td>
+          <td>{{ cc.eligibility | display_val('Not verified') }}</td>
+          <td>{{ cc.entrance_exam | display_val }}</td>
+          <td>{{ cc.admission_route | display_val }}</td>
+          <td>{{ cc.annual_intake | display_val }}</td>
+          <td>{{ cc.tuition_fee | inr }}</td>
+          <td>{{ cc.academic_year | display_val }}<br><small>{{ cc.verification_status }}</small></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state-box"><p>Course-level offerings for this institution are not published yet.</p></div>
+  {% endif %}
+
+  <!-- Fees & Hostel -->
+  <div class="detail-grid-2" style="margin-top:32px;">
+    <article class="detail-card">
+      <h3>Course-wise &amp; Category-wise Fee Breakdown</h3>
+      {% if fee_records %}
+        <div class="table-scroll" style="max-height:420px;overflow-y:auto;">
+          <table class="compare-table" style="min-width:540px;">
+            <thead>
+              <tr><th>Programme / Category</th><th>Tuition / Year</th><th>Sem / Other</th><th>Total Course</th><th>Year &amp; Ref</th></tr>
+            </thead>
+            <tbody>
+              {% for f in fee_records %}
+              <tr>
+                <td>
+                  <strong>{{ f.course_name | display_val('Programme Fee') }}</strong>
+                  {% if f.fee_category %}<br><small>{{ f.fee_category }}</small>{% endif %}
+                </td>
+                <td>{{ f.tuition_fee_annual | inr }}</td>
+                <td>
+                  {% if f.tuition_per_semester %}Sem: {{ f.tuition_per_semester | inr }}<br>{% endif %}
+                  {% if f.caution_deposit %}Caution: {{ f.caution_deposit | inr }}{% endif %}
+                  {% if not f.tuition_per_semester and not f.caution_deposit %}{{ f.other_fees_annual | inr }}{% endif %}
+                </td>
+                <td>{{ f.total_course_cost | inr(f.total_estimated_annual | inr) }}</td>
+                <td>
+                  {{ f.academic_year | display_val }}
+                  {% if f.fee_document_url %}<br><a class="inline-link" href="{{ f.fee_document_url }}" target="_blank" rel="noopener noreferrer">Fee PDF ↗</a>{% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted-text">Detailed fee breakdown is not published beyond course tuition above.</p>
+      {% endif %}
+    </article>
+
+    <article class="detail-card">
+      <h3>Hostel &amp; Campus Facilities</h3>
+      <p><strong>Hostel available:</strong> {{ college.hostel_available | display_val }}</p>
+      {% if hostels %}
+        {% for h in hostels %}
+          <p>{{ h.gender_scope | display_val('Hostel') }}: Fee {{ h.annual_hostel_fee | inr }} · Mess {{ h.mess_fee_annual | inr }} ({{ h.academic_year | display_val }})</p>
+          {% if h.facilities_summary %}<p class="small-note">{{ h.facilities_summary }}</p>{% endif %}
+        {% endfor %}
+      {% endif %}
+      {% if facilities %}
+        <div class="tag-row" style="margin-top:10px;">
+          {% for fac in facilities %}<span class="tag-chip">{{ fac.facility_name }}: {{ fac.availability | display_val }}</span>{% endfor %}
+        </div>
+      {% else %}
+        <p class="muted-text">Detailed facility inventory: Not published.</p>
+      {% endif %}
+    </article>
+  </div>
+
+  <!-- Placement Reports (Strict separation of Median, Average, Highest + Batch + Reporting Year) -->
+  <h2 class="sub-title" style="margin-top:42px;">Placement Outcomes (Batch- &amp; Source-Verified)</h2>
+  {% if placements %}
+  <div class="table-scroll">
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th>Graduating Batch</th><th>Reporting Year</th><th>Median Salary</th><th>Average Salary</th>
+          <th>Highest Salary</th><th>Placement Rate</th><th>Eligible / Placed</th><th>Source &amp; Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in placements %}
+        {% set pr = p.report %}
+        <tr>
+          <td>{{ pr.graduating_batch | display_val }}</td>
+          <td>{{ pr.reporting_year | display_val }}</td>
+          <td><strong>{{ pr.median_salary | inr }}</strong></td>
+          <td>{{ pr.average_salary | inr }}</td>
+          <td>{{ pr.highest_salary | inr }}</td>
+          <td>{% if pr.placement_percentage is not none %}{{ pr.placement_percentage }}%{% else %}Not published{% endif %}</td>
+          <td>{{ pr.students_eligible | display_val }} / {{ pr.students_placed | display_val }}</td>
+          <td>
+            {{ pr.verification_status }}
+            {% if p.source %}<br><small>{{ p.source.source_title }}</small>{% endif %}
+            {% if pr.report_url %}<br><a class="inline-link" href="{{ pr.report_url }}" target="_blank" rel="noopener noreferrer">Official Report ↗</a>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state-box"><p>Placement statistics for this institution are <strong>Not published / Not verified</strong> in the current dataset.</p></div>
+  {% endif %}
+
+  <!-- Admission Routes, Entrance Exams, Cutoffs & Scholarships -->
+  {% if admission_routes or cutoffs or scholarships %}
+  <div class="detail-grid-2" style="margin-top:32px;">
+    <article class="detail-card">
+      <h3>Admission Routes, Exams &amp; Cutoffs</h3>
+      {% if admission_routes %}
+        {% for r in admission_routes %}
+        <div class="sub-record">
+          <strong>{{ r.route_name }}</strong> ({{ r.academic_year | display_val }})
+          {% if r.eligibility %}<p>{{ r.eligibility }}</p>{% endif %}
+          {% if r.required_subjects %}<p class="small-note"><strong>Subjects:</strong> {{ r.required_subjects }}{% if r.min_marks_percent %} · Min {{ r.min_marks_percent }}%{% endif %}</p>{% endif %}
+          {% if r.application_url %}<a class="inline-link" href="{{ r.application_url }}" target="_blank" rel="noopener noreferrer">Official Admission Portal ↗</a>{% endif %}
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="muted-text">Institution-specific admission routes: Not published.</p>
+      {% endif %}
+
+      <h4 style="margin-top:18px;">Official Rank Cutoffs</h4>
+      {% if cutoffs %}
+        <ul class="clean-list">
+          {% for ct in cutoffs %}
+            <li>{{ ct.year | display_val }} · {{ ct.category | display_val }} · Round {{ ct.counselling_round | display_val }}: {{ ct.opening_rank | display_val }} – {{ ct.closing_rank | display_val }}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="small-note">Cutoffs: <strong>Not published / Not verified</strong> in official records yet.</p>
+      {% endif %}
+    </article>
+
+    <article class="detail-card">
+      <h3>Institution Scholarships</h3>
+      {% if scholarships %}
+        {% for s in scholarships %}
+        <div class="sub-record">
+          <strong>{{ s.scholarship_name }}</strong> ({{ s.academic_year | display_val }})
+          <p>{{ s.eligibility_summary | display_val }}</p>
+          <p class="small-note"><strong>Support:</strong> {{ s.benefit_summary | display_val }}</p>
+          {% if s.official_url %}<a class="inline-link" href="{{ s.official_url }}" target="_blank" rel="noopener noreferrer">Scholarship Link ↗</a>{% endif %}
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="muted-text">Institution-specific scholarships: Not published.</p>
+      {% endif %}
+    </article>
+  </div>
+  {% endif %}
+
+  <div class="detail-grid-2" style="margin-top:32px;">
+    <article class="detail-card">
+      <h3>Recruiters</h3>
+      {% if recruiters %}
+        <div class="tag-row">
+          {% for r in recruiters %}<span class="tag-chip">{{ r.company_name }}{% if r.reporting_year %} ({{ r.reporting_year }}){% endif %}</span>{% endfor %}
+        </div>
+      {% else %}
+        <p class="muted-text">Recruiter list: Not published.</p>
+      {% endif %}
+    </article>
+
+    <article class="detail-card">
+      <h3>Source References &amp; Verification Log</h3>
+      {% if sources %}
+        <ul class="clean-list">
+          {% for s in sources %}
+            <li>
+              <strong>{{ s.source_title }}</strong> ({{ s.reporting_year | display_val }})
+              {% if s.source_url %} — <a class="inline-link" href="{{ s.source_url }}" target="_blank" rel="noopener noreferrer">Source ↗</a>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted-text">Source reference: Awaiting verification.</p>
+      {% endif %}
+      <p class="small-note">Last verified: {{ college.last_verified_date | display_val('Awaiting verification') }}</p>
+    </article>
+  </div>
+</section>
+{% endblock %}

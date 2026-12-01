@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Create Account — COLLEGENTRA{% endblock %}
+{% block content %}
+<section class="auth-section">
+  <div class="auth-card">
+    <span class="kicker">MY FUTURE SPACE</span>
+    <h1>Create your calm space.</h1>
+    <p class="muted-text">Save courses, compare colleges, and track applications privately. Your account data is never overwritten when Excel data updates.</p>
+    <form method="post" action="{{ url_for('student.register') }}" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field">
+        <span>Full Name</span>
+        <input type="text" name="full_name" required placeholder="Your name">
+      </label>
+      <label class="field">
+        <span>Email Address</span>
+        <input type="email" name="email" required autocomplete="email" placeholder="student@example.com">
+      </label>
+      <label class="field">
+        <span>I am a...</span>
+        <select name="role">
+          <option value="student">Student</option>
+          <option value="parent">Parent or Guardian</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Password (minimum 8 characters)</span>
+        <input type="password" name="password" required minlength="8" autocomplete="new-password" placeholder="Choose a strong password">
+      </label>
+      <button type="submit" class="button button-dark button-full">Create My Future Space →</button>
+    </form>
+    <p class="auth-switch">Already have an account? <a class="inline-link" href="{{ url_for('student.login') }}">Sign in</a></p>
+  </div>
+</section>
+{% endblock %}

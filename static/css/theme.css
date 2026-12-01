@@ -1,0 +1,120 @@
+/* COLLEGENTRA Official Brand Theme & Warm Sunlight Background System */
+:root {
+  --ivory: #FFF9F0;
+  --champagne: #E9B64F;
+  --amber: #F5A623;
+  --saffron: #C96719;
+  --cocoa: #71391F;
+  --cocoa-deep: #562914;
+  --olive: #747B25;
+  --white: #FFFFFF;
+  --sand: #F1E5D2;
+  --text: #38281F;
+  --muted: #6E594D;
+  --line: #E8D9C3;
+  --gold-border: rgba(233, 182, 79, 0.48);
+  --radius-lg: 28px;
+  --radius-md: 20px;
+  --radius-sm: 13px;
+  --shadow-sun: 0 22px 54px rgba(113, 57, 31, 0.08);
+  --shadow-card: 0 10px 28px rgba(113, 57, 31, 0.06);
+  --font-serif: "Fraunces", "Georgia", serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Manrope", "DM Sans", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-sans);
+  line-height: 1.62;
+  background-color: var(--ivory);
+  /* Subtle warm sunlight & gentle ivory-to-sand depth */
+  background-image:
+    radial-gradient(ellipse 75% 45% at 10% 0%, rgba(245, 166, 35, 0.12) 0%, rgba(255, 249, 240, 0) 65%),
+    radial-gradient(ellipse 55% 40% at 92% 18%, rgba(233, 182, 79, 0.14) 0%, rgba(255, 249, 240, 0) 65%),
+    linear-gradient(180deg, #FFF9F0 0%, #FDF5E7 48%, #FFF9F0 100%);
+  background-attachment: fixed;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .brand {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+  color: var(--cocoa);
+}
+
+.serif-title {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--cocoa);
+}
+
+.serif-title em,
+.serif-accent {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--saffron);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button, input, select {
+  font: inherit;
+}
+
+button, a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 10px;
+  background: var(--white);
+  color: var(--cocoa);
+  padding: 10px 14px;
+  border-radius: 8px;
+  z-index: 99;
+}
+
+.skip-link:focus {
+  left: 12px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Subtle decorative academic background watermark layer */
+.page-bg-ornament {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.42;
+}
+
+main {
+  position: relative;
+  z-index: 1;
+}

@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}COLLEGENTRA AI Guide — Grounded Education Assistant{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="COLLEGENTRA AI GUIDE · 3-LAYER GROUNDED RAG",
+  title_html="Ask anything about degrees, branches, careers, or <em>verified colleges.</em>",
+  subtitle="Answers pull from COLLEGENTRA's educational guides and verified SQLite college records. If a fee, cutoff, or placement figure isn't verified, the guide tells you honestly instead of guessing.",
+  image_file="page-ai-guide.jpg",
+  pills=[
+    "Mode: " ~ ("External LLM + Local RAG" if ai_configured else "Built-in Grounded RAG Engine (offline-ready)"),
+  ] + (["Context: " ~ context_page] if context_page else [])
+) }}
+
+<section class="section">
+  <div class="ai-layout">
+    <aside class="ai-prompts-card">
+      <h3>Try asking:</h3>
+      <div class="prompt-chip-list">
+        {% for prompt in [
+          'What is the difference between B.Tech and BCA?',
+          'What do students actually learn in ECE?',
+          'Compare Mechanical Engineering vs Mechatronics',
+          'How does EAPCET counselling differ from university exams?',
+          'Show verified college fees or placements'
+        ] %}
+        <button type="button" class="prompt-chip" data-prompt="{{ prompt }}">{{ prompt }}</button>
+        {% endfor %}
+      </div>
+      <div class="notice-banner" style="margin-top:20px;">
+        <strong>Privacy &amp; Safety:</strong> Personal account details (name, email) are never sent to external AI providers. Factual college data comes strictly from verified SQLite records.
+      </div>
+    </aside>
+
+    <div class="ai-chat-card">
+      <div class="ai-messages" id="aiMessages" aria-live="polite">
+        <div class="ai-msg ai-msg-bot">
+          <div class="ai-msg-role">COLLEGENTRA Guide</div>
+          <div class="ai-msg-body">Hi! Ask me what a degree or branch teaches, how careers compare, or check verified college records. There are no silly questions here.</div>
+        </div>
+      </div>
+      <form class="ai-input-bar" id="aiForm">
+        <input type="text" id="aiInput" value="{{ initial_q }}" placeholder="Ask a question about degrees, courses, careers, or colleges..." required maxlength="1500">
+        <button type="submit" class="button button-dark" id="aiSendBtn">Ask →</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.getElementById("aiForm");
+  const input = document.getElementById("aiInput");
+  const messages = document.getElementById("aiMessages");
+  const sendBtn = document.getElementById("aiSendBtn");
+  const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
+  const contextPage = {{ context_page | tojson }};
+  let sessionId = null;
+
+  const appendMsg = (sender, text, citations = []) => {
+    const wrap = document.createElement("div");
+    wrap.className = `ai-msg ${sender === "user" ? "ai-msg-user" : "ai-msg-bot"}`;
+    const role = document.createElement("div");
+    role.className = "ai-msg-role";
+    role.textContent = sender === "user" ? "You" : "COLLEGENTRA Guide";
+    const body = document.createElement("div");
+    body.className = "ai-msg-body";
+    body.textContent = text;
+    wrap.append(role, body);
+
+    if (citations && citations.length) {
+      const cites = document.createElement("div");
+      cites.className = "ai-citations";
+      citations.forEach(c => {
+        const a = document.createElement("a");
+        a.href = c.url;
+        a.textContent = c.label + " ↗";
+        cites.append(a);
+      });
+      wrap.append(cites);
+    }
+    messages.append(wrap);
+    messages.scrollTop = messages.scrollHeight;
+  };
+
+  const submitQuestion = async (q) => {
+    const trimmed = q.trim();
+    if (!trimmed) return;
+    appendMsg("user", trimmed);
+    input.value = "";
+    sendBtn.disabled = true;
+    sendBtn.textContent = "Thinking…";
+    try {
+      const res = await fetch("/api/ai-guide/ask", {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "X-CSRF-Token": csrf},
+        body: JSON.stringify({question: trimmed, session_id: sessionId, context_page: contextPage})
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      sessionId = data.session_id;
+      appendMsg("bot", data.answer, data.citations || []);
+    } catch (err) {
+      appendMsg("bot", "Sorry, I couldn't reach the guide service right now. You can keep exploring Degrees, Courses, and Colleges directly.");
+    } finally {
+      sendBtn.disabled = false;
+      sendBtn.textContent = "Ask →";
+    }
+  };
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    submitQuestion(input.value);
+  });
+  document.querySelectorAll(".prompt-chip").forEach(btn => {
+    btn.addEventListener("click", () => submitQuestion(btn.dataset.prompt));
+  });
+  if (input.value.trim()) {
+    submitQuestion(input.value);
+  }
+});
+</script>
+{% endblock %}

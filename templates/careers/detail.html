@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}{{ career.title }} — COLLEGENTRA Career Guide{% endblock %}
+{% block content %}
+<section class="page-hero-illustrated">
+  <div class="hero-sun-rays"></div>
+  <div class="page-hero-grid">
+    <div>
+      <div class="breadcrumb"><a href="{{ url_for('careers.careers_index') }}">← Career Ecosystem</a> · {{ career.category }}</div>
+      <div class="eyebrow"><span class="eyebrow-dot"></span> CAREER GUIDE</div>
+      <h1>{{ career.title }}</h1>
+      <p>{{ career.tagline }}</p>
+      <div class="hero-actions">
+        <a class="button button-amber" href="{{ url_for('ai_guide.ai_guide_page', context=request.path, q='How can I prepare for ' + career.title + '?') }}">Ask AI Guide About This Career ✦</a>
+        {% if current_user.is_authenticated %}
+          {% if is_saved %}
+            <form method="post" action="{{ url_for('student.remove_career') }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="career_id" value="{{ career.career_id }}">
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button type="submit" class="button button-ghost">✓ Saved in My Future</button>
+            </form>
+          {% else %}
+            <form method="post" action="{{ url_for('student.save_career') }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="career_id" value="{{ career.career_id }}">
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button type="submit" class="button button-ghost">+ Save Career</button>
+            </form>
+          {% endif %}
+        {% else %}
+          <a class="button button-ghost"
+             href="{{ url_for('auth.smart_prompt', intent='save_career', target_id=career.career_id, next=request.path) }}"
+             data-auth-prompt
+             data-prompt-title="Keep this career path in mind."
+             data-prompt-subtitle="Sign in to save careers and revisit the degrees, skills, and courses behind them."
+             data-prompt-href="{{ url_for('auth.smart_prompt', intent='save_career', target_id=career.career_id, next=request.path) }}">+ Save Career</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="page-hero-art-card">
+      <img src="{{ url_for('static', filename='illustrations/page-careers.jpg') }}" alt="{{ career.title }} environment illustration">
+    </div>
+  </div>
+  <svg class="hero-curve-divider" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,44 C360,92 1080,-12 1440,42 L1440,70 L0,70 Z" fill="#FFF9F0"/>
+  </svg>
+</section>
+
+<section class="section">
+  <div class="notice-banner">
+    <strong>Reality check:</strong> No single degree guarantees a job role. Careers depend on practical projects, problem-solving skills, internships, and continuous learning.
+  </div>
+
+  <div class="detail-grid-2">
+    <article class="detail-card">
+      <h3>What the Professional Does</h3>
+      <p>{{ career.what_they_do }}</p>
+    </article>
+    <article class="detail-card">
+      <h3>Typical Daily Responsibilities</h3>
+      <p>{{ career.daily_responsibilities }}</p>
+    </article>
+    <article class="detail-card">
+      <h3>Tools &amp; Technologies Used</h3>
+      <div class="tag-row">
+        {% for tool in career.tools_and_tech | split_csv %}
+          <span class="tag-chip">{{ tool }}</span>
+        {% endfor %}
+      </div>
+    </article>
+    <article class="detail-card">
+      <h3>Skills Needed</h3>
+      <p><strong>Technical skills:</strong> {{ career.technical_skills }}</p>
+      <p><strong>Communication &amp; professional skills:</strong> {{ career.professional_skills }}</p>
+    </article>
+    <article class="detail-card">
+      <h3>Possible Learning Pathways &amp; Degrees</h3>
+      <p>{{ career.learning_pathways }}</p>
+      {% if degrees %}
+      <ul class="clean-list">
+        {% for d in degrees %}
+          <li><strong>{{ d.degree_name }}</strong> — {{ d.pathway_note }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </article>
+    <article class="detail-card">
+      <h3>Industries &amp; Higher Studies</h3>
+      <p><strong>Industries:</strong> {{ career.industries }}</p>
+      <p><strong>Higher studies:</strong> {{ career.higher_studies }}</p>
+      <p class="small-note"><strong>Compensation note:</strong> {{ career.salary_note }}</p>
+    </article>
+  </div>
+
+  {% if salaries %}
+  <h2 class="sub-title" style="margin-top:40px;">Verified Salary Reference Records</h2>
+  <div class="table-scroll">
+    <table class="compare-table">
+      <thead><tr><th>Experience Level</th><th>Range (INR)</th><th>Reporting Year</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for s in salaries %}
+        <tr>
+          <td>{{ s.experience_level | display_val }}</td>
+          <td>{{ s.salary_range_inr | display_val }}</td>
+          <td>{{ s.reporting_year | display_val }}</td>
+          <td>{{ s.verification_status }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% if courses %}
+  <h2 class="sub-title" style="margin-top:42px;">Courses That Connect to {{ career.title }}</h2>
+  <div class="cards-grid-3">
+    {% for c, note in courses %}
+    <article class="info-card">
+      <span class="kicker">{{ c.degree_label }} · {{ c.category }}</span>
+      <h3>{{ c.course_name }}</h3>
+      <p>{{ c.simple_explanation | truncate(110) }}</p>
+      <a class="card-cta-link" href="{{ url_for('courses.course_detail', slug=c.slug) }}">Explore {{ c.short_name }} →</a>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

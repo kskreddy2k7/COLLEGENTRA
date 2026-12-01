@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}{{ degree.name }} — COLLEGENTRA Degree Guide{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow=degree.short_name ~ " PATHWAY",
+  title_html=degree.name,
+  subtitle=degree.simple_explanation,
+  image_file="page-degrees.jpg",
+  breadcrumb_html='<a href="' ~ url_for("education.degrees_index") ~ '">← Degree Taxonomy Tree</a> · ' ~ (degree.category or ""),
+  pills=["Typical duration: " ~ (degree.typical_duration or "Varies"), degree_type.name if degree_type else "Undergraduate"]
+) }}
+
+<section class="section">
+  <div class="notice-banner">
+    <strong>Important note:</strong> {{ degree.duration_varies_note }}
+  </div>
+
+  <!-- Structured Visual Narrative instead of repetitive card grid -->
+  <div class="story-two-panel">
+    <div class="story-block warm">
+      <span class="kicker">WHAT IT MEANS &amp; WHAT YOU LEARN</span>
+      <h3>Inside {{ degree.short_name }}</h3>
+      <p>{{ degree.what_it_teaches }}</p>
+      <p><strong>Typical subjects:</strong> {{ degree.subjects_summary }}</p>
+    </div>
+    <div class="story-block">
+      <span class="kicker">HANDS-ON WORK</span>
+      <h3>Practical Learning</h3>
+      <p>{{ degree.practical_learning }}</p>
+      <p><strong>Eligibility:</strong> {{ degree.eligibility_summary }}</p>
+      <p><strong>Entrance routes:</strong> {{ degree.entrance_exams_summary }}</p>
+    </div>
+  </div>
+
+  <div class="story-two-panel" style="margin-top:20px;">
+    <div class="story-block">
+      <span class="kicker">WHERE IT CAN LEAD</span>
+      <h3>Careers &amp; Higher Studies</h3>
+      <p><strong>Career possibilities:</strong> {{ degree.career_possibilities }}</p>
+      {% if degree.example_roles %}<p class="small-note"><strong>Example roles:</strong> {{ degree.example_roles }}</p>{% endif %}
+      <p><strong>Higher studies:</strong> {{ degree.higher_education_options }}</p>
+    </div>
+    <div class="story-block warm">
+      <span class="kicker">HONEST TRADE-OFFS</span>
+      <h3>Strengths &amp; Limitations</h3>
+      <p><strong>Strengths:</strong> {{ degree.advantages }}</p>
+      <p><strong>Keep in mind:</strong> {{ degree.limitations }}</p>
+    </div>
+  </div>
+
+  {% if courses %}
+  <h2 class="sub-title" style="margin-top:42px;">Specializations &amp; Courses under {{ degree.short_name }} ({{ courses | length }})</h2>
+  <div class="family-courses-list">
+    {% for c in courses %}
+    <article class="course-strip-row">
+      <div class="strip-main">
+        <span class="kicker">{{ c.category }}</span>
+        <h3><a href="{{ url_for('courses.course_detail', slug=c.slug) }}">{{ c.course_name }}</a></h3>
+        <p>{{ c.concept_hook or c.simple_explanation }}</p>
+      </div>
+      <div class="strip-actions">
+        <a class="button button-amber btn-sm" href="{{ url_for('courses.course_detail', slug=c.slug) }}">Enter World →</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if related_degrees %}
+  <div class="next-step-strip">
+    <div>
+      <span class="kicker">RELATED DEGREES IN {{ degree_type.name | upper if degree_type else 'THIS AREA' }}</span>
+      <h3>Explore alternative qualifications</h3>
+      <div class="tag-row" style="margin-top:10px;">
+        {% for rd in related_degrees %}
+          <a class="button button-outline btn-sm" href="{{ url_for('education.degree_detail', slug=rd.slug) }}">{{ rd.short_name }} →</a>
+        {% endfor %}
+      </div>
+    </div>
+    <a class="button button-dark" href="{{ url_for('colleges.colleges_index', degree=degree.short_name) }}">Find {{ degree.short_name }} Colleges →</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

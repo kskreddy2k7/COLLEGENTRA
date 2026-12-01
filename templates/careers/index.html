@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Career Ecosystem — COLLEGENTRA{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="CAREER ECOSYSTEM",
+  title_html="See the real work behind <em>every job title</em> — and how multiple degrees get you there.",
+  subtitle="Careers do not belong to only one branch. Explore connected career clusters across software, hardware, robotics, infrastructure, science, business, design, law, media, hospitality, and teaching.",
+  image_file="page-careers.jpg"
+) }}
+
+<section class="section">
+  <form class="search-bar-panel" method="get" action="{{ url_for('careers.careers_index') }}">
+    <div class="search-grid">
+      <label class="field">
+        <span>Search roles, tools, or industries</span>
+        <input type="search" name="q" value="{{ q }}" placeholder="e.g. Embedded, UI/UX, Cloud, Law, Planner, Media...">
+      </label>
+      <label class="field">
+        <span>Career Domain</span>
+        <select name="category">
+          <option value="">All domains</option>
+          {% for cat in categories %}
+            <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="search-btn-wrap" style="gap:8px;">
+        <button class="button button-dark" type="submit">Filter Careers →</button>
+        {% if has_filter %}<a class="button button-ghost" href="{{ url_for('careers.careers_index') }}">Reset</a>{% endif %}
+      </div>
+    </div>
+  </form>
+
+  <div class="notice-banner">
+    <strong>Honest guidance:</strong> No degree guarantees employment or a specific salary. Use these pathways to understand what professionals actually do every day and which skills matter.
+  </div>
+
+  {% if has_filter %}
+    <div class="family-courses-list">
+      {% for car in careers %}
+      <article class="course-strip-row">
+        <div class="strip-main">
+          <span class="kicker">{{ car.category }}</span>
+          <h3><a href="{{ url_for('careers.career_detail', slug=car.slug) }}">{{ car.title }}</a></h3>
+          <p>{{ car.tagline }}</p>
+        </div>
+        <div class="strip-actions">
+          <a class="button button-amber btn-sm" href="{{ url_for('careers.career_detail', slug=car.slug) }}">See Daily Work →</a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <!-- Ecosystem Cluster Layout instead of flat card grid -->
+    <div class="family-panels-stack">
+      {% for group in ecosystem %}
+      <section class="family-env-panel">
+        <div class="family-env-header">
+          <div>
+            <span class="kicker">CAREER DOMAIN · {{ group['items'] | length }} ROLES</span>
+            <h2>{{ group.category }}</h2>
+          </div>
+        </div>
+        <div class="career-eco-rows">
+          {% for item in group['items'] %}
+          {% set car = item.career %}
+          <article class="career-eco-row">
+            <div class="career-eco-main">
+              <h3><a href="{{ url_for('careers.career_detail', slug=car.slug) }}">{{ car.title }}</a></h3>
+              <p>{{ car.tagline }}</p>
+              <div class="career-eco-meta">
+                <span><strong>Degrees:</strong> {{ item.degrees | join(', ') if item.degrees else 'Multiple pathways' }}</span>
+                {% if item.courses %}
+                <span><strong>Connected courses:</strong>
+                  {% for c in item.courses %}
+                    <a class="inline-link" href="{{ url_for('courses.course_detail', slug=c.slug) }}">{{ c.name }}</a>{% if not loop.last %}, {% endif %}
+                  {% endfor %}
+                </span>
+                {% endif %}
+              </div>
+            </div>
+            <div>
+              <a class="button button-outline btn-sm" href="{{ url_for('careers.career_detail', slug=car.slug) }}">Explore Role →</a>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

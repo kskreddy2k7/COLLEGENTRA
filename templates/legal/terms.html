@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Terms of Use — COLLEGENTRA{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="TERMS OF USE",
+  title_html="Transparent guidance, <em>no false promises.</em>",
+  subtitle="Guidelines for using COLLEGENTRA's educational guides, verified college records, and personal My Future Space.",
+  svg_variant="admissions"
+) }}
+<section class="section">
+  <div class="detail-grid-2">
+    <article class="detail-card">
+      <span class="kicker">EDUCATIONAL PURPOSE</span>
+      <h3>Verify official portals before applying</h3>
+      <p>COLLEGENTRA presents plain-language curriculum explanations alongside verified college records imported from dated official sources. Always cross-check current academic-year notifications on official university or state counselling portals before submitting fees or choices.</p>
+    </article>
+    <article class="detail-card">
+      <span class="kicker">YOUR ACCOUNT RESPONSIBILITY</span>
+      <h3>Keep credentials safe</h3>
+      <p>Use a unique password for your COLLEGENTRA account and avoid sharing personal login links. We never ask for Aadhaar numbers, bank credentials, or third-party passwords.</p>
+    </article>
+  </div>
+</section>
+{% endblock %}

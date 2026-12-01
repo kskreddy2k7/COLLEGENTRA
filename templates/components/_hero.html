@@ -1,0 +1,37 @@
+{% macro page_hero(eyebrow, title_html, subtitle, image_file='', svg_variant='journey', breadcrumb_html='', pills=[], actions_html='') %}
+<section class="page-hero-illustrated">
+  <div class="hero-sun-rays"></div>
+  <div class="page-hero-grid">
+    <div>
+      {% if breadcrumb_html %}
+        <div class="breadcrumb">{{ breadcrumb_html | safe }}</div>
+      {% endif %}
+      <div class="eyebrow"><span class="eyebrow-dot"></span> {{ eyebrow }}</div>
+      <h1>{{ title_html | safe }}</h1>
+      <p>{{ subtitle }}</p>
+      {% if pills %}
+      <div class="hero-pills">
+        {% for p in pills %}
+          <span class="hero-pill">{{ p }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% if actions_html %}
+        <div class="hero-actions">{{ actions_html | safe }}</div>
+      {% endif %}
+    </div>
+    <div class="page-hero-art-card">
+      {% if image_file %}
+        <img src="{{ url_for('static', filename='illustrations/' + image_file) }}" alt="{{ eyebrow }} illustration" loading="eager">
+      {% elif svg_variant == 'admissions' %}
+        <img src="{{ url_for('static', filename='illustrations/page-admissions.jpg') }}" alt="Sunlit arched pathway toward university library" loading="eager">
+      {% else %}
+        <img src="{{ url_for('static', filename='illustrations/hero-campus.jpg') }}" alt="COLLEGENTRA campus illustration" loading="eager">
+      {% endif %}
+    </div>
+  </div>
+  <svg class="hero-curve-divider" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,44 C360,92 1080,-12 1440,42 L1440,70 L0,70 Z" fill="#FFF9F0"/>
+  </svg>
+</section>
+{% endmacro %}

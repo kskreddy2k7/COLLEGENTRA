@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+.env
+database/collegentra.db
+database/collegentra.db-*
+database/backups/*.db
+data/sync_reports/*
+!data/sync_reports/.gitkeep
+!database/backups/.gitkeep

@@ -1,0 +1,114 @@
+"""College Discovery and College Profile routes (/colleges, /colleges/<slug>)."""
+from __future__ import annotations
+
+from flask import Blueprint, abort, current_app, render_template, request
+from flask_login import current_user
+from sqlalchemy import select
+
+from models.user import SavedCollege, StudentPreference
+from routes import get_db
+from services.college_service import (
+    get_college_profile,
+    get_filter_options,
+    search_colleges,
+)
+
+colleges_bp = Blueprint("colleges", __name__)
+
+
+@colleges_bp.route("/colleges")
+def colleges_index():
+    db = get_db()
+    excluded_types = current_app.config.get("EXCLUDED_COLLEGE_TYPES", ["IIT", "NIT", "IIIT"])
+    filters = {
+        "q": request.args.get("q", "").strip(),
+        "state": request.args.get("state", "").strip(),
+        "city": request.args.get("city", "").strip(),
+        "district": request.args.get("district", "").strip(),
+        "course": request.args.get("course", "").strip(),
+        "branch": request.args.get("branch", "").strip(),
+        "degree": request.args.get("degree", "").strip(),
+        "institution_type": request.args.get("institution_type", "").strip(),
+        "management_type": request.args.get("management_type", "").strip(),
+        "tier": request.args.get("tier", "").strip(),
+        "university": request.args.get("university", "").strip(),
+        "entrance_exam": request.args.get("entrance_exam", "").strip(),
+        "admission_route": request.args.get("admission_route", "").strip(),
+        "fee_max": request.args.get("fee_max", "").strip(),
+        "hostel": request.args.get("hostel", "").strip(),
+        "placement_available": request.args.get("placement_available", "").strip(),
+        "accreditation": request.args.get("accreditation", "").strip(),
+        "verification_status": request.args.get("verification_status", "").strip(),
+    }
+    sort_by = request.args.get("sort", "name").strip()
+    try:
+        page = max(1, int(request.args.get("page", 1)))
+    except ValueError:
+        page = 1
+
+    preferences = None
+    if current_user.is_authenticated:
+        pref = db.execute(
+            select(StudentPreference).where(StudentPreference.user_id == current_user.user_id)
+        ).scalar_one_or_none()
+        if pref:
+            preferences = {
+                "placements": pref.weight_placements,
+                "fees": pref.weight_fees,
+                "academics": pref.weight_academics,
+                "location": pref.weight_location,
+                "facilities": pref.weight_facilities,
+            }
+
+    results = search_colleges(
+        session=db,
+        db_path=current_app.config["DATABASE_PATH"],
+        excluded_types=excluded_types,
+        filters=filters,
+        sort_by=sort_by,
+        page=page,
+        per_page=current_app.config.get("COLLEGES_PER_PAGE", 12),
+        preferences=preferences,
+    )
+    options = get_filter_options(db, excluded_types=excluded_types)
+
+    saved_ids: set[str] = set()
+    if current_user.is_authenticated:
+        saved_ids = set(
+            db.execute(
+                select(SavedCollege.college_id).where(SavedCollege.user_id == current_user.user_id)
+            )
+            .scalars()
+            .all()
+        )
+
+    return render_template(
+        "colleges/index.html",
+        results=results,
+        options=options,
+        filters=filters,
+        sort_by=sort_by,
+        excluded_types=excluded_types,
+        saved_ids=saved_ids,
+        master_excel_path=current_app.config["EXCEL_MASTER_PATH"],
+    )
+
+
+@colleges_bp.route("/colleges/<slug>")
+def college_detail(slug: str):
+    db = get_db()
+    profile = get_college_profile(db, slug)
+    if not profile:
+        abort(404)
+    is_saved = False
+    if current_user.is_authenticated:
+        is_saved = (
+            db.execute(
+                select(SavedCollege).where(
+                    SavedCollege.user_id == current_user.user_id,
+                    SavedCollege.college_id == profile["college"].college_id,
+                )
+            ).scalar_one_or_none()
+            is not None
+        )
+    return render_template("colleges/detail.html", **profile, is_saved=is_saved)

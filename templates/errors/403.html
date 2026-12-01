@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Administrator Access Required — COLLEGENTRA{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="403 · RESTRICTED AREA",
+  title_html="Administrator access <em>required.</em>",
+  subtitle="This synchronisation console is restricted to COLLEGENTRA data administrators.",
+  image_file="hero-campus.jpg",
+  actions_html='<a class="hero-btn-primary" href="' ~ url_for('home.home') ~ '">Return to Homepage →</a><a class="hero-btn-secondary" href="' ~ url_for('colleges.colleges_index') ~ '">Browse Colleges</a>'
+) }}
+{% endblock %}

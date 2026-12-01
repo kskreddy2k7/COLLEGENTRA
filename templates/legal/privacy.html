@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Privacy Policy — COLLEGENTRA{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="PRIVACY & DATA CARE",
+  title_html="Your educational exploration stays <em>private.</em>",
+  subtitle="What information COLLEGENTRA stores when you create an optional account, why we ask for it, and how you control or delete it anytime.",
+  image_file="page-discover.jpg"
+) }}
+<section class="section">
+  <div class="detail-grid-2">
+    <article class="detail-card">
+      <span class="kicker">1. PUBLIC EXPLORATION</span>
+      <h3>No account required to learn</h3>
+      <p>Every degree guide, course world, career overview, admissions explanation, scholarship link, and verified college profile is accessible without creating an account.</p>
+      <p>We do not sell student contact details to third parties or run ad-tech trackers.</p>
+    </article>
+    <article class="detail-card">
+      <span class="kicker">2. ACCOUNT &amp; OPTIONAL PREFERENCES</span>
+      <h3>Minimal data with a clear purpose</h3>
+      <ul class="clean-list">
+        <li><strong>Name &amp; Email:</strong> Used only to sign in, personalize My Future Space, and send requested password reset links.</li>
+        <li><strong>Optional Education &amp; Preferences:</strong> Stream, stage, state, budget, and priority weights personalize recommendations only for you—never required.</li>
+        <li><strong>AI Guide Privacy:</strong> Name, email, and phone are never sent to external AI providers.</li>
+      </ul>
+    </article>
+  </div>
+  <div class="detail-card" style="margin-top:20px;">
+    <span class="kicker">3. YOUR RIGHTS &amp; CONTROL</span>
+    <h3>Edit, export, or delete anytime</h3>
+    <p>Inside <a class="inline-link" href="{{ url_for('student.my_profile') }}">Profile &amp; Security</a>, signed-in users can update optional fields, change their password, or permanently delete their account and saved records from SQLite in one step.</p>
+  </div>
+</section>
+{% endblock %}

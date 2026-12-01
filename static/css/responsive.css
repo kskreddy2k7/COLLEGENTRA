@@ -1,0 +1,72 @@
+/* COLLEGENTRA Responsive Breakpoints & Reduced Motion */
+@media (max-width: 1080px) {
+  .main-nav { gap: 14px; }
+  .hero-inner, .page-hero-grid { grid-template-columns: 1fr; gap: 28px; }
+  .six-features-grid, .cards-grid-3, .typed-rel-grid { grid-template-columns: repeat(2, 1fr); }
+  .constellation-shell, .explore-workspace, .college-layout, .visual-map-shell, .ai-layout, .career-inner, .proj-grid {
+    grid-template-columns: 1fr;
+  }
+  .filter-sidebar, .explore-inspector { position: static; }
+  .compare-picker-grid, .weights-grid { grid-template-columns: repeat(2, 1fr); }
+  .sequence-timeline { grid-template-columns: repeat(2, 1fr); }
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 720px) {
+  .site-header { height: 68px; padding: 0 5%; }
+  .brand-logo-img { display: none; }
+  .brand-logo-mobile { display: block; }
+  .menu-toggle { display: block; margin-left: auto; margin-right: 12px; }
+  .main-nav {
+    display: none;
+    position: absolute;
+    top: 67px;
+    left: 0;
+    right: 0;
+    margin: 0;
+    padding: 18px 5%;
+    background: var(--ivory);
+    border-bottom: 1px solid var(--line);
+    flex-direction: column;
+    gap: 15px;
+    z-index: 65;
+  }
+  .main-nav.open { display: flex; }
+  .header-actions .nav-link-quiet { display: none; }
+  .nav-cta { font-size: 11.5px; padding: 9px 14px; }
+  .sunlit-hero { padding: 40px 5% 84px; }
+  .hero-visual-stage { min-height: auto; }
+  .float-symbol { width: 38px; height: 38px; }
+  .hero-emblem-badge { position: static; margin: 12px; }
+  .three-benefits-row, .six-features-grid, .cards-grid-3, .cards-grid-2, .detail-grid-2,
+  .curriculum-split, .lesson-two-col, .two-col, .compare-picker-grid, .weights-grid,
+  .footer-grid, .start-panel, .spot-clusters-grid, .career-ecosystem-preview,
+  .story-two-panel, .sequence-timeline, .typed-rel-grid {
+    grid-template-columns: 1fr;
+  }
+  .section { padding: 54px 5%; }
+  .section-heading { display: block; margin-bottom: 24px; }
+  .section-heading > p { margin-top: 10px; }
+  .college-metrics, .kv-list { grid-template-columns: 1fr; }
+  .start-panel, .ai-promo-card { padding: 26px 20px; }
+  .sticky-subnav { top: 68px; }
+  .world-connector { display: none; }
+}
+
+@media (max-width: 420px) {
+  .interest-grid { grid-template-columns: 1fr; }
+  .interest-wide { grid-column: auto; }
+  .feature-spotlight-tile { flex-direction: column; align-items: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+  .reveal-on-scroll {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

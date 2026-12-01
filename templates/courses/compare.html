@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Compare Courses — COLLEGENTRA{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="COURSE COMPARISON",
+  title_html="Compare branches <em>side by side.</em>",
+  subtitle="See what students actually study, tools used, math/physics needs, and limitations before deciding.",
+  image_file="page-courses.jpg"
+) }}
+
+<section class="section">
+  <form class="search-bar-panel" method="get" action="{{ url_for('courses.compare_courses_view') }}">
+    <div class="compare-picker-grid">
+      {% for i in range(1, 5) %}
+      <label class="field">
+        <span>Course {{ i }}</span>
+        <select name="c{{ i }}">
+          <option value="">-- Optional --</option>
+          {% set current_sel = selected_slugs[i-1] if i-1 < selected_slugs|length else '' %}
+          {% for c in all_courses %}
+            <option value="{{ c.slug }}" {% if current_sel == c.slug %}selected{% endif %}>{{ c.course_name }} ({{ c.degree_label }})</option>
+          {% endfor %}
+        </select>
+      </label>
+      {% endfor %}
+    </div>
+    <div style="margin-top:16px;">
+      <button type="submit" class="button button-dark">Compare Selected Courses →</button>
+    </div>
+  </form>
+
+  {% if compared %}
+  <div class="table-scroll">
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th>Dimension</th>
+          {% for c in compared %}
+            <th>
+              <span class="kicker">{{ c.category }}</span><br>
+              <a href="{{ url_for('courses.course_detail', slug=c.slug) }}">{{ c.course_name }}</a>
+            </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        <tr><th>Degree</th>{% for c in compared %}<td>{{ c.degree_label }}</td>{% endfor %}</tr>
+        <tr><th>Simple Summary</th>{% for c in compared %}<td>{{ c.simple_explanation }}</td>{% endfor %}</tr>
+        <tr><th>Core Subjects</th>{% for c in compared %}<td>{{ c.core_subjects }}</td>{% endfor %}</tr>
+        <tr><th>Labs &amp; Practicals</th>{% for c in compared %}<td>{{ c.practical_labs }}</td>{% endfor %}</tr>
+        <tr><th>Tools &amp; Languages</th>{% for c in compared %}<td>{{ c.tools_and_languages }}</td>{% endfor %}</tr>
+        <tr><th>Math &amp; Physics Need</th>{% for c in compared %}<td>{{ c.math_physics_requirement }}</td>{% endfor %}</tr>
+        <tr><th>Possible Roles</th>{% for c in compared %}<td>{{ c.possible_roles }}</td>{% endfor %}</tr>
+        <tr><th>Advantages</th>{% for c in compared %}<td>{{ c.advantages }}</td>{% endfor %}</tr>
+        <tr><th>Limitations</th>{% for c in compared %}<td>{{ c.limitations }}</td>{% endfor %}</tr>
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

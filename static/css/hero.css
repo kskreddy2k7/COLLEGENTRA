@@ -1,0 +1,340 @@
+/* COLLEGENTRA Cinematic Hero & Curved Transition System */
+.sunlit-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 46px 6% 96px;
+  background:
+    radial-gradient(circle at 8% 12%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 249, 240, 0) 34%),
+    radial-gradient(ellipse 65% 75% at 72% 45%, rgba(245, 166, 35, 0.22) 0%, rgba(255, 249, 240, 0) 70%),
+    linear-gradient(155deg, #FFFDF8 0%, #FFF7E8 48%, #F6E6CA 100%);
+}
+
+.hero-sun-rays {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 0% 0%, rgba(255, 244, 214, 0.85) 0%, transparent 45%),
+    radial-gradient(circle at 78% 28%, rgba(233, 182, 79, 0.25) 0%, transparent 40%);
+  animation: sunPulse 9s ease-in-out infinite alternate;
+}
+
+@keyframes sunPulse {
+  0% { opacity: 0.78; transform: scale(1); }
+  100% { opacity: 1; transform: scale(1.03); }
+}
+
+.hero-ribbon-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.hero-inner {
+  max-width: 1220px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 0.96fr 1.04fr;
+  gap: 36px;
+  align-items: center;
+  position: relative;
+  z-index: 3;
+}
+
+.hero-copy {
+  max-width: 560px;
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cocoa);
+  opacity: 0.85;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.eyebrow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--olive);
+}
+
+.sunlit-hero h1 {
+  font-family: var(--font-serif);
+  font-size: clamp(38px, 4.7vw, 64px);
+  line-height: 1.07;
+  margin: 18px 0 20px;
+  font-weight: 700;
+  color: var(--cocoa);
+}
+
+.sunlit-hero h1 em {
+  font-style: italic;
+  font-weight: 600;
+  color: var(--saffron);
+}
+
+.hero-lead {
+  font-size: 16.5px;
+  line-height: 1.72;
+  color: var(--muted);
+  max-width: 500px;
+  margin: 0;
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 28px;
+  flex-wrap: wrap;
+}
+
+.hero-btn-primary {
+  background: linear-gradient(135deg, #F5A623 0%, #D97B18 100%);
+  color: var(--white);
+  padding: 14px 26px;
+  border-radius: 99px;
+  font-weight: 700;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 10px 24px rgba(201, 103, 25, 0.24);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hero-btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px rgba(201, 103, 25, 0.30);
+}
+
+.hero-btn-secondary {
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--cocoa);
+  border: 1.5px solid var(--champagne);
+  padding: 13px 24px;
+  border-radius: 99px;
+  font-weight: 700;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.hero-btn-secondary:hover {
+  background: var(--white);
+  transform: translateY(-2px);
+}
+
+.hero-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 26px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Right Side Layered University Campus + Official Emblem + Floating Icons */
+.hero-visual-stage {
+  position: relative;
+  min-height: 440px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.hero-campus-frame {
+  position: relative;
+  width: 100%;
+  max-width: 620px;
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(113, 57, 31, 0.11);
+  border: 1px solid rgba(233, 182, 79, 0.42);
+  background: var(--ivory);
+}
+
+.hero-campus-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: cover;
+  aspect-ratio: 16 / 10;
+}
+
+.hero-emblem-badge {
+  position: absolute;
+  left: 20px;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(255, 249, 240, 0.93);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--champagne);
+  border-radius: 18px;
+  padding: 10px 14px;
+  box-shadow: var(--shadow-card);
+  z-index: 4;
+}
+
+.hero-emblem-badge img {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.hero-emblem-badge b {
+  display: block;
+  font-size: 12px;
+  color: var(--cocoa);
+}
+
+.hero-emblem-badge small {
+  display: block;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+/* Floating Educational Line-Art Symbols */
+.float-symbol {
+  position: absolute;
+  z-index: 5;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--gold-border);
+  color: var(--saffron);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-card);
+  animation: gentleFloat 6s ease-in-out infinite;
+}
+
+.float-symbol.olive {
+  color: var(--olive);
+}
+
+.sym-1 { top: 14px; left: 18px; animation-delay: 0s; }
+.sym-2 { top: 8px; right: 26%; animation-delay: 1.5s; }
+.sym-3 { top: 34px; right: 16px; animation-delay: 3s; }
+.sym-4 { bottom: 24px; right: 18px; animation-delay: 2.2s; }
+
+@keyframes gentleFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+
+/* Curved White Transition Wave at Bottom of Hero */
+.hero-curve-divider {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 68px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* Subpage Illustrated Hero */
+.page-hero-illustrated {
+  position: relative;
+  overflow: hidden;
+  padding: 50px 6% 74px;
+  background:
+    radial-gradient(circle at 12% 15%, rgba(255, 255, 255, 0.85) 0%, transparent 45%),
+    radial-gradient(ellipse 60% 70% at 80% 45%, rgba(233, 182, 79, 0.18) 0%, transparent 70%),
+    linear-gradient(160deg, #FFFDF8 0%, #FAF0DF 100%);
+}
+
+.page-hero-grid {
+  max-width: 1220px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 36px;
+  align-items: center;
+  position: relative;
+  z-index: 3;
+}
+
+.page-hero-illustrated h1 {
+  font-family: var(--font-serif);
+  font-size: clamp(32px, 4vw, 50px);
+  line-height: 1.1;
+  margin: 12px 0 14px;
+  color: var(--cocoa);
+}
+
+.page-hero-illustrated h1 em {
+  font-style: italic;
+  color: var(--saffron);
+}
+
+.page-hero-illustrated p {
+  color: var(--muted);
+  font-size: 15.5px;
+  max-width: 620px;
+  line-height: 1.7;
+  margin: 0;
+}
+
+.page-hero-art-card {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--gold-border);
+  border-radius: 24px;
+  padding: 12px;
+  box-shadow: var(--shadow-sun);
+}
+
+.page-hero-art-card img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 18px;
+  object-fit: cover;
+  aspect-ratio: 16 / 10;
+}
+
+.breadcrumb {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.breadcrumb a {
+  color: var(--saffron);
+  font-weight: 700;
+}
+
+.hero-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.hero-pill {
+  background: var(--white);
+  border: 1px solid var(--gold-border);
+  color: var(--cocoa);
+  padding: 6px 12px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+}

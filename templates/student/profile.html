@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Profile, Preferences &amp; Security — My Future Space{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="MY FUTURE SPACE · OPTIONAL ONBOARDING & SECURITY",
+  title_html="Student Profile &amp; <em>Decision Priorities</em>",
+  subtitle="Share details gradually at your own pace—every educational question below is optional, and you can skip or change anything anytime.",
+  image_file="page-discover.jpg",
+  breadcrumb_html='<a href="' ~ url_for('student.my_future') ~ '">← My Future Space</a>'
+) }}
+<section class="section">
+  <div class="completion-panel" style="margin-bottom:24px;">
+    <div class="completion-head">
+      <div>
+        <span class="kicker">PROFILE COMPLETION · {{ completion.percent }}%</span>
+        <h3>{{ completion.filled_count }} of {{ completion.total_count }} optional preferences filled</h3>
+        <p class="small-note">Why we ask: sharing your stream, state, or budget helps COLLEGENTRA filter relevant courses and colleges without showing irrelevant clutter. Leave anything blank if unsure.</p>
+      </div>
+    </div>
+    <div class="wizard-bar" style="margin-top:12px;"><i style="width:{{ completion.percent }}%"></i></div>
+  </div>
+
+  <form method="post" action="{{ url_for('student.my_profile') }}" class="search-bar-panel">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="detail-grid-2">
+      <div class="form-stack">
+        <span class="kicker">STEP 1 · PERSONAL DETAILS</span>
+        <h3>Account identity</h3>
+        <label class="field"><span>Full Name</span><input type="text" name="full_name" value="{{ current_user.full_name }}" required></label>
+        <label class="field"><span>Email Address <small>(used for sign-in &amp; reset links)</small></span><input type="email" value="{{ current_user.email }}" disabled></label>
+        <label class="field"><span>Phone Number <small>(optional — leave empty if preferred)</small></span><input type="tel" name="phone_number" value="{{ current_user.phone_number or '' }}" placeholder="Optional"></label>
+
+        <span class="kicker" style="margin-top:12px;">STEP 2 · EDUCATIONAL BACKGROUND (OPTIONAL)</span>
+        <h3>Where you are right now</h3>
+        <label class="field"><span>Current Education Stage</span>
+          <select name="education_stage">
+            <option value="">Skip / Not set</option>
+            {% for val in ['Studying Class 12', 'Completed Class 12', 'In College', 'Parent / Guardian'] %}
+              <option value="{{ val }}" {% if profile and profile.education_stage == val %}selected{% endif %}>{{ val }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <div class="two-col">
+          <label class="field"><span>Academic Stream</span>
+            <select name="stream">
+              <option value="">Skip / Not set</option>
+              {% for val in ['MPC', 'BiPC', 'Commerce', 'Arts', 'Other'] %}
+                <option value="{{ val }}" {% if profile and profile.stream == val %}selected{% endif %}>{{ val }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="field"><span>Class 12 Completion Year</span>
+            <input type="text" name="class_12_year" value="{{ profile.class_12_year or '' if profile else '' }}" placeholder="e.g. 2026">
+          </label>
+        </div>
+        <div class="two-col">
+          <label class="field"><span>Preferred Degree</span>
+            <input type="text" name="preferred_degree" value="{{ profile.preferred_degree or '' if profile else '' }}" placeholder="e.g. B.Tech, BCA, BBA, B.Sc">
+          </label>
+          <label class="field"><span>Preferred Course or Branch</span>
+            <input type="text" name="preferred_course" value="{{ profile.preferred_course or '' if profile else '' }}" placeholder="e.g. ECE, CSE, Data Science">
+          </label>
+        </div>
+      </div>
+
+      <div class="form-stack">
+        <span class="kicker">STEP 3 · LOCATION, BUDGET &amp; ENTRANCE PREFERENCES (OPTIONAL)</span>
+        <h3>College fit preferences</h3>
+        <div class="two-col">
+          <label class="field"><span>Preferred State / UT</span>
+            <select name="preferred_state">
+              <option value="">Anywhere in India</option>
+              {% for st in states %}<option value="{{ st.state_name }}" {% if profile and profile.preferred_state == st.state_name %}selected{% endif %}>{{ st.state_name }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="field"><span>Preferred City</span><input type="text" name="preferred_city" value="{{ profile.preferred_city or '' if profile else '' }}" placeholder="e.g. Hyderabad, Bengaluru"></label>
+        </div>
+        <div class="two-col">
+          <label class="field"><span>Max Annual Budget (INR)</span><input type="number" name="budget_max_annual" value="{{ profile.budget_max_annual|int if profile and profile.budget_max_annual else '' }}" placeholder="e.g. 150000"></label>
+          <label class="field"><span>Government / Private Preference</span>
+            <select name="college_preference">
+              <option value="">Keep open</option>
+              {% for val in ['Government / State Aided', 'Autonomous Private', 'Deemed / Private University', 'Any Recognized College'] %}
+                <option value="{{ val }}" {% if profile and profile.college_preference == val %}selected{% endif %}>{{ val }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+        <div class="two-col">
+          <label class="field"><span>Hostel Preference</span>
+            <select name="hostel_preference">
+              <option value="">No preference yet</option>
+              {% for val in ['Hostel Required', 'Day Scholar Preferred', 'Flexible'] %}
+                <option value="{{ val }}" {% if profile and profile.hostel_preference == val %}selected{% endif %}>{{ val }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="field"><span>Entrance Exams Attempted</span>
+            <input type="text" name="entrance_situation" value="{{ profile.entrance_situation or '' if profile else '' }}" placeholder="e.g. EAPCET, JEE Main, CUET, None">
+          </label>
+        </div>
+
+        <span class="kicker" style="margin-top:12px;">DECISION STUDIO WEIGHTS</span>
+        <h3>What matters most when comparing colleges</h3>
+        <div class="weights-grid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));">
+          <label class="field"><span>Placements</span><input type="number" name="weight_placements" min="0" max="100" value="{{ pref.weight_placements if pref else 25 }}"></label>
+          <label class="field"><span>Fees</span><input type="number" name="weight_fees" min="0" max="100" value="{{ pref.weight_fees if pref else 25 }}"></label>
+          <label class="field"><span>Academics</span><input type="number" name="weight_academics" min="0" max="100" value="{{ pref.weight_academics if pref else 20 }}"></label>
+          <label class="field"><span>Location</span><input type="number" name="weight_location" min="0" max="100" value="{{ pref.weight_location if pref else 15 }}"></label>
+          <label class="field"><span>Facilities</span><input type="number" name="weight_facilities" min="0" max="100" value="{{ pref.weight_facilities if pref else 15 }}"></label>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:24px;"><button type="submit" class="hero-btn-primary">Save Profile &amp; Preferences →</button></div>
+  </form>
+
+  <!-- Account Security & Deletion Controls -->
+  <div class="detail-grid-2" style="margin-top:28px;">
+    <form method="post" action="{{ url_for('student.change_password') }}" class="detail-card form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <span class="kicker">SECURITY</span>
+      <h3>Change Password</h3>
+      <label class="field"><span>Current Password</span><input type="password" name="current_password" required autocomplete="current-password"></label>
+      <label class="field"><span>New Password (min 8 chars, letter + number)</span><input type="password" name="new_password" required minlength="8" autocomplete="new-password"></label>
+      <label class="field"><span>Confirm New Password</span><input type="password" name="confirm_password" required minlength="8" autocomplete="new-password"></label>
+      <div><button type="submit" class="button button-dark">Update Password →</button></div>
+    </form>
+
+    <form method="post" action="{{ url_for('student.delete_account') }}" class="detail-card form-stack" onsubmit="return confirm('Delete your COLLEGENTRA account and all saved lists permanently?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <span class="kicker">YOUR PRIVACY CONTROL</span>
+      <h3>Delete Account</h3>
+      <p class="small-note">This permanently removes your profile, saved courses, bookmarked colleges, comparisons, and application tracker from COLLEGENTRA. You can still browse all public pages without an account.</p>
+      <label class="field"><span>Confirm with Current Password</span><input type="password" name="current_password" required autocomplete="current-password" placeholder="Enter your password to delete"></label>
+      <div><button type="submit" class="button button-outline" style="border-color:#C96719;color:#71391F;">Delete My Account Permanently</button></div>
+    </form>
+  </div>
+</section>
+{% endblock %}

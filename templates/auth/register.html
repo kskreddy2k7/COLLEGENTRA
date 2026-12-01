@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Create Free Account — COLLEGENTRA{% endblock %}
+{% block content %}
+<section class="auth-split-section">
+  <div class="auth-split-grid">
+    <aside class="auth-split-showcase">
+      <div class="auth-brand-row">
+        {% if brand_assets.has_logo %}
+          <img src="{{ url_for('static', filename='images/collegentra-emblem-transparent.png') }}" alt="COLLEGENTRA emblem" width="46" height="46">
+        {% endif %}
+        <div>
+          <span class="kicker">COLLEGENTRA · STUDENT ACCOUNT</span>
+          <small class="muted-text">No pressure · No spam</small>
+        </div>
+      </div>
+
+      <h1 class="auth-hero-title">Your journey <em>starts here.</em></h1>
+      <p class="hero-lead">Create your COLLEGENTRA account to save your discoveries and build your personal education journey. Only essential fields are required—optional preferences can wait until later.</p>
+
+      <div class="auth-illustration-card">
+        <img src="{{ url_for('static', filename='illustrations/page-discover.jpg') }}" alt="Calm student discovery studio overlooking campus">
+      </div>
+
+      <div class="auth-trust-badges">
+        <span><i data-lucide="bookmark-check"></i> Save courses, colleges &amp; careers</span>
+        <span><i data-lucide="lock"></i> Encrypted passwords · Delete anytime</span>
+      </div>
+    </aside>
+
+    <div class="auth-card auth-split-panel">
+      {% if prompt_meta %}
+      <div class="auth-prompt-banner">
+        <span class="kicker">{{ prompt_meta.kicker }}</span>
+        <strong>{{ prompt_meta.title }}</strong>
+        <p>{{ prompt_meta.subtitle }}</p>
+      </div>
+      {% else %}
+      <span class="kicker">FREE STUDENT ACCOUNT</span>
+      {% endif %}
+
+      <h2>Create your account.</h2>
+      <p class="muted-text">Set up your private My Future Space in less than a minute.</p>
+
+      <form method="post" action="{{ url_for('auth.register') }}" class="form-stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="require_terms" value="1">
+        {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+        {% if intent %}<input type="hidden" name="intent" value="{{ intent }}">{% endif %}
+
+        <label class="field">
+          <span>Full Name <em class="req-mark">*</em></span>
+          <input type="text" name="full_name" value="{{ form_data.get('full_name', '') }}" required minlength="2" autocomplete="name" placeholder="e.g. Ananya Reddy">
+        </label>
+
+        <label class="field">
+          <span>Email Address <em class="req-mark">*</em></span>
+          <input type="email" name="email" value="{{ form_data.get('email', '') }}" required autocomplete="email" placeholder="student@example.com">
+        </label>
+
+        <div class="two-col">
+          <label class="field">
+            <span>I am a</span>
+            <select name="role">
+              <option value="student" {% if form_data.get('role', 'student') == 'student' %}selected{% endif %}>Student</option>
+              <option value="parent" {% if form_data.get('role') == 'parent' %}selected{% endif %}>Parent / Guardian</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Education Level (optional)</span>
+            <select name="education_stage">
+              <option value="">Skip for now</option>
+              {% for val in ['Studying Class 12', 'Completed Class 12', 'In College', 'Parent / Guardian'] %}
+                <option value="{{ val }}" {% if form_data.get('education_stage') == val %}selected{% endif %}>{{ val }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Phone Number (optional)</span>
+          <input type="tel" name="phone_number" value="{{ form_data.get('phone_number', '') }}" autocomplete="tel" placeholder="Optional — only if you want reminders later">
+        </label>
+
+        <label class="field">
+          <span>Password <em class="req-mark">*</em> <small class="field-hint">(min 8 chars, include letter + number)</small></span>
+          <div class="password-wrap">
+            <input type="password" name="password" id="regPassword" required minlength="8" autocomplete="new-password" placeholder="Create a strong password">
+            <button type="button" class="pw-toggle-btn" data-toggle-pw="regPassword" aria-label="Show password">Show</button>
+          </div>
+        </label>
+
+        <label class="field">
+          <span>Confirm Password <em class="req-mark">*</em></span>
+          <div class="password-wrap">
+            <input type="password" name="confirm_password" id="regConfirmPassword" required minlength="8" autocomplete="new-password" placeholder="Re-enter your password">
+            <button type="button" class="pw-toggle-btn" data-toggle-pw="regConfirmPassword" aria-label="Show confirm password">Show</button>
+          </div>
+        </label>
+
+        <label class="auth-terms-check">
+          <input type="checkbox" name="accept_terms" value="on" required>
+          <span>I agree to the <a class="inline-link" href="{{ url_for('auth.privacy') }}" target="_blank" rel="noopener">Privacy Policy</a> and <a class="inline-link" href="{{ url_for('auth.terms') }}" target="_blank" rel="noopener">Terms of Use</a>.</span>
+        </label>
+
+        <button type="submit" class="hero-btn-primary button-full" style="justify-content:center;">Create My Future Space →</button>
+      </form>
+
+      <p class="auth-switch">Already have an account? <a class="inline-link" href="{{ url_for('auth.login', next=next_url, intent=intent) }}">Sign in</a></p>
+      <p class="auth-continue-link"><a href="{{ next_url or url_for('courses.courses_index') }}">Continue exploring without an account →</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

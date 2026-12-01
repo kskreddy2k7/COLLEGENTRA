@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Saved Comparisons — My Future Space{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="MY FUTURE SPACE · DECISION STUDIO",
+  title_html="Saved College <em>Comparisons</em>",
+  subtitle="Re-open your weighted side-by-side college comparisons anytime.",
+  image_file="hero-campus.jpg",
+  breadcrumb_html='<a href="' ~ url_for('student.my_future') ~ '">← My Future Space</a>'
+) }}
+<section class="section">
+  {% if comparisons %}
+  <div class="cards-grid-2">
+    {% for item in comparisons %}
+    <article class="detail-card">
+      <span class="kicker">SAVED COMPARISON</span>
+      <h3>{{ item.session.title }}</h3>
+      <ul class="clean-list">
+        {% for col in item.colleges %}<li>{{ col.college_name }} ({{ col.state | display_val }})</li>{% endfor %}
+      </ul>
+      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <a class="button button-dark btn-sm"
+           href="{{ url_for('comparison.compare_colleges',
+              c1=item.colleges[0].slug if item.colleges|length > 0 else '',
+              c2=item.colleges[1].slug if item.colleges|length > 1 else '',
+              c3=item.colleges[2].slug if item.colleges|length > 2 else '',
+              c4=item.colleges[3].slug if item.colleges|length > 3 else '') }}">Re-open in Decision Studio →</a>
+        <form method="post" action="{{ url_for('student.delete_comparison', comparison_id=item.session.comparison_id) }}" style="display:inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="button button-ghost btn-sm">Delete</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state-box"><h3>No saved comparisons yet</h3><p>Compare colleges in the Decision Studio and save your shortlist.</p><a class="button button-dark" href="{{ url_for('comparison.compare_colleges') }}">Open Decision Studio →</a></div>
+  {% endif %}
+</section>
+{% endblock %}

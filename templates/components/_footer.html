@@ -1,0 +1,56 @@
+<footer class="site-footer-rich">
+  <div class="footer-grid">
+    <div class="footer-about">
+      <a class="brand footer-brand" href="{{ url_for('home.home') }}">
+        {% if brand_assets.has_logo %}
+          <img class="brand-logo-img" style="display:block;width:36px;height:36px;" src="{{ url_for('static', filename='images/collegentra-emblem-transparent.png') }}" alt="COLLEGENTRA emblem">
+        {% else %}
+          <span class="brand-seal-placeholder" aria-hidden="true">C</span>
+        {% endif %}
+        <span>COLLEGENTRA</span>
+      </a>
+      <p class="footer-tagline">Your Future. Your Choice. Your College.</p>
+      <p class="footer-desc">Understand before you choose. Choose without regret. Built for Indian students and families exploring undergraduate education calmly and transparently.</p>
+    </div>
+    <div>
+      <h4>Learn First</h4>
+      <ul>
+        <li><a href="{{ url_for('courses.explore_map') }}">Visual Course Map</a></li>
+        <li><a href="{{ url_for('education.degrees_index') }}">Understand Degrees</a></li>
+        <li><a href="{{ url_for('courses.courses_index') }}">Course Explorer</a></li>
+        <li><a href="{{ url_for('courses.compare_courses_view') }}">Compare Courses</a></li>
+        <li><a href="{{ url_for('careers.careers_index') }}">Career Explorer</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Colleges &amp; Decisions</h4>
+      <ul>
+        <li><a href="{{ url_for('home.discover') }}">Guided Discovery</a></li>
+        <li><a href="{{ url_for('colleges.colleges_index') }}">College Directory</a></li>
+        <li><a href="{{ url_for('comparison.compare_colleges') }}">Decision Studio</a></li>
+        <li><a href="{{ url_for('admissions.admissions_index') }}">Admissions &amp; Counselling</a></li>
+        <li><a href="{{ url_for('admissions.scholarships_index') }}">Scholarships</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Your Space</h4>
+      <ul>
+        <li><a href="{{ url_for('ai_guide.ai_guide_page', context=request.path) }}">COLLEGENTRA AI Guide</a></li>
+        {% if current_user.is_authenticated %}
+          <li><a href="{{ url_for('student.my_future') }}">My Future Space</a></li>
+          <li><a href="{{ url_for('student.my_applications') }}">Application Tracker</a></li>
+        {% else %}
+          <li><a href="{{ url_for('auth.login') }}">Student Sign In</a></li>
+          <li><a href="{{ url_for('auth.register') }}">Create Free Account</a></li>
+        {% endif %}
+          <li><a href="{{ url_for('auth.privacy') }}">Privacy Policy</a></li>
+          <li><a href="{{ url_for('auth.terms') }}">Terms of Use</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>Understand first. Choose confidently.</span>
+    <span>No fake placements · No paid rankings · Evidence-backed college records</span>
+    <span>© <span id="year"></span> COLLEGENTRA</span>
+  </div>
+</footer>
