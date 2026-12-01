@@ -143,7 +143,11 @@ def ensure_brand_assets(static_dir: Path) -> dict[str, bool]:
     trans = images_dir / "collegentra-emblem-transparent.png"
 
     if source and (not trans.exists() or source.stat().st_mtime > trans.stat().st_mtime):
-        process_logo(source, static_dir)
+        try:
+            process_logo(source, static_dir)
+        except OSError:
+            # Ignore on read-only serverless deployments where derived assets are already bundled
+            pass
 
     return {
         "has_logo": trans.exists() or source is not None,

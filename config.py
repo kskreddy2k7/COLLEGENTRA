@@ -9,6 +9,8 @@ from datetime import timedelta
 
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
+IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
+TMP_BASE = Path("/tmp") / "collegentra"
 
 
 def _resolve_path(raw: str | None, default_rel: str) -> Path:
@@ -22,6 +24,7 @@ class Config:
     """Base configuration loaded from environment variables."""
 
     BASE_DIR = BASE_DIR
+    IS_VERCEL = IS_VERCEL
     SECRET_KEY = os.environ.get("SECRET_KEY", "collegentra-dev-secret-change-in-production")
     TEMPLATES_AUTO_RELOAD = True
     SEND_FILE_MAX_AGE_DEFAULT = 0
@@ -49,14 +52,23 @@ class Config:
     SMTP_FROM = os.environ.get("SMTP_FROM", "").strip() or os.environ.get("SMTP_USER", "").strip()
     SMTP_USE_TLS = os.environ.get("SMTP_USE_TLS", "1") == "1"
 
-    DATABASE_PATH = _resolve_path(os.environ.get("DATABASE_PATH"), "database/collegentra.db")
+    DATABASE_PATH = (
+        Path(os.environ["DATABASE_PATH"])
+        if os.environ.get("DATABASE_PATH")
+        else (TMP_BASE / "collegentra.db" if IS_VERCEL else BASE_DIR / "database" / "collegentra.db")
+    )
     SQLALCHEMY_DATABASE_URI = f"sqlite:///{DATABASE_PATH.as_posix()}"
 
+    PUBLIC_SEED_DB_PATH = BASE_DIR / "data" / "public_seed.db"
     EXCEL_MASTER_PATH = _resolve_path(
         os.environ.get("EXCEL_MASTER_PATH"), "data/COLLEGENTRA_ALL_INDIA_COMPLETE_DATABASE.xlsx"
     )
     EXCEL_FALLBACK_PATH = BASE_DIR / "data" / "collegentra_master.xlsx"
-    EXCEL_TEMPLATE_PATH = BASE_DIR / "data" / "templates" / "collegentra_master_template.xlsx"
+    EXCEL_TEMPLATE_PATH = (
+        TMP_BASE / "collegentra_master_template.xlsx"
+        if IS_VERCEL
+        else BASE_DIR / "data" / "templates" / "collegentra_master_template.xlsx"
+    )
 
     # Read-only Google Sheets CSV Export Synchronisation (no Google Cloud / OAuth required)
     GOOGLE_SHEETS_SPREADSHEET_ID = os.environ.get(
@@ -67,8 +79,8 @@ class Config:
         f"https://docs.google.com/spreadsheets/d/{GOOGLE_SHEETS_SPREADSHEET_ID}/edit",
     ).strip()
     GOOGLE_SHEETS_TIMEOUT_SECONDS = int(os.environ.get("GOOGLE_SHEETS_TIMEOUT_SECONDS", "25"))
-    SYNC_REPORTS_DIR = BASE_DIR / "data" / "sync_reports"
-    DB_BACKUPS_DIR = BASE_DIR / "database" / "backups"
+    SYNC_REPORTS_DIR = TMP_BASE / "sync_reports" if IS_VERCEL else BASE_DIR / "data" / "sync_reports"
+    DB_BACKUPS_DIR = TMP_BASE / "backups" if IS_VERCEL else BASE_DIR / "database" / "backups"
     EDUCATIONAL_CONTENT_DIR = BASE_DIR / "data" / "educational_content"
 
     # Configurable exclusion list for main directory (default: IIT, NIT, IIIT)

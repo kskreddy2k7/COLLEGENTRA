@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -43,14 +44,22 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
     )
 
     db_path = Path(app.config["DATABASE_PATH"])
+    seed_db_path = Path(app.config.get("PUBLIC_SEED_DB_PATH", ""))
+    if not app.config.get("TESTING") and not db_path.exists() and seed_db_path and seed_db_path.exists():
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(seed_db_path, db_path)
+
     db_manager = DatabaseManager(db_path)
     db_manager.init_schema()
     seed_educational_content(db_manager)
 
-    # Ensure empty import template exists if not yet created (never creates fake collegentra_master.xlsx)
+    # Ensure empty import template exists if writable (skip safely on read-only serverless bundles)
     template_path = Path(app.config["EXCEL_TEMPLATE_PATH"])
     if not template_path.exists():
-        create_master_template(template_path)
+        try:
+            create_master_template(template_path)
+        except OSError:
+            pass
 
     app.extensions["db_manager"] = db_manager
 
