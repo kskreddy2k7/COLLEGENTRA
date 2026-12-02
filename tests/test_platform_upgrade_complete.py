@@ -208,6 +208,11 @@ def test_accessibility_decision_flow_and_guided_tour_assets(client):
     # Footer visitor last-updated stamp
     assert "Information last updated:" in html
 
+    # Clean /robots.txt for SEO 100
+    rob = client.get("/robots.txt")
+    assert rob.status_code == 200
+    assert "User-agent: *" in rob.get_data(as_text=True)
+
     # Deferred CSRF token endpoint stays private, no-store
     csrf_resp = client.get("/api/csrf-token")
     assert csrf_resp.status_code == 200

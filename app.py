@@ -294,6 +294,14 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
     app.register_blueprint(support_bp)
     app.register_blueprint(public_data_bp)
 
+    @app.route("/robots.txt")
+    def robots_txt():
+        body = "User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /my-future/\n"
+        resp = make_response(body, 200)
+        resp.headers["Content-Type"] = "text/plain; charset=utf-8"
+        resp.headers["Cache-Control"] = "public, max-age=86400, s-maxage=86400"
+        return resp
+
     @app.route("/api/csrf-token")
     def issue_csrf_token():
         resp = make_response(jsonify({"csrf_token": get_csrf_token()}), 200)
