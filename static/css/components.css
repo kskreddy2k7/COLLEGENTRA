@@ -239,11 +239,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  gap: 8px;
+  min-height: 40px;
   border-radius: 99px;
-  padding: 12px 22px;
+  padding: 10px 20px;
   font-weight: 700;
   font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
   transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
 }
 
@@ -252,15 +256,23 @@
   box-shadow: var(--shadow-card);
 }
 
+.button:disabled,
+.button[aria-disabled="true"] {
+  opacity: 0.56;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
 .button-amber,
 .button-lime {
-  background: linear-gradient(135deg, #F5A623 0%, #DF8619 100%);
-  color: var(--white);
+  background: linear-gradient(135deg, #F5A623 0%, #E9B64F 100%);
+  color: #2F1A0D;
 }
 
 .button-amber:hover,
 .button-lime:hover {
-  background: linear-gradient(135deg, #E9B64F 0%, #C96719 100%);
+  background: linear-gradient(135deg, #E9B64F 0%, #F5A623 100%);
 }
 
 .button-dark {
@@ -2270,21 +2282,20 @@
   }
 }
 
-/* Featured National Colleges Section & Tier Explanation Strip */
+/* Two Distinct College Card Systems: Tier 1 Spotlight vs Tier 2/3 Standard Cards */
 .featured-colleges-band {
-  padding: 28px 6% 32px;
+  padding: 32px 6% 36px;
   background: var(--ivory);
   border-bottom: 1px solid var(--line);
 }
-.college-results-area ~ *,
 .section > .featured-colleges-band {
-  padding: 24px 0 28px;
+  padding: 20px 0 30px;
   background: transparent;
   border-bottom: 0;
 }
 .featured-band-inner {
   max-width: 1220px;
-  margin: auto;
+  margin-inline: auto;
 }
 .freshness-pill-note {
   display: inline-block;
@@ -2301,7 +2312,7 @@
   border: 1px solid var(--gold-border);
   border-radius: 14px;
   padding: 12px 16px;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
   font-size: 13px;
   line-height: 1.55;
   color: var(--text);
@@ -2312,28 +2323,94 @@
 .featured-colleges-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  gap: 20px;
+  align-items: stretch;
 }
 .featured-college-card {
   background: var(--white);
   border: 1.5px solid var(--gold-border);
-  border-radius: 20px;
+  border-radius: 22px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  box-shadow: 0 10px 26px rgba(113, 57, 31, 0.06);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.featured-college-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 34px rgba(113, 57, 31, 0.12);
+}
+.featured-college-card.spotlight-tier-1 {
+  border: 2px solid rgba(233, 182, 79, 0.78);
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFBF2 100%);
+  box-shadow: 0 16px 38px rgba(113, 57, 31, 0.1);
+}
+.featured-college-card.spotlight-tier-1:hover {
+  border-color: var(--amber);
+}
+.spotlight-media {
+  position: relative;
+  width: 100%;
+  height: 168px;
+  background: var(--sand);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.spotlight-media picture,
+.spotlight-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.spotlight-media-badges {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.spotlight-pill {
+  background: rgba(86, 41, 20, 0.92);
+  color: var(--ivory);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 4px 10px;
+  border-radius: 99px;
+  border: 1px solid rgba(233, 182, 79, 0.6);
+}
+.spotlight-pill-soft {
+  background: #FFF6E0;
+  color: var(--saffron-text);
+  border: 1px solid var(--champagne);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 99px;
+}
+.fc-card-body {
   padding: 18px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  box-shadow: 0 10px 26px rgba(113, 57, 31, 0.06);
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  gap: 11px;
+  flex: 1 1 auto;
 }
-.featured-college-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 32px rgba(113, 57, 31, 0.1);
+.fc-standard-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
 }
 .fc-card-top h3 {
-  margin: 8px 0 3px;
-  font-size: 16.5px;
-  line-height: 1.32;
+  margin: 6px 0 3px;
+  font-size: 17px;
+  line-height: 1.3;
   color: var(--cocoa);
+  overflow-wrap: anywhere;
 }
 .fc-card-top h3 a {
   color: var(--cocoa);
@@ -2346,39 +2423,92 @@
 .fc-why {
   margin: 0;
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.52;
   color: var(--text);
 }
 .fc-meta-block {
   display: grid;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 14px;
+  gap: 9px;
+  margin-top: auto;
+}
+.fc-meta-full {
+  padding: 8px 11px;
+  border-radius: 12px;
   background: var(--ivory);
   border: 1px solid var(--line);
-  margin-top: auto;
+}
+.fc-highlight-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.fc-stat-panel {
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: #FFF8EA;
+  border: 1px solid rgba(233, 182, 79, 0.45);
+  min-width: 0;
+}
+.fc-scholarship-line {
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: #F4F5E5;
+  border: 1px solid #D5DAB0;
 }
 .fc-meta-block small {
   display: block;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 10.5px;
+  font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--saffron-text);
+  margin-bottom: 2px;
 }
 .fc-meta-block strong {
   display: block;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--cocoa);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 .fc-actions {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
-  padding-top: 2px;
+  padding-top: 4px;
 }
-@media (max-width: 1040px) {
+.fc-actions .button {
+  flex: 1 1 120px;
+}
+
+/* Standard Directory Cards Differentiated by Tier */
+.college-thumb-img {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  object-fit: cover;
+  flex: 0 0 52px;
+  border: 1px solid var(--gold-border);
+}
+.college-card-tier-1 {
+  border: 1.5px solid rgba(233, 182, 79, 0.78);
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFBF2 100%);
+}
+.college-card-tier-2 {
+  border: 1.5px solid var(--gold-border);
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFDF8 100%);
+}
+.college-card-tier-3 {
+  border: 1px solid var(--line);
+  border-top: 3px solid rgba(104, 111, 30, 0.55);
+  background: var(--white);
+}
+.college-card h3 {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
   .featured-colleges-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2388,6 +2518,12 @@
     padding: 22px 4.5% 24px;
   }
   .featured-colleges-grid {
+    grid-template-columns: 1fr;
+  }
+  .spotlight-media {
+    height: 152px;
+  }
+  .fc-highlight-panels {
     grid-template-columns: 1fr;
   }
 }

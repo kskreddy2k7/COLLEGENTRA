@@ -225,16 +225,21 @@
           {% set col = item.college %}
           {% set profile_url = url_for('colleges.college_detail', slug=col.slug, back=back_query_url) %}
           {% set initials = ((col.short_name or col.college_name)[:2] | upper) %}
-          <article class="college-card college-card-premium reveal-on-scroll" data-card-href="{{ profile_url }}">
+          {% set tier_slug = ((col.collegentra_tier or 'tier-3') | lower | replace(' ', '-')) %}
+          <article class="college-card college-card-premium college-card-{{ tier_slug }} reveal-on-scroll" data-card-href="{{ profile_url }}">
             <div class="college-card-header">
-              <div class="college-emblem-badge" aria-hidden="true">{{ initials }}</div>
+              {% if col.image_url %}
+                <img class="college-thumb-img" src="{{ col.image_url }}" alt="{{ col.college_name }}" width="52" height="52" loading="lazy" decoding="async">
+              {% else %}
+                <div class="college-emblem-badge" aria-hidden="true">{{ initials }}</div>
+              {% endif %}
               <div class="college-title-block">
                 <div class="college-badge-row">
                   {% if col.collegentra_tier %}
-                    <span class="tier-pill tier-{{ col.collegentra_tier | lower | replace(' ', '-') }}">{{ col.collegentra_tier }}</span>
+                    <span class="tier-pill tier-{{ tier_slug }}">{{ col.collegentra_tier }}</span>
                   {% endif %}
                   {% if col.nirf_rank %}
-                    <span class="pill-soft">NIRF #{{ col.nirf_rank }}</span>
+                    <span class="pill-soft">NIRF #{{ col.nirf_rank }}{% if col.nirf_year %} ({{ col.nirf_year }}){% endif %}</span>
                   {% endif %}
                   <span class="badge badge-{{ col.verification_status | lower | replace(' ', '-') }}">{{ col.verification_status }}</span>
                 </div>
@@ -265,7 +270,7 @@
 
             <div class="college-metrics">
               <div>
-                <small>{% if item.official_min_fee %}Verified Tuition / yr{% else %}Indicative Tuition{% endif %}</small>
+                <small>{% if item.official_min_fee %}Annual Tuition Fee{% else %}Indicative Tuition Fee{% endif %}</small>
                 <b>
                   {% if item.official_min_fee %}
                     {{ item.official_min_fee | inr }}{% if item.official_max_fee and item.official_max_fee != item.official_min_fee %} – {{ item.official_max_fee | inr }}{% endif %}
@@ -281,7 +286,7 @@
                 <b>{{ item.courses_count if item.courses_count else 'See profile' }}</b>
               </div>
               <div>
-                <small>{% if item.verified_median %}Verified Median{% else %}Placement Data{% endif %}</small>
+                <small>Median Placement Salary</small>
                 <b>{% if item.verified_median %}{{ item.verified_median | inr }} <small>({{ item.median_year }})</small>{% else %}Not published{% endif %}</b>
               </div>
             </div>
@@ -297,7 +302,7 @@
             {% endif %}
 
             <div class="college-card-actions">
-              <a class="button button-amber btn-sm" href="{{ profile_url }}">View Full Info (A–I) →</a>
+              <a class="button button-amber btn-sm" href="{{ profile_url }}">View Profile →</a>
               <a class="button button-outline btn-sm" href="{{ url_for('comparison.compare_colleges', c1=col.slug) }}">Compare ⇄</a>
               {% if current_user.is_authenticated and col.college_id not in saved_ids %}
               <form method="post" action="{{ url_for('student.save_college') }}" style="display:inline;">

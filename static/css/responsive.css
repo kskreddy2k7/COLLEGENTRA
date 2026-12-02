@@ -173,6 +173,14 @@
   .contextual-help-actions {
     width: 100%;
   }
+  .site-footer-rich {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+  .table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
   .global-help-trigger {
     right: 14px;
     bottom: calc(14px + env(safe-area-inset-bottom, 0px));

@@ -4,11 +4,11 @@
   <div class="featured-band-inner">
     <div class="section-heading" style="margin-bottom:18px;">
       <div>
-        <div class="eyebrow dark-eyebrow">CURATED FIRST-PAGE SELECTION · NATIONALLY RECOGNIZED INSTITUTIONS</div>
-        <h2 id="featured-colleges-heading">Featured Colleges Across India</h2>
+        <div class="eyebrow dark-eyebrow">COLLEGENTRA SPOTLIGHT</div>
+        <h2 id="featured-colleges-heading">Colleges Worth Exploring</h2>
       </div>
-      <div style="max-width:480px;">
-        <p style="margin:0 0 8px;">Leading non-medical universities and institutes commonly shortlisted by families across India — selected cleanly from the official Google Sheets master index.</p>
+      <div style="max-width:500px;">
+        <p style="margin:0 0 8px;">Explore well-known colleges across India and understand their courses, fees, admissions and opportunities.</p>
         {% if freshness_updated_label %}
         <span class="freshness-pill-note js-live-updated-stamp" data-freshness-label>Information last updated: {{ freshness_updated_label }}</span>
         {% endif %}
@@ -25,52 +25,100 @@
     <div class="featured-colleges-grid" data-live-featured-grid>
       {% for item in featured_colleges %}
       {% set col = item.college %}
+      {% set is_tier1 = ((col.collegentra_tier or '') | upper) == 'TIER 1' %}
+      {% set tier_slug = ((col.collegentra_tier or 'tier-2') | lower | replace(' ', '-')) %}
       {% set profile_url = url_for('colleges.college_detail', slug=col.slug, back=back_query_url) %}
-      <article class="featured-college-card" data-college-id="{{ col.college_id }}" data-card-href="{{ profile_url }}">
-        <div class="fc-card-top">
-          <div class="college-badge-row">
-            {% if col.collegentra_tier %}
-              <span class="tier-pill tier-{{ col.collegentra_tier | lower | replace(' ', '-') }}">{{ col.collegentra_tier }}</span>
+      {% set initials = ((col.short_name or col.college_name)[:2] | upper) %}
+      <article class="featured-college-card {% if is_tier1 %}spotlight-tier-1{% else %}standard-college-card standard-{{ tier_slug }}{% endif %}" data-college-id="{{ col.college_id }}" data-card-href="{{ profile_url }}">
+        {% if is_tier1 %}
+          <div class="spotlight-media">
+            {% if col.image_url %}
+              <img src="{{ col.image_url }}" alt="{{ col.college_name }} campus" width="640" height="240" loading="lazy" decoding="async">
+            {% else %}
+              <picture>
+                <source media="(max-width: 680px)" type="image/webp" srcset="{{ url_for('static', filename='illustrations/hero-campus-mobile.webp') }}">
+                <source type="image/webp" srcset="{{ url_for('static', filename='illustrations/hero-campus.webp') }}">
+                <img src="{{ url_for('static', filename='illustrations/hero-campus.jpg') }}" alt="{{ col.college_name }} campus view" width="640" height="240" loading="lazy" decoding="async">
+              </picture>
             {% endif %}
-            {% if col.nirf_rank %}
-              <span class="pill-soft">NIRF #{{ col.nirf_rank }}{% if col.nirf_year %} ({{ col.nirf_year }}){% endif %}</span>
-            {% endif %}
-            <span class="badge badge-{{ col.verification_status | lower | replace(' ', '-') }}" data-live-verif>{{ col.verification_status }}</span>
+            <div class="spotlight-media-badges">
+              <span class="spotlight-pill">COLLEGENTRA SPOTLIGHT</span>
+              <span class="tier-pill tier-tier-1">TIER 1</span>
+            </div>
           </div>
-          <h3><a href="{{ profile_url }}">{{ col.college_name }}</a></h3>
-          <p class="fc-location">{{ col.city | display_val }}{% if col.state %}, {{ col.state }}{% endif %}</p>
-        </div>
-
-        {% if col.featured_reason %}
-        <p class="fc-why" data-live-reason>{{ col.featured_reason | truncate(128) }}</p>
         {% endif %}
 
-        <div class="fc-meta-block">
-          {% set strength_text = col.course_strengths or (item.departments | join(' · ')) %}
-          {% if strength_text %}
-          <div><small>Key Course Strengths</small><strong>{{ strength_text | truncate(72) }}</strong></div>
-          {% endif %}
-          {% if item.entrance_summary %}
-          <div><small>Entrance Route</small><strong>{{ item.entrance_summary | truncate(58) }}</strong></div>
-          {% endif %}
-          <div>
-            <small>Fee &amp; Placement Evidence</small>
-            <strong>
-              {% if item.official_min_fee %}
-                Tuition {{ item.official_min_fee | inr }}
-              {% else %}
-                Official fee link on profile
-              {% endif %}
-              {% if item.verified_median %}
-                · Median {{ item.verified_median | inr }}
-              {% endif %}
-            </strong>
+        <div class="fc-card-body">
+          <div class="fc-card-top {% if not is_tier1 %}fc-standard-head{% endif %}">
+            {% if not is_tier1 %}
+              <div class="college-emblem-badge" aria-hidden="true">{{ initials }}</div>
+            {% endif %}
+            <div class="college-title-block">
+              <div class="college-badge-row">
+                {% if not is_tier1 %}
+                  <span class="spotlight-pill-soft">Featured</span>
+                  {% if col.collegentra_tier %}
+                    <span class="tier-pill tier-{{ tier_slug }}">{{ col.collegentra_tier }}</span>
+                  {% endif %}
+                {% endif %}
+                {% if col.nirf_rank %}
+                  <span class="pill-soft">NIRF #{{ col.nirf_rank }}{% if col.nirf_category %} · {{ col.nirf_category | truncate(28) }}{% endif %}{% if col.nirf_year %} ({{ col.nirf_year }}){% endif %}</span>
+                {% endif %}
+                <span class="badge badge-{{ col.verification_status | lower | replace(' ', '-') }}" data-live-verif>{{ col.verification_status }}</span>
+              </div>
+              <h3><a href="{{ profile_url }}">{{ col.college_name }}</a></h3>
+              <p class="fc-location">{{ col.city | display_val }}{% if col.state %}, {{ col.state }}{% endif %}</p>
+            </div>
           </div>
-        </div>
 
-        <div class="fc-actions">
-          <a class="button button-amber btn-sm" href="{{ profile_url }}">View Profile →</a>
-          <a class="button button-outline btn-sm" href="{{ url_for('comparison.compare_colleges', c1=col.slug) }}">Compare ⇄</a>
+          {% if col.featured_reason %}
+          <p class="fc-why" data-live-reason>{{ col.featured_reason | truncate(128) }}</p>
+          {% endif %}
+
+          <div class="fc-meta-block">
+            {% set strength_text = col.course_strengths or (item.departments | join(' · ')) %}
+            {% if strength_text %}
+            <div class="fc-meta-full"><small>Main Course Strengths</small><strong>{{ strength_text | truncate(78) }}</strong></div>
+            {% endif %}
+            {% if item.entrance_summary %}
+            <div class="fc-meta-full"><small>Entrance Examination</small><strong>{{ item.entrance_summary | truncate(64) }}</strong></div>
+            {% endif %}
+            <div class="fc-highlight-panels">
+              <div class="fc-stat-panel">
+                <small>Annual Tuition Fee</small>
+                <strong>
+                  {% if item.official_min_fee %}
+                    {{ item.official_min_fee | inr }}
+                  {% elif item.min_fee %}
+                    {{ item.min_fee | inr }} est.
+                  {% else %}
+                    See official profile
+                  {% endif %}
+                </strong>
+              </div>
+              <div class="fc-stat-panel">
+                <small>Median Placement Salary</small>
+                <strong>
+                  {% if item.verified_median %}
+                    {{ item.verified_median | inr }}{% if item.median_year %} ({{ item.median_year }}){% endif %}
+                  {% else %}
+                    Check official report
+                  {% endif %}
+                </strong>
+              </div>
+            </div>
+            {% if item.scholarship_highlight %}
+            <div class="fc-scholarship-line">
+              <small>Verified Scholarship</small>
+              <strong>{{ item.scholarship_highlight | truncate(68) }}{% if item.scholarships_count > 1 %} (+{{ item.scholarships_count - 1 }} more){% endif %}</strong>
+            </div>
+            {% endif %}
+          </div>
+
+          <div class="fc-actions">
+            <a class="button button-amber btn-sm" href="{{ profile_url }}">View Profile →</a>
+            <a class="button button-outline btn-sm" href="{{ url_for('comparison.compare_colleges', c1=col.slug) }}">Compare ⇄</a>
+          </div>
         </div>
       </article>
       {% endfor %}

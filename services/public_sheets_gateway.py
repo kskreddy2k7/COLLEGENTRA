@@ -446,6 +446,10 @@ def _sqlite_fallback_for_domain(domain: str, db_manager: DatabaseManager) -> lis
                     "featured_label": c.featured_label,
                     "featured_reason": c.featured_reason,
                     "course_strengths": c.course_strengths or c.departments_summary,
+                    "tier_reason": c.tier_reason,
+                    "nirf_category": c.nirf_category,
+                    "nirf_year": c.nirf_year,
+                    "image_url": c.image_url,
                 }
                 for c in session.execute(select(College)).scalars().all()
             ]

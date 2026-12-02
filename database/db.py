@@ -58,7 +58,7 @@ class DatabaseManager:
                     row[1]
                     for row in raw_conn.execute("PRAGMA table_info(colleges)").fetchall()
                 }
-                if "context_state_json" in cs_cols and "is_featured" in col_cols:
+                if "context_state_json" in cs_cols and "is_featured" in col_cols and "image_url" in col_cols:
                     return
 
             sql = SCHEMA_PATH.read_text(encoding="utf-8")
@@ -111,6 +111,7 @@ class DatabaseManager:
                     ("featured_label", "TEXT"),
                     ("featured_reason", "TEXT"),
                     ("course_strengths", "TEXT"),
+                    ("image_url", "TEXT"),
                 ],
                 "campuses": [
                     ("contact", "TEXT"),

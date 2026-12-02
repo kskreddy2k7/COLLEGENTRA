@@ -122,6 +122,7 @@ class College(Base):
     featured_label: Mapped[str | None] = mapped_column(String)
     featured_reason: Mapped[str | None] = mapped_column(Text)
     course_strengths: Mapped[str | None] = mapped_column(Text)
+    image_url: Mapped[str | None] = mapped_column(String)
     source_id: Mapped[str | None] = mapped_column(ForeignKey("sources.source_id"))
     verification_status: Mapped[str] = mapped_column(String, default="Awaiting verification")
     last_verified_date: Mapped[str | None] = mapped_column(String)

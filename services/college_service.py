@@ -335,11 +335,12 @@ def search_colleges(
     colleges = list(session.execute(stmt).scalars().all())
     college_ids = [c.college_id for c in colleges]
 
-    # Preload summary metrics (campuses, departments, official vs indicative fees, placements, exams)
+    # Preload summary metrics (campuses, departments, official vs indicative fees, placements, scholarships)
     camp_map: dict[str, list[Campus]] = {cid: [] for cid in college_ids}
     dept_map: dict[str, list[Department]] = {cid: [] for cid in college_ids}
     cc_map: dict[str, list[CollegeCourse]] = {cid: [] for cid in college_ids}
     pl_map: dict[str, list[PlacementReport]] = {cid: [] for cid in college_ids}
+    sch_map: dict[str, list[Scholarship]] = {cid: [] for cid in college_ids}
     official_fee_map: dict[str, list[float]] = {cid: [] for cid in college_ids}
     all_fee_map: dict[str, list[float]] = {cid: [] for cid in college_ids}
 
@@ -356,6 +357,10 @@ def search_colleges(
             .order_by(PlacementReport.reporting_year.desc())
         ).scalars().all():
             pl_map.setdefault(pr.college_id, []).append(pr)
+        for sc in session.execute(
+            select(Scholarship).where(Scholarship.college_id.in_(college_ids))
+        ).scalars().all():
+            sch_map.setdefault(sc.college_id, []).append(sc)
         for fr in session.execute(
             select(FeeRecord).where(FeeRecord.college_id.in_(college_ids))
         ).scalars().all():
@@ -396,6 +401,9 @@ def search_colleges(
                 median_year = pr.reporting_year
                 break
 
+        sch_list = sch_map.get(c.college_id, [])
+        scholarship_highlight = sch_list[0].scholarship_name if sch_list else None
+
         pref_score = 0.0
         if preferences:
             w_pl = preferences.get("placements", 25)
@@ -425,6 +433,8 @@ def search_colleges(
                 "latest_placement": latest_pr,
                 "verified_median": verified_median,
                 "median_year": median_year,
+                "scholarships_count": len(sch_list),
+                "scholarship_highlight": scholarship_highlight,
                 "pref_score": pref_score,
             }
         )

@@ -138,6 +138,9 @@ COLUMN_ALIASES: dict[str, dict[str, str]] = {
         "featured_label": "featured_label",
         "featured_reason": "featured_reason",
         "course_strengths": "course_strengths",
+        "image_url": "image_url",
+        "campus_image": "image_url",
+        "photo_url": "image_url",
     },
     "Campuses": {
         "institution_id": "college_id",

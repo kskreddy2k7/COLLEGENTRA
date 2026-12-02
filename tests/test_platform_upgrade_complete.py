@@ -323,17 +323,22 @@ def test_featured_colleges_priority_no_duplication_and_dynamic_order(test_app):
 
     client = test_app.test_client()
 
-    # Homepage shows Featured Colleges Across India with zero fake star ratings
+    # Homepage shows COLLEGENTRA SPOTLIGHT -> Colleges Worth Exploring with zero fake star ratings
     home_html = client.get("/").get_data(as_text=True)
-    assert "Featured Colleges Across India" in home_html
+    assert "COLLEGENTRA SPOTLIGHT" in home_html
+    assert "Colleges Worth Exploring" in home_html
+    assert "spotlight-tier-1" in home_html
     assert "Zenith National Institute" in home_html
+    assert "Annual Tuition Fee" in home_html
+    assert "Median Placement Salary" in home_html
     assert "out of 5" not in home_html
 
-    # /colleges default view puts Featured Showcase at top and excludes showcased cards from lower grid (no duplication!)
+    # /colleges default view puts Spotlight Showcase at top and excludes showcased cards from lower grid (no duplication!)
     dir_html = client.get("/colleges").get_data(as_text=True)
-    assert "Featured Colleges Across India" in dir_html
+    assert "Colleges Worth Exploring" in dir_html
     assert "More Colleges Across India (Tier 1, Tier 2 &amp; Tier 3)" in dir_html
     assert dir_html.count("data-college-id=\"COL-F-002\"") == 1
+    assert "college-card-tier-3" in dir_html
     assert "Tier 2" in dir_html or "TIER 2" in dir_html
     assert "TIER 3" in dir_html
 
@@ -369,3 +374,5 @@ def test_featured_colleges_priority_no_duplication_and_dynamic_order(test_app):
     )
     dir_updated = client.get("/colleges").get_data(as_text=True)
     assert dir_updated.index("Midland Regional University") < dir_updated.index("Zenith National Institute")
+    # Tier 2 featured institution gets standard-tier-2 treatment (never falsely labeled Tier 1!)
+    assert "standard-tier-2" in dir_updated

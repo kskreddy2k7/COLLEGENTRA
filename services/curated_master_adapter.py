@@ -486,6 +486,7 @@ def adapt_curated_master_frames(
                 "featured_label": feat_label,
                 "featured_reason": feat_reason,
                 "course_strengths": course_strengths,
+                "image_url": _clean_cell(rec.get("image_url")) if (_clean_cell(rec.get("image_url")) or "").startswith(("http://", "https://", "/static/")) else None,
                 "source_id": src_id,
                 "verification_status": overall_verif,
                 "last_verified_date": _clean_cell(rec.get("last_checked_date")) or "2026-12-02",

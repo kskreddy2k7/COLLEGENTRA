@@ -341,6 +341,7 @@ CREATE TABLE IF NOT EXISTS colleges (
     featured_label TEXT,
     featured_reason TEXT,
     course_strengths TEXT,
+    image_url TEXT,
     source_id TEXT REFERENCES sources(source_id) ON DELETE SET NULL,
     verification_status TEXT DEFAULT 'Awaiting verification',
     last_verified_date TEXT,
