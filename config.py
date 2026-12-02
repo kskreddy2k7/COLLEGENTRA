@@ -92,6 +92,8 @@ class Config:
         or "60"
     )
     GOOGLE_SHEETS_TIMEOUT_SECONDS = SYNC_TIMEOUT_SECONDS
+    AUTO_REFRESH_SECONDS = int(os.environ.get("AUTO_REFRESH_SECONDS", "300"))
+    ENABLE_AUTO_SHEETS_REFRESH = os.environ.get("ENABLE_AUTO_SHEETS_REFRESH", "1") == "1"
     SYNC_REPORTS_DIR = TMP_BASE / "sync_reports" if IS_VERCEL else BASE_DIR / "data" / "sync_reports"
     DB_BACKUPS_DIR = TMP_BASE / "backups" if IS_VERCEL else BASE_DIR / "database" / "backups"
     EDUCATIONAL_CONTENT_DIR = BASE_DIR / "data" / "educational_content"

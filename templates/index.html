@@ -5,8 +5,8 @@
   <link rel="preload"
         as="image"
         type="image/webp"
-        imagesrcset="{{ url_for('static', filename='illustrations/hero-campus-mobile.webp') }} 520w, {{ url_for('static', filename='illustrations/hero-campus.webp') }} 960w"
-        imagesizes="(max-width: 720px) 92vw, 560px"
+        imagesrcset="{{ url_for('static', filename='illustrations/hero-campus-mobile.webp') }} 480w, {{ url_for('static', filename='illustrations/hero-campus.webp') }} 820w"
+        imagesizes="(max-width: 720px) 92vw, 540px"
         fetchpriority="high">
 {% endblock %}
 {% block content %}
@@ -44,8 +44,8 @@
       <div class="hero-campus-frame">
         <picture>
           <source type="image/webp"
-                  srcset="{{ url_for('static', filename='illustrations/hero-campus-mobile.webp') }} 520w, {{ url_for('static', filename='illustrations/hero-campus.webp') }} 960w"
-                  sizes="(max-width: 720px) 92vw, 560px">
+                  srcset="{{ url_for('static', filename='illustrations/hero-campus-mobile.webp') }} 480w, {{ url_for('static', filename='illustrations/hero-campus.webp') }} 820w"
+                  sizes="(max-width: 720px) 92vw, 540px">
           <img class="hero-campus-img"
                src="{{ url_for('static', filename='illustrations/hero-campus.jpg') }}"
                alt="Sunlit university campus and golden meadow pathway"
@@ -59,7 +59,7 @@
         <div class="hero-emblem-badge">
           <picture>
             <source type="image/webp" srcset="{{ url_for('static', filename='images/collegentra-emblem-hero.webp') }}">
-            <img src="{{ url_for('static', filename='images/collegentra-emblem-hero.png') }}" alt="Official COLLEGENTRA emblem" width="44" height="44" decoding="async">
+            <img src="{{ url_for('static', filename='images/collegentra-emblem-hero.png') }}" alt="Official COLLEGENTRA emblem" width="48" height="48" decoding="async">
           </picture>
           <div>
             <b>COLLEGENTRA</b>
@@ -113,6 +113,28 @@
         <span class="sp-cta">Open Admissions Guide →</span>
       </a>
     </div>
+
+    <!-- PARENT-FRIENDLY 8-STEP DECISION FLOW -->
+    <nav class="decision-flow-band" aria-label="Step-by-step parent and student decision path">
+      <span class="decision-flow-label">YOUR CLEAR STEP-BY-STEP PATH:</span>
+      <div class="decision-flow-steps">
+        <a href="{{ url_for('home.discover') }}">1. Understand options</a>
+        <span aria-hidden="true">→</span>
+        <a href="{{ url_for('courses.courses_index') }}">2. Find courses you can study</a>
+        <span aria-hidden="true">→</span>
+        <a href="{{ url_for('careers.careers_index') }}">3. Learn about careers</a>
+        <span aria-hidden="true">→</span>
+        <a href="{{ url_for('colleges.colleges_index') }}">4. Find colleges</a>
+        <span aria-hidden="true">→</span>
+        <a href="{{ url_for('comparison.compare_colleges') }}">5. Compare college fees &amp; results</a>
+        <span aria-hidden="true">→</span>
+        <a href="{{ url_for('admissions.scholarships_index') }}">6. Check fees &amp; scholarships</a>
+        <span aria-hidden="true">→</span>
+        <a href="{{ url_for('admissions.admissions_index') }}">7. Check who can apply</a>
+        <span aria-hidden="true">→</span>
+        <a href="{{ url_for('ai_guide.ai_guide_page') }}">8. Decide with confidence</a>
+      </div>
+    </nav>
   </div>
 </section>
 
@@ -146,7 +168,7 @@
       {% endfor %}
     </div>
 
-    <div class="family-spotlight-stage" id="homeFamilyStage" aria-live="polite"></div>
+    <div class="family-spotlight-stage" id="homeFamilyStage" role="tabpanel" aria-live="polite"></div>
   </div>
   <script id="homeFamiliesJson" type="application/json">
     [
@@ -187,14 +209,14 @@
   </div>
 
   <div class="project-switcher" id="projectShowcase">
-    <div class="project-tabs" role="tablist">
-      <button type="button" class="project-tab active" data-proj="0">UPI &amp; Campus Cloud</button>
-      <button type="button" class="project-tab" data-proj="1">Smart Farm Sensor &amp; 5G</button>
-      <button type="button" class="project-tab" data-proj="2">EV Suspension &amp; Robot Arm</button>
-      <button type="button" class="project-tab" data-proj="3">Flood-Safe Bridge &amp; GIS</button>
-      <button type="button" class="project-tab" data-proj="4">Accessible App UX &amp; Civic Plan</button>
+    <div class="project-tabs" role="tablist" aria-label="Sample student projects">
+      <button type="button" class="project-tab active" role="tab" aria-selected="true" aria-controls="projectStage" data-proj="0">UPI &amp; Campus Cloud</button>
+      <button type="button" class="project-tab" role="tab" aria-selected="false" aria-controls="projectStage" data-proj="1">Smart Farm Sensor &amp; 5G</button>
+      <button type="button" class="project-tab" role="tab" aria-selected="false" aria-controls="projectStage" data-proj="2">EV Suspension &amp; Robot Arm</button>
+      <button type="button" class="project-tab" role="tab" aria-selected="false" aria-controls="projectStage" data-proj="3">Flood-Safe Bridge &amp; GIS</button>
+      <button type="button" class="project-tab" role="tab" aria-selected="false" aria-controls="projectStage" data-proj="4">Accessible App UX &amp; Civic Plan</button>
     </div>
-    <div class="project-stage" id="projectStage"></div>
+    <div class="project-stage" id="projectStage" role="tabpanel"></div>
   </div>
 </section>
 
@@ -378,7 +400,10 @@ document.addEventListener("DOMContentLoaded", () => {
   if (projStage && projTabs.length) {
     const renderProj = (idx) => {
       const p = projects[idx];
-      projTabs.forEach((t, i) => t.classList.toggle("active", i === idx));
+      projTabs.forEach((t, i) => {
+        t.classList.toggle("active", i === idx);
+        t.setAttribute("aria-selected", String(i === idx));
+      });
       projStage.innerHTML = `
         <div class="proj-grid">
           <div class="proj-main">

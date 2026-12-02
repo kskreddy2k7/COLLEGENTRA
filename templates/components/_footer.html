@@ -18,7 +18,7 @@
       </p>
     </div>
     <div>
-      <h4>Explore &amp; Learn</h4>
+      <h3>Explore &amp; Learn</h3>
       <ul>
         <li><a href="{{ url_for('courses.explore_map') }}">Visual Course Map</a></li>
         <li><a href="{{ url_for('education.degrees_index') }}">Understand Degrees</a></li>
@@ -28,7 +28,7 @@
       </ul>
     </div>
     <div>
-      <h4>Colleges &amp; Decisions</h4>
+      <h3>Colleges &amp; Decisions</h3>
       <ul>
         <li><a href="{{ url_for('home.discover') }}">Guided Discovery</a></li>
         <li><a href="{{ url_for('colleges.colleges_index') }}">College Directory</a></li>
@@ -38,7 +38,7 @@
       </ul>
     </div>
     <div>
-      <h4>Your Space</h4>
+      <h3>Your Space</h3>
       <ul>
         {% if current_user.is_authenticated %}
           <li><a href="{{ url_for('student.my_future') }}">My Dashboard</a></li>
@@ -52,9 +52,10 @@
       </ul>
     </div>
     <div class="footer-support-col">
-      <h4>NEED HELP?</h4>
+      <h3>NEED HELP?</h3>
       <p class="footer-support-note">Have a doubt or need clarity? We're happy to hear from you.</p>
       <ul>
+        <li><button type="button" class="footer-tour-replay js-restart-tour">Take a tour again</button></li>
         <li><a href="{{ url_for('ai_guide.ai_guide_page', context=request.path) }}">Ask COLLEGENTRA AI</a></li>
         <li><a href="{{ url_for('support.contact_support', page=request.path) }}">Contact the Team</a></li>
         <li><a href="{{ url_for('support.feedback_page') }}">Share Feedback</a></li>

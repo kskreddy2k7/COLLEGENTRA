@@ -61,7 +61,12 @@
       </div>
     </div>
     <div class="page-hero-art-card">
-      <img src="{{ url_for('static', filename='illustrations/hero-campus.jpg') }}" alt="{{ college.college_name }} campus illustration" loading="eager">
+      <picture>
+        <source type="image/webp"
+                srcset="{{ url_for('static', filename='illustrations/hero-campus-mobile.webp') }} 480w, {{ url_for('static', filename='illustrations/hero-campus.webp') }} 820w"
+                sizes="(max-width: 720px) 92vw, 480px">
+        <img src="{{ url_for('static', filename='illustrations/hero-campus.jpg') }}" alt="{{ college.college_name }} campus illustration" width="960" height="843" loading="eager" decoding="async">
+      </picture>
     </div>
   </div>
 </section>
@@ -174,7 +179,7 @@
               <th>Course &amp; Specialisation</th>
               <th>Campus Availability</th>
               <th>Duration</th>
-              <th>Eligibility &amp; Class 12 Subjects</th>
+              <th>Who can apply? (Class 12 Subjects)</th>
               <th>Min Marks</th>
               <th>Intake &amp; Status</th>
             </tr>
@@ -221,6 +226,9 @@
       <span class="accordion-chevron" aria-hidden="true">▾</span>
     </button>
     <div class="accordion-body" id="body-fees">
+      <div class="term-explainer-bar" role="note">
+        <strong>What Tuition Fee means:</strong> The amount charged for teaching and academic instruction. Hostel and mess charges may be extra.
+      </div>
       {% if official_fees %}
         <h3 style="margin-top:4px;">Verified / Published Official Fee Records ({{ official_fees | length }})</h3>
         <div class="table-scroll">
@@ -361,6 +369,9 @@
       <span class="accordion-chevron" aria-hidden="true">▾</span>
     </button>
     <div class="accordion-body" id="body-placements">
+      <div class="term-explainer-bar" role="note">
+        <strong>What Median Placement Salary means:</strong> The middle salary figure: half of the reported placed students are above it and half below it.
+      </div>
       {% if institution_placements %}
         <h3>Institution-Wide Placement Reports</h3>
         <div class="table-scroll">
@@ -480,7 +491,11 @@
           <dt>Approval Status</dt><dd>{{ college.approval_status | display_val('Not verified in spreadsheet') }}</dd>
           <dt>NAAC Grade</dt><dd>{{ college.naac_grade | display_val('Information not available') }}</dd>
           <dt>NBA Accreditation</dt><dd>{{ college.nba_accreditation | display_val('Information not available') }}</dd>
-          <dt>NIRF Ranking</dt><dd>{% if college.nirf_rank %}{{ college.nirf_category or 'Engineering/Univ' }} Rank #{{ college.nirf_rank }} ({{ college.nirf_year or 'Year not published' }}){% else %}Information not available{% endif %}</dd>
+          <dt>NIRF Ranking <button type="button" class="term-tip-btn" aria-expanded="false" aria-controls="tipNirf">?</button></dt>
+          <dd>
+            {% if college.nirf_rank %}{{ college.nirf_category or 'Engineering/Univ' }} Rank #{{ college.nirf_rank }} ({{ college.nirf_year or 'Year not published' }}){% else %}Information not available{% endif %}
+            <span class="term-tip-popover" id="tipNirf" hidden><strong>NIRF Rank:</strong> A position in the national ranking for a particular category and year.</span>
+          </dd>
           <dt>Overall Accreditation</dt><dd>{{ college.accreditation | display_val('Information not available') }}</dd>
         </dl>
         {% if accreditations %}

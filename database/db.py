@@ -41,9 +41,23 @@ class DatabaseManager:
 
     def init_schema(self) -> None:
         """Apply schema.sql idempotently and migrate additive columns safely."""
-        sql = SCHEMA_PATH.read_text(encoding="utf-8")
         raw_conn = sqlite3.connect(self.db_path)
         try:
+            # Fast-path for pre-built seed/active DBs on serverless cold starts
+            has_core = bool(
+                raw_conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table' AND name='guide_kb_fts'"
+                ).fetchone()
+            )
+            if has_core:
+                cs_cols = {
+                    row[1]
+                    for row in raw_conn.execute("PRAGMA table_info(conversation_sessions)").fetchall()
+                }
+                if "context_state_json" in cs_cols:
+                    return
+
+            sql = SCHEMA_PATH.read_text(encoding="utf-8")
             raw_conn.executescript(sql)
             # Additive column migration for existing databases
             migrations = {

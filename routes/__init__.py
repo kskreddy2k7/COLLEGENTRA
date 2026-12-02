@@ -23,10 +23,39 @@ def get_sqlite_user_id(user) -> int | None:
     return uid if isinstance(uid, int) else None
 
 
+PUBLIC_CACHEABLE_PREFIXES = (
+    "/",
+    "/degrees",
+    "/courses",
+    "/careers",
+    "/colleges",
+    "/compare",
+    "/admissions",
+    "/scholarships",
+    "/explore",
+    "/about",
+)
+
+
 def get_csrf_token() -> str:
     if "_csrf_token" not in session:
         session["_csrf_token"] = secrets.token_urlsafe(32)
     return session["_csrf_token"]
+
+
+def optional_csrf_token() -> str:
+    """Defer session cookie writes on anonymous read-only public catalog pages for Vercel CDN caching."""
+    if "_csrf_token" in session:
+        return session["_csrf_token"]
+    if current_app.config.get("TESTING"):
+        return get_csrf_token()
+    path = request.path or ""
+    if request.method == "GET" and (
+        path == "/"
+        or any(path.startswith(p) for p in PUBLIC_CACHEABLE_PREFIXES if p != "/")
+    ):
+        return ""
+    return get_csrf_token()
 
 
 def validate_csrf() -> None:

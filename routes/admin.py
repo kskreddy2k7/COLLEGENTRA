@@ -20,6 +20,11 @@ from models.support import (
 from routes import csrf_required, get_db
 from services.excel_sync import sync_workbook
 from services.google_sheets_sync import DEFAULT_GOOGLE_SHEET_GIDS, is_sync_in_progress, sync_google_sheets
+from services.public_sheets_gateway import (
+    get_freshness_status,
+    invalidate_live_cache,
+    maybe_auto_refresh_from_sheets,
+)
 from services.support_service import (
     ANNOUNCEMENT_CATEGORIES,
     SUGGESTION_STATUSES,
@@ -93,6 +98,7 @@ def sync_dashboard():
         has_report=report_path.exists(),
         has_errors_xlsx=errors_xlsx_path.exists(),
         sheet_status=sheet_status,
+        freshness_meta=get_freshness_status(db_manager=current_app.extensions["db_manager"], reports_dir=reports_dir),
         sync_in_progress=is_sync_in_progress(),
         spreadsheet_id=current_app.config.get("GOOGLE_SHEETS_ID") or current_app.config.get("GOOGLE_SHEETS_SPREADSHEET_ID", ""),
         export_url=current_app.config.get("GOOGLE_SHEETS_EXPORT_URL", ""),
@@ -145,6 +151,25 @@ def run_manual_sync():
     reports_dir = Path(current_app.config["SYNC_REPORTS_DIR"])
     backups_dir = Path(current_app.config["DB_BACKUPS_DIR"])
 
+    if source == "live_gateway":
+        spreadsheet_id = current_app.config.get("GOOGLE_SHEETS_ID") or current_app.config["GOOGLE_SHEETS_SPREADSHEET_ID"]
+        res = maybe_auto_refresh_from_sheets(
+            db_manager=db_manager,
+            reports_dir=reports_dir,
+            backups_dir=backups_dir,
+            spreadsheet_id=spreadsheet_id,
+            timeout=current_app.config.get("SYNC_TIMEOUT_SECONDS", 20),
+            ttl_seconds=current_app.config.get("AUTO_REFRESH_SECONDS", 300),
+            force=True,
+        )
+        if not res.get("stale_fallback"):
+            current_app.extensions.pop("public_home_cache", None)
+            invalidate_live_cache(reports_dir)
+            flash(f"[REFRESHED v{res.get('version')}] {res.get('latest_result')}", "success")
+        else:
+            flash(f"[FALLBACK KEPT] {res.get('latest_result')}", "error")
+        return redirect(url_for("admin.sync_dashboard"))
+
     if source == "excel":
         candidate = Path(current_app.config["EXCEL_MASTER_PATH"])
         if not candidate.exists():
@@ -175,6 +200,7 @@ def run_manual_sync():
 
     if summary.status == "success":
         current_app.extensions.pop("public_home_cache", None)
+        invalidate_live_cache(reports_dir)
     cat = "success" if summary.status in {"success", "dry_run"} else "error"
     flash(f"[{summary.status.upper()}] {summary.message}", cat)
     return redirect(url_for("admin.sync_dashboard"))

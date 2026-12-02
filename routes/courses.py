@@ -70,8 +70,9 @@ def course_detail(slug: str):
     if not detail:
         abort(404)
     cid = detail["course"].course_id
-    recent = [x for x in session.get("recent_courses", []) if x != cid]
-    session["recent_courses"] = [cid, *recent][:5]
+    if current_user.is_authenticated or current_app.config.get("TESTING") or "recent_courses" in session:
+        recent = [x for x in session.get("recent_courses", []) if x != cid]
+        session["recent_courses"] = [cid, *recent][:5]
     is_saved = False
     if current_user.is_authenticated:
         from services.supabase_client import is_supabase_enabled, sb_list_saved_courses

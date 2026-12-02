@@ -2348,8 +2348,13 @@ GENERAL_SCHOLARSHIPS = [
 
 def seed_educational_content(db_manager: DatabaseManager) -> None:
     """Idempotently populate educational reference tables and States/UTs. Never creates fake colleges."""
-    db_manager.init_schema()
     with db_manager.session() as session:
+        # Fast-path when pre-built seed DB already contains full curriculum & exam reference tables
+        existing_courses = session.execute(select(Course.course_id)).scalars().all()
+        existing_degrees = session.execute(select(Degree.degree_id)).scalars().all()
+        existing_careers = session.execute(select(Career.career_id)).scalars().all()
+        if len(existing_courses) >= 35 and len(existing_degrees) >= 15 and len(existing_careers) >= 15:
+            return
         # 1. States & UTs
         for state_id, state_name, code, region, stype, body, portal in INDIAN_STATES_UTS:
             if not session.get(StateUT, state_id):

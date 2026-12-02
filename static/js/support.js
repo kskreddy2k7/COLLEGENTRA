@@ -101,13 +101,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
     formEl.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
+      let csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
       const payload = Object.fromEntries(new FormData(formEl).entries());
       statusEl.hidden = false;
       statusEl.className = "help-form-status";
       statusEl.textContent = "Saving...";
 
       try {
+        if (!csrf) {
+          const tr = await fetch("/api/csrf-token", { credentials: "same-origin" });
+          if (tr.ok) {
+            const td = await tr.json();
+            csrf = td.csrf_token || "";
+            document.querySelector('meta[name="csrf-token"]')?.setAttribute("content", csrf);
+            payload.csrf_token = csrf;
+          }
+        }
         const res = await fetch(endpointUrl, {
           method: "POST",
           headers: {
