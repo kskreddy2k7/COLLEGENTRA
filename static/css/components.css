@@ -2269,3 +2269,125 @@
     width: auto;
   }
 }
+
+/* Featured National Colleges Section & Tier Explanation Strip */
+.featured-colleges-band {
+  padding: 28px 6% 32px;
+  background: var(--ivory);
+  border-bottom: 1px solid var(--line);
+}
+.college-results-area ~ *,
+.section > .featured-colleges-band {
+  padding: 24px 0 28px;
+  background: transparent;
+  border-bottom: 0;
+}
+.featured-band-inner {
+  max-width: 1220px;
+  margin: auto;
+}
+.freshness-pill-note {
+  display: inline-block;
+  padding: 4px 11px;
+  border-radius: 99px;
+  background: #FFF6E0;
+  border: 1px solid var(--champagne);
+  color: var(--cocoa);
+  font-size: 12px;
+  font-weight: 700;
+}
+.tier-explain-strip {
+  background: var(--white);
+  border: 1px solid var(--gold-border);
+  border-radius: 14px;
+  padding: 12px 16px;
+  margin-bottom: 18px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.tier-explain-strip strong {
+  color: var(--cocoa);
+}
+.featured-colleges-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.featured-college-card {
+  background: var(--white);
+  border: 1.5px solid var(--gold-border);
+  border-radius: 20px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 10px 26px rgba(113, 57, 31, 0.06);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.featured-college-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(113, 57, 31, 0.1);
+}
+.fc-card-top h3 {
+  margin: 8px 0 3px;
+  font-size: 16.5px;
+  line-height: 1.32;
+  color: var(--cocoa);
+}
+.fc-card-top h3 a {
+  color: var(--cocoa);
+}
+.fc-location {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.fc-why {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.fc-meta-block {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--ivory);
+  border: 1px solid var(--line);
+  margin-top: auto;
+}
+.fc-meta-block small {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--saffron-text);
+}
+.fc-meta-block strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--cocoa);
+}
+.fc-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+@media (max-width: 1040px) {
+  .featured-colleges-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .featured-colleges-band {
+    padding: 22px 4.5% 24px;
+  }
+  .featured-colleges-grid {
+    grid-template-columns: 1fr;
+  }
+}

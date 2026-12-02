@@ -4,64 +4,64 @@
 
   const TOUR_STEPS = [
     {
-      title: "Welcome to COLLEGENTRA",
-      path: "/",
-      selector: "header .brand",
-      text: "COLLEGENTRA helps students and parents explore courses, colleges, fees, admissions and career opportunities in one place."
-    },
-    {
       title: "Discover Study Options",
       path: "/discover",
       selector: ".wizard-card, main h1",
-      text: "Start here to explore different study options. You do not need to know which course to choose yet."
+      text: "Not sure which course to choose? Start here to explore study options based on your interests."
     },
     {
       title: "Understand Degrees",
       path: "/degrees",
       selector: ".degree-grid, .cards-grid-3, main h1",
-      text: "Understand the different degrees available after Class 10 and Class 12, and what each one means."
+      text: "Understand what degrees like B.Tech, B.Sc, BBA and B.Des actually mean before choosing one."
     },
     {
       title: "Explore Courses & Subjects",
       path: "/courses",
       selector: ".search-bar-panel, .courses-grid, main h1",
-      text: "Explore what students actually study in each course, which subjects they learn and what practical work they do."
+      text: "Learn what students study in each course, including core subjects, labs and practical work."
     },
     {
-      title: "Discover Career Opportunities",
+      title: "See Career Opportunities",
       path: "/careers",
       selector: ".cards-grid-3, .cards-grid-2, main h1",
-      text: "Discover what kind of jobs and career opportunities different courses can lead to."
+      text: "See what jobs and future roles each course can lead to."
     },
     {
       title: "Browse Colleges Across India",
       path: "/colleges",
-      selector: ".college-layout, .colleges-grid, main h1",
-      text: "Find important colleges across India. Compare their courses, locations, fees and admission details."
+      selector: ".featured-colleges-band, .college-layout, main h1",
+      text: "Explore colleges across India. Check featured colleges, locations, courses and tiers."
+    },
+    {
+      title: "Inside a College Profile",
+      path: "/colleges/bits-pilani-pilani-campus",
+      selector: "#sec-fees, .profile-section-card, main h1",
+      text: "Inside each college page, look for Fees, Entrance Exams, Official Websites, Placements and Scholarships."
     },
     {
       title: "Compare Colleges Side by Side",
       path: "/compare/colleges",
       selector: ".search-bar-panel, .compare-table, main h1",
-      text: "Select two or more colleges to compare their fees, courses, placements, scholarships and admission requirements."
+      text: "Compare two or more colleges side by side on fees, facilities, placements and admission requirements."
     },
     {
       title: "Admissions & Counselling Guide",
       path: "/admissions",
       selector: ".cards-grid-3, main h1",
-      text: "Understand which entrance examinations are needed, who is eligible and where to apply officially."
+      text: "Understand which entrance exam is needed and go to the official application website."
     },
     {
       title: "Ask COLLEGENTRA AI Guide",
       path: "/ai-guide",
       selector: ".ai-chat-card, main h1",
-      text: "Ask questions in your own words. For example: What is B.Tech? Which course is good for my child? What is the difference between CSE and ECE?"
+      text: "Ask questions in plain language at any time using the AI Guide."
     },
     {
       title: "My Future (Save When Ready)",
       path: "/",
       selector: "header .nav-cta",
-      text: "Sign in when you want to save favourite colleges, courses and comparisons and return to them later."
+      text: "Sign in only when you want to save colleges, courses or comparisons for later."
     }
   ];
 
@@ -234,16 +234,16 @@
     banner.setAttribute("aria-label", "Website guided tour invitation");
 
     const title = document.createElement("h3");
-    title.textContent = "Let us show you around COLLEGENTRA";
+    title.textContent = "New to COLLEGENTRA? Let us show you around.";
     const note = document.createElement("p");
-    note.textContent = "New to COLLEGENTRA? Take a 1-minute tour. Not sure where to start? Take this simple tour to understand how to find the right course and college.";
+    note.textContent = "Learn how to explore courses, colleges, fees and admissions in a few simple steps.";
 
     const btns = document.createElement("div");
     btns.className = "tour-welcome-actions";
     const startBtn = document.createElement("button");
     startBtn.type = "button";
     startBtn.className = "button button-amber btn-sm";
-    startBtn.textContent = "Start the tour";
+    startBtn.textContent = "Start tour";
     startBtn.addEventListener("click", () => showStep(0));
 
     const skipBtn = document.createElement("button");

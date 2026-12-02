@@ -116,15 +116,34 @@ def get_filter_options(session: Session, excluded_types: list[str] | None = None
     }
 
 
+def get_featured_colleges(
+    session: Session,
+    excluded_types: list[str] | None = None,
+    limit: int = 8,
+) -> list[dict[str, Any]]:
+    """Return curated featured national institutions strictly ordered by featured_order then Tier."""
+    res = search_colleges(
+        session=session,
+        db_path=None,
+        excluded_types=excluded_types,
+        filters={"featured_only": "1"},
+        sort_by="recommended",
+        page=1,
+        per_page=max(1, limit),
+    )
+    return res["items"]
+
+
 def search_colleges(
     session: Session,
     db_path: Path | None = None,
     excluded_types: list[str] | None = None,
     filters: dict[str, Any] | None = None,
-    sort_by: str = "name",
+    sort_by: str = "recommended",
     page: int = 1,
     per_page: int = 12,
     preferences: dict[str, int] | None = None,
+    exclude_college_ids: set[str] | None = None,
 ) -> dict[str, Any]:
     filters = filters or {}
     stmt = select(College)
@@ -132,6 +151,12 @@ def search_colleges(
     excl = _build_exclusion_clause(excluded_types or [])
     if excl is not None:
         stmt = stmt.where(excl)
+
+    if filters.get("featured_only"):
+        stmt = stmt.where(College.is_featured == 1)
+
+    if exclude_college_ids:
+        stmt = stmt.where(~College.college_id.in_(exclude_college_ids))
 
     q = (filters.get("q") or "").strip()
     if q:
@@ -405,7 +430,76 @@ def search_colleges(
         )
 
     # Sorting (never rank by highest package alone)
-    if sort_by == "tier":
+    has_search_or_filter = any(
+        bool(str(filters.get(k) or "").strip())
+        for k in (
+            "q",
+            "state",
+            "city",
+            "district",
+            "department",
+            "course_category",
+            "course",
+            "branch",
+            "degree",
+            "institution_type",
+            "management_type",
+            "tier",
+            "university",
+            "entrance_exam",
+            "admission_route",
+            "fee_max",
+            "hostel",
+            "placement_available",
+            "accreditation",
+            "verification_status",
+        )
+    )
+    tier_order_map = {"TIER 1": 1, "TIER 2": 2, "TIER 3": 3}
+
+    if sort_by == "recommended":
+        if has_search_or_filter:
+            q_low = str(filters.get("q") or "").strip().lower()
+            course_low = str(filters.get("course") or "").strip().lower()
+            state_low = str(filters.get("state") or "").strip().lower()
+
+            def _relevance_key(x: dict[str, Any]):
+                col = x["college"]
+                cname = col.college_name.lower()
+                sname = (col.short_name or "").lower()
+                rel_rank = 3
+                if q_low:
+                    if cname.startswith(q_low) or sname.startswith(q_low):
+                        rel_rank = 0
+                    elif q_low in cname or q_low in sname:
+                        rel_rank = 1
+                    elif q_low in (col.city or "").lower() or q_low in (col.state or "").lower():
+                        rel_rank = 2
+                elif course_low and any(course_low in cn.lower() for cn in x.get("course_names", [])):
+                    rel_rank = 0
+                elif state_low and state_low in (col.state or "").lower():
+                    rel_rank = 1
+                t_num = tier_order_map.get((col.collegentra_tier or "").upper(), 9)
+                return (
+                    rel_rank,
+                    t_num,
+                    not bool(col.is_featured),
+                    col.featured_order if col.featured_order is not None else 999999,
+                    cname,
+                )
+
+            enriched.sort(key=_relevance_key)
+        else:
+            enriched.sort(
+                key=lambda x: (
+                    not bool(x["college"].is_featured),
+                    x["college"].featured_order if x["college"].featured_order is not None else 999999,
+                    tier_order_map.get((x["college"].collegentra_tier or "").upper(), 9),
+                    x["college"].nirf_rank if x["college"].nirf_rank is not None else 999999,
+                    x["college"].college_name.lower(),
+                )
+            )
+    elif sort_by == "tier":
         enriched.sort(key=lambda x: (x["college"].collegentra_tier is None, str(x["college"].collegentra_tier or "TIER 9"), x["college"].college_name.lower()))
     elif sort_by == "fee_asc":
         enriched.sort(key=lambda x: (x["min_fee"] is None, x["min_fee"] or 0, x["college"].college_name.lower()))

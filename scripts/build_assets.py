@@ -145,6 +145,7 @@ def build_bundles() -> tuple[int, int, int]:
         js_dir / "interactions.js",
         js_dir / "support.js",
         js_dir / "guided_tour.js",
+        js_dir / "live_refresh.js",
         js_dir / "main.js",
     ]
     app_js_min = minify_js_bundle([p for p in js_files if p.exists()])

@@ -1,0 +1,88 @@
+{% macro featured_colleges_section(featured_colleges, is_homepage=false, back_query_url='/colleges', total_directory_colleges=None, freshness_updated_label='') %}
+{% if featured_colleges %}
+<section class="featured-colleges-band reveal-on-scroll" aria-labelledby="featured-colleges-heading">
+  <div class="featured-band-inner">
+    <div class="section-heading" style="margin-bottom:18px;">
+      <div>
+        <div class="eyebrow dark-eyebrow">CURATED FIRST-PAGE SELECTION · NATIONALLY RECOGNIZED INSTITUTIONS</div>
+        <h2 id="featured-colleges-heading">Featured Colleges Across India</h2>
+      </div>
+      <div style="max-width:480px;">
+        <p style="margin:0 0 8px;">Leading non-medical universities and institutes commonly shortlisted by families across India — selected cleanly from the official Google Sheets master index.</p>
+        {% if freshness_updated_label %}
+        <span class="freshness-pill-note js-live-updated-stamp" data-freshness-label>Information last updated: {{ freshness_updated_label }}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="tier-explain-strip" role="note">
+      <strong>Understanding Tiers Clearly:</strong>
+      <span><strong>Tier 1</strong> = Strong national recognition &amp; wide demand</span> ·
+      <span><strong>Tier 2</strong> = Established state or private institutions</span> ·
+      <span><strong>Tier 3</strong> = Focused or regional options (still useful by budget &amp; location)</span>
+    </div>
+
+    <div class="featured-colleges-grid" data-live-featured-grid>
+      {% for item in featured_colleges %}
+      {% set col = item.college %}
+      {% set profile_url = url_for('colleges.college_detail', slug=col.slug, back=back_query_url) %}
+      <article class="featured-college-card" data-college-id="{{ col.college_id }}" data-card-href="{{ profile_url }}">
+        <div class="fc-card-top">
+          <div class="college-badge-row">
+            {% if col.collegentra_tier %}
+              <span class="tier-pill tier-{{ col.collegentra_tier | lower | replace(' ', '-') }}">{{ col.collegentra_tier }}</span>
+            {% endif %}
+            {% if col.nirf_rank %}
+              <span class="pill-soft">NIRF #{{ col.nirf_rank }}{% if col.nirf_year %} ({{ col.nirf_year }}){% endif %}</span>
+            {% endif %}
+            <span class="badge badge-{{ col.verification_status | lower | replace(' ', '-') }}" data-live-verif>{{ col.verification_status }}</span>
+          </div>
+          <h3><a href="{{ profile_url }}">{{ col.college_name }}</a></h3>
+          <p class="fc-location">{{ col.city | display_val }}{% if col.state %}, {{ col.state }}{% endif %}</p>
+        </div>
+
+        {% if col.featured_reason %}
+        <p class="fc-why" data-live-reason>{{ col.featured_reason | truncate(128) }}</p>
+        {% endif %}
+
+        <div class="fc-meta-block">
+          {% set strength_text = col.course_strengths or (item.departments | join(' · ')) %}
+          {% if strength_text %}
+          <div><small>Key Course Strengths</small><strong>{{ strength_text | truncate(72) }}</strong></div>
+          {% endif %}
+          {% if item.entrance_summary %}
+          <div><small>Entrance Route</small><strong>{{ item.entrance_summary | truncate(58) }}</strong></div>
+          {% endif %}
+          <div>
+            <small>Fee &amp; Placement Evidence</small>
+            <strong>
+              {% if item.official_min_fee %}
+                Tuition {{ item.official_min_fee | inr }}
+              {% else %}
+                Official fee link on profile
+              {% endif %}
+              {% if item.verified_median %}
+                · Median {{ item.verified_median | inr }}
+              {% endif %}
+            </strong>
+          </div>
+        </div>
+
+        <div class="fc-actions">
+          <a class="button button-amber btn-sm" href="{{ profile_url }}">View Profile →</a>
+          <a class="button button-outline btn-sm" href="{{ url_for('comparison.compare_colleges', c1=col.slug) }}">Compare ⇄</a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    {% if is_homepage %}
+    <div style="margin-top:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <p class="muted-text" style="margin:0;">All Tier 1, Tier 2, and Tier 3 institutions remain fully searchable in the directory by state, budget, exam, and course.</p>
+      <a class="button button-dark" href="{{ url_for('colleges.colleges_index') }}">Browse All Colleges &amp; Tiers →</a>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+{% endmacro %}

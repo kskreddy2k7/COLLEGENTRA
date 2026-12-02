@@ -63,7 +63,7 @@ ALLOWLISTED_WORKSHEETS: dict[str, str] = {
 
 REQUIRED_TAB_HEADERS: dict[str, tuple[str, ...]] = {
     "COLLEGE_MASTER": ("institution_id", "institution_name"),
-    "FEATURED_FIRST_PAGE": ("institution_id", "institution_name"),
+    "FEATURED_FIRST_PAGE": ("institution_id", "college_name"),
     "COURSE_CATEGORIES": ("category_name",),
     "NON_ENGINEERING_GUIDE": ("degree",),
     "FEE_RECORDS_2026_27": ("institution", "academic_year", "fee_type", "amount_inr"),
@@ -76,11 +76,11 @@ REQUIRED_TAB_HEADERS: dict[str, tuple[str, ...]] = {
     "COMPARISON_READINESS": ("institution_id",),
     "RESEARCH_UPDATES": ("institution_or_authority", "researched_finding"),
     "SOURCE_REGISTER": ("source_id", "official_url"),
-    "TIER_GUIDE": ("tier",),
+    "TIER_GUIDE": ("collegentra_tier",),
 }
 
 DOMAIN_TO_TABS: dict[str, tuple[str, ...]] = {
-    "colleges": ("COLLEGE_MASTER", "NIRF_2025_RANKS"),
+    "colleges": ("COLLEGE_MASTER", "FEATURED_FIRST_PAGE", "NIRF_2025_RANKS"),
     "courses": ("COURSE_CATEGORIES", "NON_ENGINEERING_GUIDE"),
     "fees": ("FEE_RECORDS_2026_27", "FEE_UPDATES_2027_28"),
     "admissions": ("ENTRANCE_EXAMS", "RESEARCH_UPDATES"),
@@ -159,6 +159,11 @@ def _validate_and_normalize_domain(
 
     if domain == "colleges":
         seen_ids: set[str] = set()
+        featured_by_id: dict[str, dict[str, Any]] = {}
+        for rec in _rows_dicts(tab_frames.get("FEATURED_FIRST_PAGE")):
+            fid = _clean_text(rec.get("institution_id"))
+            if fid:
+                featured_by_id[fid] = rec
         nirf_by_inst: dict[str, list[dict[str, Any]]] = {}
         for rec in _rows_dicts(tab_frames.get("NIRF_2025_RANKS")):
             inst = _clean_text(rec.get("institution"))
@@ -184,24 +189,51 @@ def _validate_and_normalize_domain(
                 warnings.append(f"Duplicate institution_id '{cid}' ignored.")
                 continue
             seen_ids.add(cid)
+            feat = featured_by_id.get(cid, {})
+            raw_is_feat = _clean_text(rec.get("is_featured")) or _clean_text(rec.get("featured"))
+            feat_order = _parse_int_clean(rec.get("featured_order")) or _parse_int_clean(feat.get("featured_order"))
+            if raw_is_feat is not None:
+                is_feat = raw_is_feat.lower() in {"1", "true", "yes", "y", "featured"}
+            else:
+                is_feat = bool(cid in featured_by_id or feat_order is not None)
+            if not is_feat:
+                feat_order = None
+            tier_val = (_clean_text(rec.get("collegentra_tier")) or "").upper() or None
+            nirf_sum = _clean_text(rec.get("nirf_2025_rank_and_category"))
+            nirf_m = re.search(r"#(\d+)", nirf_sum or "")
             records.append(
                 {
                     "college_id": cid,
                     "college_name": cname,
                     "city": _clean_text(rec.get("city_or_campus")),
                     "state": _clean_text(rec.get("state_ut")),
-                    "tier": (_clean_text(rec.get("collegentra_tier")) or "").upper() or None,
+                    "tier": tier_val,
                     "institution_type": _clean_text(rec.get("institution_type")),
-                    "nirf_summary": _clean_text(rec.get("nirf_2025_rank_and_category")),
+                    "nirf_summary": nirf_sum,
+                    "nirf_rank": int(nirf_m.group(1)) if nirf_m else None,
                     "official_website": _valid_http_url(rec.get("official_website")),
                     "admissions_website": _valid_http_url(rec.get("admissions_website")),
                     "primary_source_url": _valid_http_url(rec.get("primary_source_url")),
                     "courses_summary": _clean_text(rec.get("main_nonmedical_ug_areas_to_explore")),
                     "entrance_routes": _clean_text(rec.get("entrance_exam_or_admission_route")),
                     "verification_status": _clean_text(rec.get("overall_verification_status")) or "Partially verified",
+                    "last_verified_date": _clean_text(rec.get("last_checked_date")) or "2026-12-02",
+                    "is_featured": is_feat,
+                    "featured_order": feat_order,
+                    "featured_label": _clean_text(rec.get("featured_label")) or _clean_text(feat.get("collegentra_tier")) or ("Featured National Institution" if is_feat else None),
+                    "featured_reason": _clean_text(rec.get("featured_reason")) or _clean_text(feat.get("why_featured")),
+                    "course_strengths": _clean_text(rec.get("course_strengths")) or _clean_text(feat.get("main_ug_areas_to_explore")) or _clean_text(rec.get("main_nonmedical_ug_areas_to_explore")),
                     "nirf_ranks": nirf_by_inst.get(cname.lower(), []),
                 }
             )
+        records.sort(
+            key=lambda r: (
+                not r.get("is_featured"),
+                r.get("featured_order") if r.get("featured_order") is not None else 999999,
+                {"TIER 1": 1, "TIER 2": 2, "TIER 3": 3}.get((r.get("tier") or "").upper(), 9),
+                (r.get("college_name") or "").lower(),
+            )
+        )
 
     elif domain == "courses":
         for rec in _rows_dicts(tab_frames.get("COURSE_CATEGORIES")):
@@ -393,20 +425,39 @@ def _sqlite_fallback_for_domain(domain: str, db_manager: DatabaseManager) -> lis
     """Provide verified SQLite catalog records cleanly if live Google Sheets is unavailable and no cache exists."""
     with db_manager.session() as session:
         if domain == "colleges":
-            return [
+            rows = [
                 {
                     "college_id": c.college_id,
+                    "slug": c.slug,
                     "college_name": c.college_name,
                     "city": c.city,
                     "state": c.state,
                     "tier": c.collegentra_tier,
                     "institution_type": c.institution_type,
+                    "nirf_rank": c.nirf_rank,
+                    "nirf_summary": c.nirf_category,
                     "official_website": c.official_website,
+                    "admissions_website": c.admission_website,
                     "entrance_routes": c.entrance_routes_summary,
                     "verification_status": c.verification_status,
+                    "last_verified_date": c.last_verified_date,
+                    "is_featured": bool(c.is_featured),
+                    "featured_order": c.featured_order,
+                    "featured_label": c.featured_label,
+                    "featured_reason": c.featured_reason,
+                    "course_strengths": c.course_strengths or c.departments_summary,
                 }
-                for c in session.execute(select(College).order_by(College.college_name)).scalars().all()
+                for c in session.execute(select(College)).scalars().all()
             ]
+            rows.sort(
+                key=lambda r: (
+                    not r.get("is_featured"),
+                    r.get("featured_order") if r.get("featured_order") is not None else 999999,
+                    {"TIER 1": 1, "TIER 2": 2, "TIER 3": 3}.get((r.get("tier") or "").upper(), 9),
+                    (r.get("college_name") or "").lower(),
+                )
+            )
+            return rows
         if domain == "courses":
             return [
                 {
@@ -588,8 +639,12 @@ def invalidate_live_cache(reports_dir: Path) -> None:
                 pass
 
 
-def get_freshness_status(db_manager: DatabaseManager, reports_dir: Path) -> dict[str, Any]:
-    """Return administrator freshness snapshot from auto_refresh_meta.json + live DB counts."""
+def get_freshness_status(
+    db_manager: DatabaseManager,
+    reports_dir: Path,
+    spreadsheet_id: str = "1ps0eu9SYDx_dzwWwnq32oIdg9ZpiVwVw",
+) -> dict[str, Any]:
+    """Return administrator & visitor freshness snapshot from auto_refresh_meta.json + live DB counts."""
     meta_path = Path(reports_dir) / "auto_refresh_meta.json"
     meta: dict[str, Any] = {}
     if meta_path.exists():
@@ -599,8 +654,26 @@ def get_freshness_status(db_manager: DatabaseManager, reports_dir: Path) -> dict
             meta = {}
 
     with db_manager.session() as session:
+        total_colleges = session.execute(select(func.count(College.college_id))).scalar() or 0
+        verified_colleges = (
+            session.execute(
+                select(func.count(College.college_id)).where(
+                    func.lower(func.coalesce(College.verification_status, "")) == "verified"
+                )
+            ).scalar()
+            or 0
+        )
+        featured_colleges = (
+            session.execute(
+                select(func.count(College.college_id)).where(College.is_featured == 1)
+            ).scalar()
+            or 0
+        )
         counts = {
-            "colleges": session.execute(select(func.count(College.college_id))).scalar() or 0,
+            "colleges": total_colleges,
+            "featured_colleges": featured_colleges,
+            "verified_colleges": verified_colleges,
+            "unverified_colleges": max(0, total_colleges - verified_colleges),
             "courses": session.execute(select(func.count(CollegeCourse.college_course_id))).scalar() or 0,
             "fees": session.execute(select(func.count(FeeRecord.fee_id))).scalar() or 0,
             "placements": session.execute(select(func.count(PlacementReport.placement_id))).scalar() or 0,
@@ -609,12 +682,27 @@ def get_freshness_status(db_manager: DatabaseManager, reports_dir: Path) -> dict
             "admissions": session.execute(select(func.count(EntranceExam.exam_id))).scalar() or 0,
         }
 
+    last_checked_epoch = meta.get("last_checked_epoch")
+    next_refresh_utc = None
+    if isinstance(last_checked_epoch, (int, float)):
+        next_refresh_utc = datetime.fromtimestamp(float(last_checked_epoch) + 300.0, tz=timezone.utc).isoformat()
+
+    last_success_utc = meta.get("last_success_utc")
+    if last_success_utc:
+        display_updated = f"{str(last_success_utc)[:16].replace('T', ' ')} UTC"
+    else:
+        display_updated = "2026-12-02 · Synced Catalog"
+
     return {
         "connection_status": meta.get("connection_status", "Connected (Published CSV Gateway)"),
-        "last_success_utc": meta.get("last_success_utc"),
+        "source_spreadsheet_id": spreadsheet_id,
+        "last_success_utc": last_success_utc,
         "last_attempt_utc": meta.get("last_attempt_utc"),
+        "next_refresh_utc": next_refresh_utc,
+        "display_updated": display_updated,
         "version": meta.get("version") or "seed-initial",
         "counts": counts,
+        "unverified_count": counts["unverified_colleges"],
         "validation_errors": meta.get("validation_errors", 0),
         "latest_result": meta.get("latest_result", "Ready for automatic 5-minute refresh"),
         "stale_fallback": bool(meta.get("stale_fallback", False)),

@@ -191,18 +191,176 @@ def test_accessibility_decision_flow_and_guided_tour_assets(client):
     assert "5. Compare college fees &amp; results" in html
     assert "8. Decide with confidence" in html
 
-    # Guided tour logic bundled inside app.min.js
+    # Guided tour logic & live polling bundled inside app.min.js
     js = client.get("/static/js/app.min.js").get_data(as_text=True)
-    assert "Let us show you around COLLEGENTRA" in js
-    assert "Start the tour" in js
+    assert "New to COLLEGENTRA? Let us show you around." in js
+    assert "Learn how to explore courses, colleges, fees and admissions in a few simple steps." in js
+    assert "Start tour" in js
+    assert "Skip for now" in js
+    assert "/colleges/bits-pilani-pilani-campus" in js
+    assert "/api/public-data/status" in js
 
     # Admissions contextual glossary explainers & plain English
     adm_html = client.get("/admissions").get_data(as_text=True)
     assert "Who can apply for this course?" in adm_html
     assert "eligible students choose courses and colleges based on their exam rank" in adm_html
 
+    # Footer visitor last-updated stamp
+    assert "Information last updated:" in html
+
     # Deferred CSRF token endpoint stays private, no-store
     csrf_resp = client.get("/api/csrf-token")
     assert csrf_resp.status_code == 200
     assert "no-store" in csrf_resp.headers.get("Cache-Control", "")
     assert len(csrf_resp.get_json()["csrf_token"]) > 10
+
+
+def test_public_data_status_and_protected_cron_refresh(test_app, monkeypatch):
+    client = test_app.test_client()
+
+    # Status endpoint works publicly without leaking internal keys or cookies
+    st = client.get("/api/public-data/status")
+    assert st.status_code == 200
+    assert "Set-Cookie" not in st.headers
+    data = st.get_json()
+    assert "version" in data
+    assert "counts" in data
+    assert "display_updated" in data
+
+    # Cron endpoint fails closed when CRON_SECRET is unset
+    test_app.config["CRON_SECRET"] = ""
+    r_unset = client.post("/api/cron/refresh")
+    assert r_unset.status_code == 403
+
+    # Rejects unauthorized calls when CRON_SECRET is configured
+    test_app.config["CRON_SECRET"] = "test-cron-secret-9988"
+    r_unauth = client.post("/api/cron/refresh", headers={"Authorization": "Bearer wrong-token"})
+    assert r_unauth.status_code == 401
+
+    # Accepts authorized cron trigger and refreshes cleanly with mocked fetch
+    from services import public_sheets_gateway as gw
+
+    sample_tabs = {
+        "COLLEGE_MASTER": _csv_bytes(
+            ["institution_id", "institution_name", "city_or_campus", "state_ut", "collegentra_tier", "is_featured", "featured_order", "official_website"],
+            [["COL-0050", "Cron Sync National University", "Jaipur", "Rajasthan", "Tier 1", "true", "1", "https://cron.example.edu.in"]],
+        ),
+    }
+
+    def fake_fetch(url: str, timeout: int = 10):
+        for tab_name, gid in gw.ALLOWLISTED_WORKSHEETS.items():
+            if f"gid={gid}" in url and tab_name in sample_tabs:
+                return sample_tabs[tab_name], "https://docs.google.com/"
+        return _csv_bytes(["col_a"], []), "https://docs.google.com/"
+
+    monkeypatch.setattr(gw, "default_http_fetch", fake_fetch)
+    r_ok = client.post("/api/cron/refresh", headers={"Authorization": "Bearer test-cron-secret-9988"})
+    assert r_ok.status_code == 200
+    assert r_ok.get_json()["status"] == "ok"
+
+
+def test_featured_colleges_priority_no_duplication_and_dynamic_order(test_app):
+    from pathlib import Path
+    from database.db import DatabaseManager
+    from models.college import College
+    from services.college_service import search_colleges
+    from services.public_sheets_gateway import maybe_auto_refresh_from_sheets
+
+    dbm: DatabaseManager = test_app.extensions["db_manager"]
+    reports_dir = Path(test_app.config["SYNC_REPORTS_DIR"])
+    backups_dir = Path(test_app.config["DB_BACKUPS_DIR"])
+
+    with dbm.session() as s:
+        s.add_all(
+            [
+                College(
+                    college_id="COL-T3-001",
+                    college_name="Aaron Local Institute",
+                    short_name="Aaron",
+                    slug="aaron-local-institute",
+                    city="Kakinada",
+                    state="Andhra Pradesh",
+                    collegentra_tier="TIER 3",
+                    tier_score=3.0,
+                    verification_status="Partially verified",
+                ),
+                College(
+                    college_id="COL-F-002",
+                    college_name="Zenith National Institute",
+                    short_name="Zenith",
+                    slug="zenith-national-institute",
+                    city="Pilani",
+                    state="Rajasthan",
+                    collegentra_tier="TIER 1",
+                    tier_score=1.0,
+                    is_featured=1,
+                    featured_order=1,
+                    featured_reason="Nationally recognized engineering institution.",
+                    course_strengths="Computing · Electronics",
+                    nirf_rank=11,
+                    nirf_year="2025",
+                    verification_status="Verified",
+                ),
+                College(
+                    college_id="COL-T2-003",
+                    college_name="Midland Regional University",
+                    short_name="Midland",
+                    slug="midland-regional-university",
+                    city="Pune",
+                    state="Maharashtra",
+                    collegentra_tier="TIER 2",
+                    tier_score=2.0,
+                    verification_status="Partially verified",
+                ),
+            ]
+        )
+        s.commit()
+
+    client = test_app.test_client()
+
+    # Homepage shows Featured Colleges Across India with zero fake star ratings
+    home_html = client.get("/").get_data(as_text=True)
+    assert "Featured Colleges Across India" in home_html
+    assert "Zenith National Institute" in home_html
+    assert "out of 5" not in home_html
+
+    # /colleges default view puts Featured Showcase at top and excludes showcased cards from lower grid (no duplication!)
+    dir_html = client.get("/colleges").get_data(as_text=True)
+    assert "Featured Colleges Across India" in dir_html
+    assert "More Colleges Across India (Tier 1, Tier 2 &amp; Tier 3)" in dir_html
+    assert dir_html.count("data-college-id=\"COL-F-002\"") == 1
+    assert "Tier 2" in dir_html or "TIER 2" in dir_html
+    assert "TIER 3" in dir_html
+
+    # College profile displays Placement Percentage contextual explainer
+    prof_html = client.get("/colleges/zenith-national-institute").get_data(as_text=True)
+    assert "What Placement Percentage means:" in prof_html
+
+    # Search relevance overrides general featured status
+    with dbm.session() as s:
+        res_search = search_colleges(s, filters={"q": "Aaron"}, sort_by="recommended")
+        assert res_search["items"][0]["college"].college_id == "COL-T3-001"
+
+    # Changing featured_order in Google Sheet updates first-page featured order automatically
+    sheet_csv = _csv_bytes(
+        ["institution_id", "institution_name", "city_or_campus", "state_ut", "collegentra_tier", "is_featured", "featured_order", "featured_reason", "official_website"],
+        [
+            ["COL-F-002", "Zenith National Institute", "Pilani", "Rajasthan", "Tier 1", "true", "2", "Top tech institution.", "https://zenith.example.edu.in"],
+            ["COL-T2-003", "Midland Regional University", "Pune", "Maharashtra", "Tier 2", "true", "1", "Promoted via sheet edit.", "https://midland.example.edu.in"],
+        ],
+    )
+    def fetcher(url: str, timeout: int = 10):
+        if f"gid={1316777430}" in url:
+            return sheet_csv, "https://docs.google.com/"
+        return _csv_bytes(["empty"], []), "https://docs.google.com/"
+
+    maybe_auto_refresh_from_sheets(
+        db_manager=dbm,
+        reports_dir=reports_dir,
+        backups_dir=backups_dir,
+        spreadsheet_id="1ps0eu9SYDx_dzwWwnq32oIdg9ZpiVwVw",
+        force=True,
+        fetcher=fetcher,
+    )
+    dir_updated = client.get("/colleges").get_data(as_text=True)
+    assert dir_updated.index("Midland Regional University") < dir_updated.index("Zenith National Institute")

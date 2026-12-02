@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "components/_hero.html" import page_hero %}
+{% from "components/_featured_colleges.html" import featured_colleges_section %}
 {% block title %}All-India College Discovery — COLLEGENTRA{% endblock %}
 {% block content %}
 {{ page_hero(
@@ -27,11 +28,15 @@
     <a class="pipe-node" href="{{ url_for('comparison.compare_colleges') }}"><b>5. Decision Studio</b><small>Compare trade-offs</small></a>
   </div>
 
+  {% if featured_colleges %}
+    {{ featured_colleges_section(featured_colleges, is_homepage=false, back_query_url=back_query_url, total_directory_colleges=total_directory_colleges, freshness_updated_label=freshness_updated_label) }}
+  {% endif %}
+
   <!-- Mobile filter drawer toggle with plain-English guidance -->
   <div class="mobile-filter-bar">
     <div class="mobile-filter-top">
       <span class="kicker">FIND COLLEGES THAT FIT YOU</span>
-      <span class="pill-soft"><strong>{{ results.total }}</strong> college(s) found</span>
+      <span class="pill-soft"><strong data-live-college-total>{{ total_directory_colleges or results.total }}</strong> college(s) in directory</span>
     </div>
     <p class="mobile-filter-desc">
       Use filters to narrow this list by <strong>state, course or branch, entrance exam, yearly tuition budget, or hostel</strong>.
@@ -164,8 +169,9 @@
         <label class="field">
           <span>Sort Results By</span>
           <select name="sort">
-            <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Alphabetical (A–Z)</option>
+            <option value="recommended" {% if sort_by == 'recommended' %}selected{% endif %}>Featured &amp; Tier (Recommended)</option>
             <option value="tier" {% if sort_by == 'tier' %}selected{% endif %}>COLLEGENTRA Tier (Tier 1 first)</option>
+            <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Alphabetical (A–Z)</option>
             <option value="fee_asc" {% if sort_by == 'fee_asc' %}selected{% endif %}>Lowest Tuition First</option>
             <option value="fee_desc" {% if sort_by == 'fee_desc' %}selected{% endif %}>Highest Tuition First</option>
             <option value="nirf" {% if sort_by == 'nirf' %}selected{% endif %}>NIRF Rank (where published)</option>
@@ -186,7 +192,14 @@
     <div class="college-results-area">
       <div class="toolbar-row">
         <div>
-          <p class="muted-text" style="margin:0;">Showing <strong>{{ results.total }}</strong> matching institution(s) · Page {{ results.page }} of {{ results.total_pages }}</p>
+          <p class="muted-text" style="margin:0;">
+            {% if featured_colleges %}
+              More Colleges Across India (Tier 1, Tier 2 &amp; Tier 3) · Showing <strong>{{ results.total }}</strong> remaining · Page {{ results.page }} of {{ results.total_pages }} (<strong data-live-college-total>{{ total_directory_colleges }}</strong> total)
+            {% else %}
+              Showing <strong>{{ results.total }}</strong> matching institution(s) · Page {{ results.page }} of {{ results.total_pages }}
+            {% endif %}
+          </p>
+          <small class="muted-text" data-freshness-label>Information last updated: {{ freshness_updated_label }}</small>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <a class="button button-ghost btn-sm" href="{{ url_for('courses.courses_index') }}">Course-First Discovery →</a>

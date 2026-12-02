@@ -10,6 +10,7 @@ from routes import get_db
 from services.college_service import (
     get_college_profile,
     get_college_suggestions,
+    get_featured_colleges,
     get_filter_options,
     search_colleges,
 )
@@ -50,7 +51,7 @@ def colleges_index():
         "accreditation": request.args.get("accreditation", "").strip(),
         "verification_status": request.args.get("verification_status", "").strip(),
     }
-    sort_by = request.args.get("sort", "name").strip()
+    sort_by = (request.args.get("sort") or "recommended").strip() or "recommended"
     try:
         page = max(1, int(request.args.get("page", 1)))
     except ValueError:
@@ -73,6 +74,13 @@ def colleges_index():
                 "facilities": pref.weight_facilities,
             }
 
+    active_filter_count = sum(1 for v in filters.values() if v)
+    featured_colleges = []
+    featured_exclude_ids: set[str] | None = None
+    if active_filter_count == 0 and sort_by == "recommended":
+        featured_colleges = get_featured_colleges(db, excluded_types=excluded_types, limit=8)
+        featured_exclude_ids = {fc["college"].college_id for fc in featured_colleges}
+
     results = search_colleges(
         session=db,
         db_path=current_app.config["DATABASE_PATH"],
@@ -82,6 +90,7 @@ def colleges_index():
         page=page,
         per_page=current_app.config.get("COLLEGES_PER_PAGE", 12),
         preferences=preferences,
+        exclude_college_ids=featured_exclude_ids,
     )
     options = get_filter_options(db, excluded_types=excluded_types)
 
@@ -98,14 +107,15 @@ def colleges_index():
                 .all()
             )
 
-    active_filter_count = sum(1 for v in filters.values() if v)
     back_query_url = request.full_path.rstrip("?")
     if not back_query_url.startswith("/colleges"):
         back_query_url = "/colleges"
-
+    total_directory_colleges = results["total"] + (len(featured_colleges) if featured_exclude_ids else 0)
     return render_template(
         "colleges/index.html",
         results=results,
+        featured_colleges=featured_colleges,
+        total_directory_colleges=total_directory_colleges,
         options=options,
         filters=filters,
         active_filter_count=active_filter_count,

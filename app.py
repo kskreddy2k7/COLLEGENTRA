@@ -167,6 +167,18 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
     cached_critical_css = critical_css_path.read_text(encoding="utf-8") if critical_css_path.exists() else ""
     asset_version = app.config.get("ASSET_VERSION", "20261202-1")
 
+    def _read_freshness_label() -> str:
+        meta_file = Path(app.config["SYNC_REPORTS_DIR"]) / "auto_refresh_meta.json"
+        if meta_file.exists():
+            try:
+                m = json.loads(meta_file.read_text(encoding="utf-8"))
+                ts = m.get("last_success_utc")
+                if ts:
+                    return f"{str(ts)[:16].replace('T', ' ')} UTC"
+            except Exception:
+                pass
+        return "2026-12-02 · Synced Catalog"
+
     # Template helpers & filters
     @app.context_processor
     def inject_globals():
@@ -178,6 +190,7 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
             "critical_css": cached_critical_css,
             "asset_version": asset_version,
             "contextual_help": ctx_help,
+            "freshness_updated_label": _read_freshness_label(),
             "support_contact": {
                 "instagram_handle": OFFICIAL_INSTAGRAM_HANDLE,
                 "instagram_url": OFFICIAL_INSTAGRAM_URL,
@@ -213,6 +226,10 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
         path = request.path or ""
         if path.startswith("/static/"):
             response.headers["Cache-Control"] = "public, max-age=2592000, stale-while-revalidate=86400"
+        elif path == "/api/public-data/status":
+            response.headers["Cache-Control"] = "public, max-age=0, s-maxage=30, stale-while-revalidate=60"
+        elif path == "/api/cron/refresh":
+            response.headers["Cache-Control"] = "private, no-store"
         elif path.startswith("/api/public-data/"):
             response.headers["Cache-Control"] = "public, max-age=60, s-maxage=300, stale-while-revalidate=600"
             response.headers["CDN-Cache-Control"] = "public, s-maxage=300, stale-while-revalidate=600"

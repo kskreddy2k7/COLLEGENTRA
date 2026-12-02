@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "components/_icons.html" import ui_icon %}
+{% from "components/_featured_colleges.html" import featured_colleges_section %}
 {% block title %}COLLEGENTRA — Discover Your Path. Build the Future You Imagine.{% endblock %}
 {% block head_extra %}
   <link rel="preload"
@@ -137,6 +138,9 @@
     </nav>
   </div>
 </section>
+
+<!-- FEATURED NATIONAL COLLEGES SHOWCASE -->
+{{ featured_colleges_section(featured_colleges, is_homepage=true, back_query_url='/colleges', freshness_updated_label=freshness_updated_label) }}
 
 <!-- CURVED WHITE SHOWCASE: 3 KEY BENEFITS + 6 ILLUSTRATED FEATURE EXPERIENCES -->
 {% include "components/_features.html" %}

@@ -66,10 +66,13 @@
     <span class="kicker">AUTOMATIC CDN FRESHNESS GATEWAY (5-MIN REVALIDATION)</span>
     <h3>{{ freshness_meta.connection_status if freshness_meta else 'Connected' }}</h3>
     <p class="small-note">
-      <strong>Last Successful Refresh:</strong> {% if freshness_meta and freshness_meta.last_success_utc %}{{ freshness_meta.last_success_utc[:19] | replace('T', ' ') }} UTC{% else %}Initial Seed{% endif %} ·
+      <strong>Source Spreadsheet ID:</strong> <code>{{ freshness_meta.source_spreadsheet_id if freshness_meta and freshness_meta.source_spreadsheet_id else spreadsheet_id }}</code> ·
+      <strong>Last Sync Check:</strong> {% if freshness_meta and freshness_meta.last_attempt_utc %}{{ freshness_meta.last_attempt_utc[:19] | replace('T', ' ') }} UTC{% else %}On Demand{% endif %} ·
+      <strong>Last Successful Refresh:</strong> {% if freshness_meta and freshness_meta.last_success_utc %}{{ freshness_meta.last_success_utc[:19] | replace('T', ' ') }} UTC{% else %}Initial Seed{% endif %}<br>
+      <strong>Next Scheduled Refresh Target:</strong> {% if freshness_meta and freshness_meta.next_refresh_utc %}{{ freshness_meta.next_refresh_utc[:19] | replace('T', ' ') }} UTC (~5-min cadence){% else %}Every 5 minutes (CDN s-maxage=300 + polling){% endif %} ·
       <strong>Version:</strong> <code>{{ freshness_meta.version if freshness_meta else 'seed-initial' }}</code> ·
       <strong>Validation Errors:</strong> {{ freshness_meta.validation_errors if freshness_meta else 0 }}<br>
-      <strong>Live Records:</strong> {{ freshness_meta.counts.colleges if freshness_meta else counts.colleges }} colleges · {{ freshness_meta.counts.courses if freshness_meta else counts.programmes }} courses · {{ freshness_meta.counts.fees if freshness_meta else counts.fees }} fee records · {{ freshness_meta.counts.placements if freshness_meta else 0 }} placement reports<br>
+      <strong>Live Records:</strong> {{ freshness_meta.counts.colleges if freshness_meta else counts.colleges }} colleges ({{ freshness_meta.counts.featured_colleges if freshness_meta else 0 }} featured) · {{ freshness_meta.counts.courses if freshness_meta else counts.programmes }} courses · {{ freshness_meta.counts.fees if freshness_meta else counts.fees }} fee records · {{ freshness_meta.counts.placements if freshness_meta else 0 }} placement reports · <strong>Unverified:</strong> {{ freshness_meta.unverified_count if freshness_meta else 0 }}<br>
       <strong>Latest Refresh Result:</strong> {{ freshness_meta.latest_result if freshness_meta else 'Ready for automatic refresh' }}
     </p>
     <form method="post" action="{{ url_for('admin.run_manual_sync') }}" style="margin-top:12px;">

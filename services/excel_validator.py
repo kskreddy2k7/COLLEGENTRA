@@ -132,6 +132,12 @@ COLUMN_ALIASES: dict[str, dict[str, str]] = {
         "indicative_fee_range": "indicative_fee_range",
         "departments_summary": "departments_summary",
         "entrance_routes_summary": "entrance_routes_summary",
+        "is_featured": "is_featured",
+        "featured": "is_featured",
+        "featured_order": "featured_order",
+        "featured_label": "featured_label",
+        "featured_reason": "featured_reason",
+        "course_strengths": "course_strengths",
     },
     "Campuses": {
         "institution_id": "college_id",

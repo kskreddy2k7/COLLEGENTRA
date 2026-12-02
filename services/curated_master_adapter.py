@@ -390,6 +390,33 @@ def adapt_curated_master_frames(
 
         feat = featured_by_id.get(cid, {})
         readiness = readiness_by_id.get(cid, {})
+
+        # Resolve featured status cleanly from FEATURED_FIRST_PAGE or optional COLLEGE_MASTER columns
+        raw_is_feat = _clean_cell(rec.get("is_featured")) or _clean_cell(rec.get("featured"))
+        feat_order = _parse_int_clean(rec.get("featured_order")) or _parse_int_clean(feat.get("featured_order"))
+        if raw_is_feat is not None:
+            is_featured_val = 1 if raw_is_feat.lower() in {"1", "true", "yes", "y", "featured"} else 0
+        else:
+            is_featured_val = 1 if (cid in featured_by_id or feat_order is not None) else 0
+        if not is_featured_val:
+            feat_order = None
+
+        feat_label = (
+            _clean_cell(rec.get("featured_label"))
+            or _clean_cell(feat.get("collegentra_tier"))
+            or ("Featured National Institution" if is_featured_val else None)
+        )
+        feat_reason = (
+            _clean_cell(rec.get("featured_reason"))
+            or _clean_cell(feat.get("why_featured"))
+            or _clean_cell(feat.get("ranking_or_demand_note"))
+        )
+        course_strengths = (
+            _clean_cell(rec.get("course_strengths"))
+            or _clean_cell(feat.get("main_ug_areas_to_explore"))
+            or areas_raw
+        )
+
         overview_parts = [
             _clean_cell(feat.get("why_featured")),
             _clean_cell(rec.get("research_note")),
@@ -407,7 +434,10 @@ def adapt_curated_master_frames(
         seen_slugs.add(slug)
 
         extra_meta = {
-            "featured_order": _parse_int_clean(feat.get("featured_order")),
+            "featured_order": feat_order,
+            "is_featured": bool(is_featured_val),
+            "featured_label": feat_label,
+            "featured_reason": feat_reason,
             "discovery_band": _clean_cell(rec.get("discovery_band")),
             "fee_coverage_status": _clean_cell(rec.get("fee_coverage_status")),
             "placement_coverage_status": _clean_cell(rec.get("placement_coverage_status")),
@@ -451,6 +481,11 @@ def adapt_curated_master_frames(
                 "departments_summary": areas_raw,
                 "overview": overview,
                 "evidence_confidence": _clean_cell(readiness.get("overall_comparison_readiness")),
+                "is_featured": is_featured_val,
+                "featured_order": feat_order,
+                "featured_label": feat_label,
+                "featured_reason": feat_reason,
+                "course_strengths": course_strengths,
                 "source_id": src_id,
                 "verification_status": overall_verif,
                 "last_verified_date": _clean_cell(rec.get("last_checked_date")) or "2026-12-02",

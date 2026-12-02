@@ -54,7 +54,11 @@ class DatabaseManager:
                     row[1]
                     for row in raw_conn.execute("PRAGMA table_info(conversation_sessions)").fetchall()
                 }
-                if "context_state_json" in cs_cols:
+                col_cols = {
+                    row[1]
+                    for row in raw_conn.execute("PRAGMA table_info(colleges)").fetchall()
+                }
+                if "context_state_json" in cs_cols and "is_featured" in col_cols:
                     return
 
             sql = SCHEMA_PATH.read_text(encoding="utf-8")
@@ -102,6 +106,11 @@ class DatabaseManager:
                     ("departments_summary", "TEXT"),
                     ("entrance_routes_summary", "TEXT"),
                     ("evidence_confidence", "TEXT"),
+                    ("is_featured", "INTEGER DEFAULT 0"),
+                    ("featured_order", "INTEGER"),
+                    ("featured_label", "TEXT"),
+                    ("featured_reason", "TEXT"),
+                    ("course_strengths", "TEXT"),
                 ],
                 "campuses": [
                     ("contact", "TEXT"),

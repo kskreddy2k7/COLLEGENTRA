@@ -14,6 +14,7 @@ from models.course import Course, Degree
 from models.user import SavedCollege
 from routes import csrf_required, get_db
 from services.career_service import list_career_ecosystem
+from services.college_service import get_featured_colleges
 from services.course_service import get_explore_map_data
 from services.recommendation_service import normalize_discovery_answers, run_guided_discovery
 from services.supabase_client import (
@@ -65,10 +66,13 @@ def home():
     db = get_db()
     explore_data = get_explore_map_data(db)
     career_ecosystem = list_career_ecosystem(db)[:4]
+    excluded_types = current_app.config.get("EXCLUDED_COLLEGE_TYPES", ["IIT", "NIT", "IIIT"])
+    featured_colleges = get_featured_colleges(db, excluded_types=excluded_types, limit=6)
     ctx = {
         "family_nodes": explore_data["family_nodes"],
         "total_courses": explore_data["total_courses"],
         "career_ecosystem": career_ecosystem,
+        "featured_colleges": featured_colleges,
     }
     if not current_app.config.get("TESTING"):
         db.expunge_all()
