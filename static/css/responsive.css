@@ -168,13 +168,24 @@
   .ai-input-wrap { padding: 10px 12px 12px; }
 
   .contextual-help-strip {
-    padding: 18px 16px;
+    padding: 16px;
+    gap: 12px;
+  }
+  .contextual-help-copy {
+    flex: 1 1 100%;
   }
   .contextual-help-actions {
     width: 100%;
+    gap: 8px;
+  }
+  .contextual-help-actions .button {
+    flex: 1 1 130px;
+  }
+  .college-results-area {
+    padding-bottom: 18px;
   }
   .site-footer-rich {
-    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   }
   .table-scroll {
     max-width: 100%;

@@ -3,19 +3,23 @@
   <div class="contextual-help-strip">
     <div class="contextual-help-copy">
       <span class="kicker">NEED HELP ON {{ contextual_help.page_label | upper }}?</span>
-      <p class="contextual-help-main">{{ contextual_help.message }}</p>
+      {% if request.path == '/colleges' %}
+        <h3 class="contextual-help-main" style="font-size:17px;">Need Help Finding Your College?</h3>
+      {% endif %}
+      <p class="{% if request.path == '/colleges' %}contextual-help-sub{% else %}contextual-help-main{% endif %}">{{ contextual_help.message }}</p>
+      {% if request.path != '/colleges' %}
       <p class="contextual-help-sub">
-        Stuck somewhere? Have a doubt? Need a little more clarity? Don't hesitate to ask.
-        We're happy to help you understand your options.
+        Stuck somewhere? Have a doubt? Need clarity? We're happy to help you understand your options.
       </p>
+      {% endif %}
     </div>
     <div class="contextual-help-actions">
+      <a class="button button-amber btn-sm" href="{{ url_for('ai_guide.ai_guide_page', context=request.path) }}">Ask AI Guide →</a>
       <button
         type="button"
-        class="button button-amber btn-sm js-open-help-contact"
+        class="button button-outline btn-sm js-open-help-contact"
         data-help-category="{{ contextual_help.default_category }}"
-      >Ask Us / Contact Team</button>
-      <a class="button button-outline btn-sm" href="{{ url_for('ai_guide.ai_guide_page', context=request.path) }}">Ask AI Guide →</a>
+      >Contact Team</button>
       <a class="inline-link" href="{{ url_for('support.contact_support', page=request.path, category=contextual_help.default_category) }}">Contact Page</a>
     </div>
   </div>
