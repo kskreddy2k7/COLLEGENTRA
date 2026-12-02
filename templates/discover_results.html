@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "components/_hero.html" import page_hero %}
+{% from "components/_college_card.html" import CollegeCard with context %}
 {% block title %}Your Discovery Results — COLLEGENTRA{% endblock %}
 {% block content %}
 {{ page_hero(
@@ -84,92 +85,9 @@
       </div>
 
       {% if results.status == 'RESULTS_AVAILABLE' %}
-        <div class="cards-grid-2">
+        <div class="cards-grid-3">
           {% for m in results.college_matches %}
-          {% set col = m.college %}
-          {% set fee = m.fee_info %}
-          {% set adm = m.admission_info %}
-          <article class="college-card college-card-premium">
-            <div class="college-card-header">
-              <div class="college-emblem-badge" aria-hidden="true">{{ ((col.short_name or col.college_name)[:2] | upper) }}</div>
-              <div class="college-title-block">
-                <div class="college-badge-row">
-                  {% if col.collegentra_tier %}<span class="tier-pill tier-{{ col.collegentra_tier | lower | replace(' ', '-') }}">{{ col.collegentra_tier }}</span>{% endif %}
-                  {% if col.nirf_rank %}<span class="pill-soft">NIRF {{ col.nirf_category or '' }} #{{ col.nirf_rank }}{% if col.nirf_year %} ({{ col.nirf_year }}){% endif %}</span>{% endif %}
-                  <span class="badge badge-{{ m.verif_display | lower | replace(' ', '-') }}">{{ m.verif_display }}</span>
-                </div>
-                <h3>
-                  <a href="{{ url_for('colleges.college_detail', slug=col.slug) }}">{{ col.college_name }}</a>
-                  {% if col.short_name and col.short_name != col.college_name %}<span class="short-alias">({{ col.short_name }})</span>{% endif %}
-                </h3>
-                <p class="college-location-line">{{ col.city | display_val('Location noted in profile') }}{% if col.district %}, {{ col.district }}{% endif %}, {{ col.state | display_val('') }}</p>
-              </div>
-            </div>
-
-            <div class="college-meta-subline">
-              <span><strong>Type:</strong> {{ col.institution_type | display_val('Not Published') }}</span>
-              <span><strong>Ownership:</strong> {{ col.management_type | display_val('Not Published') }}</span>
-              <span><strong>Hostel:</strong> {{ col.hostel_available | display_val('Not Published') }}</span>
-              {% if col.naac_grade or col.accreditation %}<span><strong>Accreditation:</strong> {{ col.naac_grade or col.accreditation }}</span>{% endif %}
-            </div>
-
-            {% if m.departments %}
-            <div class="dept-chip-row" aria-label="Relevant departments">
-              {% for dep in m.departments %}<span class="dept-chip">{{ dep }}</span>{% endfor %}
-            </div>
-            {% endif %}
-
-            <div class="college-metrics">
-              <div>
-                <small>{{ fee.label }}{% if fee.year %} · {{ fee.year }}{% endif %}</small>
-                <b>
-                  {% if fee.label == 'Official Fee' and fee.min_annual %}
-                    {{ fee.min_annual | inr }}{% if fee.max_annual and fee.max_annual != fee.min_annual %} – {{ fee.max_annual | inr }}{% endif %}
-                  {% elif fee.label == 'Indicative Estimate' %}
-                    {{ (fee.min_annual | inr) ~ ' est.' if fee.min_annual else (fee.note | truncate(30)) }}
-                  {% else %}
-                    Not Published
-                  {% endif %}
-                </b>
-              </div>
-              <div>
-                <small>Eligibility Check</small>
-                <b><span class="badge badge-{{ m.eligibility_status | lower | replace(' ', '-') }}">{{ m.eligibility_status }}</span></b>
-              </div>
-              <div>
-                <small title="Internal exploratory score — not an official ranking">Exploratory Score</small>
-                <b>{{ m.exploratory_score }} / 100</b>
-              </div>
-            </div>
-
-            {% if m.programmes %}
-            <div class="tag-row">
-              {% for p in m.programmes %}<span class="tag-chip">{{ p }}</span>{% endfor %}
-            </div>
-            {% endif %}
-
-            <p class="exam-route-line"><strong>Exams:</strong> {{ adm.exams_text }} · <strong>Routes:</strong> {{ adm.routes_text }}</p>
-            <p class="small-note" style="margin:0;">{{ m.eligibility_note }}</p>
-            <p class="small-note" style="margin:0;color:var(--muted);">
-              <strong>Last Verified:</strong> {{ col.last_verified_date | display_val('Verification Pending') }}
-              {% if m.source_title %} · <strong>Source:</strong> {{ m.source_title }}{% endif %}
-            </p>
-
-            <div class="college-card-actions">
-              <a class="button button-amber btn-sm" href="{{ url_for('colleges.college_detail', slug=col.slug) }}">View College Profile →</a>
-              <a class="button button-outline btn-sm" href="{{ url_for('comparison.compare_colleges', c1=col.slug) }}">Compare College ⇄</a>
-              {% if current_user.is_authenticated and col.college_id not in saved_ids %}
-              <form method="post" action="{{ url_for('student.save_college') }}" style="display:inline;">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="college_id" value="{{ col.college_id }}">
-                <input type="hidden" name="next" value="{{ url_for('home.discover_results') }}">
-                <button type="submit" class="button button-ghost btn-sm">Save College</button>
-              </form>
-              {% elif current_user.is_authenticated and col.college_id in saved_ids %}
-              <span class="pill-soft">✓ Saved</span>
-              {% endif %}
-            </div>
-          </article>
+            {{ CollegeCard(m, back_query_url=url_for('home.discover_results'), saved_ids=saved_ids) }}
           {% endfor %}
         </div>
 

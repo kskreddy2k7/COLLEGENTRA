@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "components/_hero.html" import page_hero %}
-{% from "components/_featured_colleges.html" import featured_colleges_section %}
+{% from "components/_featured_colleges.html" import featured_colleges_section with context %}
 {% block title %}All-India College Discovery — COLLEGENTRA{% endblock %}
 {% block content %}
 {{ page_hero(
@@ -169,12 +169,13 @@
         <label class="field">
           <span>Sort Results By</span>
           <select name="sort">
-            <option value="recommended" {% if sort_by == 'recommended' %}selected{% endif %}>Featured &amp; Tier (Recommended)</option>
-            <option value="tier" {% if sort_by == 'tier' %}selected{% endif %}>COLLEGENTRA Tier (Tier 1 first)</option>
-            <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Alphabetical (A–Z)</option>
+            <option value="recommended" {% if sort_by == 'recommended' %}selected{% endif %}>Recommended</option>
+            <option value="tier" {% if sort_by == 'tier' %}selected{% endif %}>Tier (Tier 1 first)</option>
+            <option value="nirf_university" {% if sort_by in ['nirf_university', 'nirf'] %}selected{% endif %}>NIRF University Ranking</option>
+            <option value="nirf_engineering" {% if sort_by == 'nirf_engineering' %}selected{% endif %}>NIRF Engineering Ranking</option>
+            <option value="name" {% if sort_by == 'name' %}selected{% endif %}>College Name A–Z</option>
             <option value="fee_asc" {% if sort_by == 'fee_asc' %}selected{% endif %}>Lowest Tuition First</option>
             <option value="fee_desc" {% if sort_by == 'fee_desc' %}selected{% endif %}>Highest Tuition First</option>
-            <option value="nirf" {% if sort_by == 'nirf' %}selected{% endif %}>NIRF Rank (where published)</option>
             <option value="median_placement" {% if sort_by == 'median_placement' %}selected{% endif %}>Verified Median Placement</option>
             {% if current_user.is_authenticated %}
               <option value="preference" {% if sort_by == 'preference' %}selected{% endif %}>My Decision Studio Priorities</option>

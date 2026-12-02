@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -114,6 +115,164 @@ def get_filter_options(session: Session, excluded_types: list[str] | None = None
         "exams": sorted(exam_tokens),
         "routes": routes,
     }
+
+
+def parse_nirf_ranks(
+    nirf_category: str | None,
+    fallback_rank: int | None = None,
+    nirf_year: str | None = None,
+) -> dict[str, Any]:
+    """Extract separate verified NIRF University and NIRF Engineering ranks without mixing them."""
+    text = (nirf_category or "").strip()
+    univ_rank: int | None = None
+    eng_rank: int | None = None
+    if text:
+        u_match = re.search(r"University\s*#(\d+)", text, re.IGNORECASE)
+        e_match = re.search(r"Engineering\s*#(\d+)", text, re.IGNORECASE)
+        if u_match:
+            univ_rank = int(u_match.group(1))
+        if e_match:
+            eng_rank = int(e_match.group(1))
+        # Fallback if category says Overall/University without explicit Engineering
+        if univ_rank is None and eng_rank is None and fallback_rank is not None:
+            if "engineering" in text.lower():
+                eng_rank = fallback_rank
+            else:
+                univ_rank = fallback_rank
+    elif fallback_rank is not None:
+        univ_rank = fallback_rank
+
+    year_val = nirf_year
+    if not year_val and text:
+        ym = re.search(r"20\d{2}", text)
+        if ym:
+            year_val = ym.group(0)
+
+    return {
+        "nirf_university_rank": univ_rank,
+        "nirf_engineering_rank": eng_rank,
+        "nirf_year": year_val,
+    }
+
+
+def enrich_colleges(
+    session: Session,
+    colleges: list[College],
+    preferences: dict[str, int] | None = None,
+) -> list[dict[str, Any]]:
+    """Enrich any list of College rows into standardized CollegeCard view dicts."""
+    college_ids = [c.college_id for c in colleges]
+    camp_map: dict[str, list[Campus]] = {cid: [] for cid in college_ids}
+    dept_map: dict[str, list[Department]] = {cid: [] for cid in college_ids}
+    cc_map: dict[str, list[CollegeCourse]] = {cid: [] for cid in college_ids}
+    pl_map: dict[str, list[PlacementReport]] = {cid: [] for cid in college_ids}
+    sch_map: dict[str, list[Scholarship]] = {cid: [] for cid in college_ids}
+    official_fee_map: dict[str, list[float]] = {cid: [] for cid in college_ids}
+    all_fee_map: dict[str, list[float]] = {cid: [] for cid in college_ids}
+
+    if college_ids:
+        for camp in session.execute(select(Campus).where(Campus.college_id.in_(college_ids)).order_by(Campus.is_main_campus.desc())).scalars().all():
+            camp_map.setdefault(camp.college_id, []).append(camp)
+        for dept in session.execute(select(Department).where(Department.college_id.in_(college_ids)).order_by(Department.department_name)).scalars().all():
+            dept_map.setdefault(dept.college_id, []).append(dept)
+        for cc in session.execute(select(CollegeCourse).where(CollegeCourse.college_id.in_(college_ids))).scalars().all():
+            cc_map.setdefault(cc.college_id, []).append(cc)
+        for pr in session.execute(
+            select(PlacementReport)
+            .where(PlacementReport.college_id.in_(college_ids))
+            .order_by(PlacementReport.reporting_year.desc())
+        ).scalars().all():
+            pl_map.setdefault(pr.college_id, []).append(pr)
+        for sc in session.execute(
+            select(Scholarship).where(Scholarship.college_id.in_(college_ids))
+        ).scalars().all():
+            sch_map.setdefault(sc.college_id, []).append(sc)
+        for fr in session.execute(
+            select(FeeRecord).where(FeeRecord.college_id.in_(college_ids))
+        ).scalars().all():
+            if fr.tuition_fee_annual is not None and fr.tuition_fee_annual > 0:
+                amt = float(fr.tuition_fee_annual)
+                all_fee_map.setdefault(fr.college_id, []).append(amt)
+                is_ind = (fr.fee_type or "").lower().startswith("indicative") or (fr.verification_status or "").lower() == "indicative estimate"
+                if not is_ind:
+                    official_fee_map.setdefault(fr.college_id, []).append(amt)
+
+    enriched: list[dict[str, Any]] = []
+    for c in colleges:
+        ccs = cc_map.get(c.college_id, [])
+        camps = camp_map.get(c.college_id, [])
+        depts = dept_map.get(c.college_id, [])
+        dept_names = sorted({d.department_name for d in depts if d.department_name} | {cc.department_name for cc in ccs if cc.department_name})
+        degrees = sorted({cc.degree for cc in ccs if cc.degree})[:3]
+        specializations = sorted({cc.specialization for cc in ccs if cc.specialization})[:3]
+
+        cc_fees = [float(cc.tuition_fee) for cc in ccs if cc.tuition_fee is not None and cc.tuition_fee > 0]
+        official_fees = list(official_fee_map.get(c.college_id, [])) + cc_fees
+        combined_fees = official_fees + list(all_fee_map.get(c.college_id, []))
+
+        official_min_fee = min(official_fees) if official_fees else None
+        official_max_fee = max(official_fees) if official_fees else None
+        min_fee = min(combined_fees) if combined_fees else None
+        max_fee = max(combined_fees) if combined_fees else None
+
+        exam_str = c.entrance_routes_summary or "; ".join(
+            sorted({cc.entrance_exam for cc in ccs if cc.entrance_exam})[:2]
+        )
+
+        prs = pl_map.get(c.college_id, [])
+        latest_pr = prs[0] if prs else None
+        verified_median = None
+        median_year = None
+        for pr in prs:
+            if pr.median_salary is not None and (pr.verification_status or "").lower() in {"verified", "partially verified"}:
+                verified_median = pr.median_salary
+                median_year = pr.reporting_year
+                break
+
+        sch_list = sch_map.get(c.college_id, [])
+        scholarship_highlight = sch_list[0].scholarship_name if sch_list else None
+        nirf_parsed = parse_nirf_ranks(c.nirf_category, fallback_rank=c.nirf_rank, nirf_year=c.nirf_year)
+
+        pref_score = 0.0
+        if preferences:
+            w_pl = preferences.get("placements", 25)
+            w_fee = preferences.get("fees", 25)
+            w_acad = preferences.get("academics", 20)
+            w_fac = preferences.get("facilities", 15)
+            pl_part = (min(verified_median or 0, 2000000) / 2000000.0) * w_pl if verified_median else 0
+            fee_part = (max(0, 500000 - (min_fee or 500000)) / 500000.0) * w_fee if min_fee is not None else 0
+            acad_part = w_acad if c.accreditation else 0
+            fac_part = w_fac if (c.hostel_available or "").lower() == "yes" else 0
+            pref_score = pl_part + fee_part + acad_part + fac_part
+
+        enriched.append(
+            {
+                "college": c,
+                "campuses": camps,
+                "primary_campus": camps[0].campus_name if camps else (c.city or c.college_name),
+                "departments": dept_names[:4],
+                "departments_count": len(dept_names),
+                "degrees": degrees,
+                "specializations": specializations,
+                "courses_count": len(ccs),
+                "course_names": sorted({cc.course_name for cc in ccs if cc.course_name})[:4],
+                "official_min_fee": official_min_fee,
+                "official_max_fee": official_max_fee,
+                "min_fee": min_fee,
+                "max_fee": max_fee,
+                "entrance_summary": exam_str,
+                "latest_placement": latest_pr,
+                "verified_median": verified_median,
+                "median_year": median_year,
+                "scholarships_count": len(sch_list),
+                "scholarship_highlight": scholarship_highlight,
+                "nirf_university_rank": nirf_parsed["nirf_university_rank"],
+                "nirf_engineering_rank": nirf_parsed["nirf_engineering_rank"],
+                "nirf_year": nirf_parsed["nirf_year"],
+                "pref_score": pref_score,
+            }
+        )
+    return enriched
 
 
 def get_featured_colleges(
@@ -333,113 +492,9 @@ def search_colleges(
         stmt = stmt.where(College.college_id.in_(set(pl_colleges)))
 
     colleges = list(session.execute(stmt).scalars().all())
-    college_ids = [c.college_id for c in colleges]
+    enriched = enrich_colleges(session, colleges, preferences=preferences)
 
-    # Preload summary metrics (campuses, departments, official vs indicative fees, placements, scholarships)
-    camp_map: dict[str, list[Campus]] = {cid: [] for cid in college_ids}
-    dept_map: dict[str, list[Department]] = {cid: [] for cid in college_ids}
-    cc_map: dict[str, list[CollegeCourse]] = {cid: [] for cid in college_ids}
-    pl_map: dict[str, list[PlacementReport]] = {cid: [] for cid in college_ids}
-    sch_map: dict[str, list[Scholarship]] = {cid: [] for cid in college_ids}
-    official_fee_map: dict[str, list[float]] = {cid: [] for cid in college_ids}
-    all_fee_map: dict[str, list[float]] = {cid: [] for cid in college_ids}
-
-    if college_ids:
-        for camp in session.execute(select(Campus).where(Campus.college_id.in_(college_ids)).order_by(Campus.is_main_campus.desc())).scalars().all():
-            camp_map.setdefault(camp.college_id, []).append(camp)
-        for dept in session.execute(select(Department).where(Department.college_id.in_(college_ids)).order_by(Department.department_name)).scalars().all():
-            dept_map.setdefault(dept.college_id, []).append(dept)
-        for cc in session.execute(select(CollegeCourse).where(CollegeCourse.college_id.in_(college_ids))).scalars().all():
-            cc_map.setdefault(cc.college_id, []).append(cc)
-        for pr in session.execute(
-            select(PlacementReport)
-            .where(PlacementReport.college_id.in_(college_ids))
-            .order_by(PlacementReport.reporting_year.desc())
-        ).scalars().all():
-            pl_map.setdefault(pr.college_id, []).append(pr)
-        for sc in session.execute(
-            select(Scholarship).where(Scholarship.college_id.in_(college_ids))
-        ).scalars().all():
-            sch_map.setdefault(sc.college_id, []).append(sc)
-        for fr in session.execute(
-            select(FeeRecord).where(FeeRecord.college_id.in_(college_ids))
-        ).scalars().all():
-            if fr.tuition_fee_annual is not None and fr.tuition_fee_annual > 0:
-                amt = float(fr.tuition_fee_annual)
-                all_fee_map.setdefault(fr.college_id, []).append(amt)
-                is_ind = (fr.fee_type or "").lower().startswith("indicative") or (fr.verification_status or "").lower() == "indicative estimate"
-                if not is_ind:
-                    official_fee_map.setdefault(fr.college_id, []).append(amt)
-
-    enriched: list[dict[str, Any]] = []
-    for c in colleges:
-        ccs = cc_map.get(c.college_id, [])
-        camps = camp_map.get(c.college_id, [])
-        depts = dept_map.get(c.college_id, [])
-        dept_names = sorted({d.department_name for d in depts if d.department_name} | {cc.department_name for cc in ccs if cc.department_name})
-
-        cc_fees = [float(cc.tuition_fee) for cc in ccs if cc.tuition_fee is not None and cc.tuition_fee > 0]
-        official_fees = list(official_fee_map.get(c.college_id, [])) + cc_fees
-        combined_fees = official_fees + list(all_fee_map.get(c.college_id, []))
-
-        official_min_fee = min(official_fees) if official_fees else None
-        official_max_fee = max(official_fees) if official_fees else None
-        min_fee = min(combined_fees) if combined_fees else None
-        max_fee = max(combined_fees) if combined_fees else None
-
-        exam_str = c.entrance_routes_summary or "; ".join(
-            sorted({cc.entrance_exam for cc in ccs if cc.entrance_exam})[:2]
-        )
-
-        prs = pl_map.get(c.college_id, [])
-        latest_pr = prs[0] if prs else None
-        verified_median = None
-        median_year = None
-        for pr in prs:
-            if pr.median_salary is not None and (pr.verification_status or "").lower() in {"verified", "partially verified"}:
-                verified_median = pr.median_salary
-                median_year = pr.reporting_year
-                break
-
-        sch_list = sch_map.get(c.college_id, [])
-        scholarship_highlight = sch_list[0].scholarship_name if sch_list else None
-
-        pref_score = 0.0
-        if preferences:
-            w_pl = preferences.get("placements", 25)
-            w_fee = preferences.get("fees", 25)
-            w_acad = preferences.get("academics", 20)
-            w_fac = preferences.get("facilities", 15)
-            pl_part = (min(verified_median or 0, 2000000) / 2000000.0) * w_pl if verified_median else 0
-            fee_part = (max(0, 500000 - (min_fee or 500000)) / 500000.0) * w_fee if min_fee is not None else 0
-            acad_part = w_acad if c.accreditation else 0
-            fac_part = w_fac if (c.hostel_available or "").lower() == "yes" else 0
-            pref_score = pl_part + fee_part + acad_part + fac_part
-
-        enriched.append(
-            {
-                "college": c,
-                "campuses": camps,
-                "primary_campus": camps[0].campus_name if camps else (c.city or c.college_name),
-                "departments": dept_names[:4],
-                "departments_count": len(dept_names),
-                "courses_count": len(ccs),
-                "course_names": sorted({cc.course_name for cc in ccs if cc.course_name})[:4],
-                "official_min_fee": official_min_fee,
-                "official_max_fee": official_max_fee,
-                "min_fee": min_fee,
-                "max_fee": max_fee,
-                "entrance_summary": exam_str,
-                "latest_placement": latest_pr,
-                "verified_median": verified_median,
-                "median_year": median_year,
-                "scholarships_count": len(sch_list),
-                "scholarship_highlight": scholarship_highlight,
-                "pref_score": pref_score,
-            }
-        )
-
-    # Sorting (never rank by highest package alone)
+    # Sorting (never rank by highest package alone; never mix University & Engineering NIRF ranks)
     has_search_or_filter = any(
         bool(str(filters.get(k) or "").strip())
         for k in (
@@ -466,9 +521,24 @@ def search_colleges(
         )
     )
     tier_order_map = {"TIER 1": 1, "TIER 2": 2, "TIER 3": 3}
+    is_eng_discovery = any(
+        k in " ".join(
+            [str(filters.get("department") or ""), str(filters.get("course") or ""), str(filters.get("degree") or "")]
+        ).lower()
+        for k in ("engineering", "b.tech", "b.e", "cse", "ece", "mechanical", "civil", "computing")
+    )
 
     if sort_by == "recommended":
-        if has_search_or_filter:
+        if filters.get("featured_only"):
+            enriched.sort(
+                key=lambda x: (
+                    x["college"].featured_order if x["college"].featured_order is not None else 999999,
+                    tier_order_map.get((x["college"].collegentra_tier or "").upper(), 9),
+                    x["nirf_university_rank"] if x["nirf_university_rank"] is not None else 999999,
+                    x["college"].college_name.lower(),
+                )
+            )
+        elif has_search_or_filter:
             q_low = str(filters.get("q") or "").strip().lower()
             course_low = str(filters.get("course") or "").strip().lower()
             state_low = str(filters.get("state") or "").strip().lower()
@@ -490,33 +560,52 @@ def search_colleges(
                 elif state_low and state_low in (col.state or "").lower():
                     rel_rank = 1
                 t_num = tier_order_map.get((col.collegentra_tier or "").upper(), 9)
+                nirf_val = x["nirf_engineering_rank"] if is_eng_discovery else x["nirf_university_rank"]
                 return (
                     rel_rank,
                     t_num,
-                    not bool(col.is_featured),
-                    col.featured_order if col.featured_order is not None else 999999,
+                    nirf_val if nirf_val is not None else 999999,
                     cname,
                 )
 
             enriched.sort(key=_relevance_key)
         else:
+            # Predictable default order: Tier 1 -> Tier 2 -> Tier 3, then NIRF University (or Engineering) rank, then Name A-Z
             enriched.sort(
                 key=lambda x: (
-                    not bool(x["college"].is_featured),
-                    x["college"].featured_order if x["college"].featured_order is not None else 999999,
                     tier_order_map.get((x["college"].collegentra_tier or "").upper(), 9),
-                    x["college"].nirf_rank if x["college"].nirf_rank is not None else 999999,
+                    (x["nirf_engineering_rank"] if is_eng_discovery else x["nirf_university_rank"]) or 999999,
+                    (x["nirf_university_rank"] if x["nirf_university_rank"] is not None else 999999),
                     x["college"].college_name.lower(),
                 )
             )
     elif sort_by == "tier":
-        enriched.sort(key=lambda x: (x["college"].collegentra_tier is None, str(x["college"].collegentra_tier or "TIER 9"), x["college"].college_name.lower()))
+        enriched.sort(
+            key=lambda x: (
+                tier_order_map.get((x["college"].collegentra_tier or "").upper(), 9),
+                x["college"].college_name.lower(),
+            )
+        )
+    elif sort_by in {"nirf_university", "nirf"}:
+        enriched.sort(
+            key=lambda x: (
+                x["nirf_university_rank"] is None,
+                x["nirf_university_rank"] or 999999,
+                x["college"].college_name.lower(),
+            )
+        )
+    elif sort_by == "nirf_engineering":
+        enriched.sort(
+            key=lambda x: (
+                x["nirf_engineering_rank"] is None,
+                x["nirf_engineering_rank"] or 999999,
+                x["college"].college_name.lower(),
+            )
+        )
     elif sort_by == "fee_asc":
         enriched.sort(key=lambda x: (x["min_fee"] is None, x["min_fee"] or 0, x["college"].college_name.lower()))
     elif sort_by == "fee_desc":
         enriched.sort(key=lambda x: (x["max_fee"] is None, -(x["max_fee"] or 0), x["college"].college_name.lower()))
-    elif sort_by == "nirf":
-        enriched.sort(key=lambda x: (x["college"].nirf_rank is None, x["college"].nirf_rank or 999999, x["college"].college_name.lower()))
     elif sort_by == "median_placement":
         enriched.sort(key=lambda x: (x["verified_median"] is None, -(x["verified_median"] or 0), x["college"].college_name.lower()))
     elif sort_by == "preference":

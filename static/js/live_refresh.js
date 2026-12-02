@@ -7,7 +7,7 @@
   function updateStampText(labelText) {
     if (!labelText) return;
     document.querySelectorAll('[data-freshness-label]').forEach(function (el) {
-      el.textContent = 'Information last updated: ' + labelText;
+      el.textContent = labelText;
     });
   }
 

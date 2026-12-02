@@ -1,4 +1,5 @@
-{% macro featured_colleges_section(featured_colleges, is_homepage=false, back_query_url='/colleges', total_directory_colleges=None, freshness_updated_label='') %}
+{% from "components/_college_card.html" import CollegeCard with context %}
+{% macro featured_colleges_section(featured_colleges, is_homepage=false, back_query_url='/colleges', total_directory_colleges=None, freshness_updated_label='', saved_ids=()) %}
 {% if featured_colleges %}
 <section class="featured-colleges-band spotlight-compact-band reveal-on-scroll" aria-labelledby="featured-colleges-heading">
   <div class="featured-band-inner">
@@ -9,65 +10,18 @@
         <p class="spotlight-sub">Explore nationally recognised and well-known colleges across India.</p>
       </div>
       <div class="spotlight-header-actions">
-        {% if freshness_updated_label %}
-          <span class="freshness-pill-note js-live-updated-stamp" data-freshness-label>Information last updated: {{ freshness_updated_label }}</span>
-        {% endif %}
         {% if is_homepage %}
-          <a class="button button-dark btn-sm" href="{{ url_for('colleges.colleges_index') }}#all-colleges-directory">Browse All Colleges ↓</a>
+          <a class="button button-dark btn-sm" href="{{ url_for('colleges.colleges_index') }}#all-colleges-directory">Browse All Colleges →</a>
         {% else %}
           <a class="button button-dark btn-sm js-scroll-to-directory" href="#all-colleges-directory">Browse All Colleges ↓</a>
         {% endif %}
       </div>
     </div>
 
-    <div class="featured-colleges-grid spotlight-scroll-row" data-live-featured-grid>
-      {% for item in featured_colleges %}
-      {% set col = item.college %}
-      {% set is_tier1 = ((col.collegentra_tier or '') | upper) == 'TIER 1' %}
-      {% set tier_slug = ((col.collegentra_tier or 'tier-2') | lower | replace(' ', '-')) %}
-      {% set profile_url = url_for('colleges.college_detail', slug=col.slug, back=back_query_url) %}
-      {% set initials = ((col.short_name or col.college_name)[:2] | upper) %}
-      <article class="spotlight-card {% if is_tier1 %}spotlight-card-tier-1{% else %}standard-{{ tier_slug }}{% endif %}" data-college-id="{{ col.college_id }}" data-card-href="{{ profile_url }}">
-        <div class="spotlight-card-head">
-          <div class="college-emblem-badge {% if is_tier1 %}monogram-tier-1{% endif %}" aria-hidden="true">{{ initials }}</div>
-          <div class="college-title-block">
-            <div class="college-badge-row">
-              {% if col.collegentra_tier %}
-                <span class="tier-pill tier-{{ tier_slug }}">{{ col.collegentra_tier }}</span>
-              {% endif %}
-              {% if col.nirf_rank %}
-                <span class="pill-soft">NIRF #{{ col.nirf_rank }}{% if col.nirf_year %} ({{ col.nirf_year }}){% endif %}</span>
-              {% endif %}
-            </div>
-            <h3><a href="{{ profile_url }}">{{ col.college_name }}</a></h3>
-            <p class="fc-location">{{ col.city | display_val }}{% if col.state %}, {{ col.state }}{% endif %}</p>
-          </div>
-        </div>
-
-        {% if col.nirf_category %}
-        <p class="spotlight-nirf-cat">{{ col.nirf_category | truncate(56) }}</p>
-        {% endif %}
-
-        {% set strength_text = col.course_strengths or (item.departments | join(' · ')) %}
-        {% if strength_text %}
-        <p class="spotlight-strengths"><strong>Courses:</strong> {{ strength_text | truncate(68) }}</p>
-        {% endif %}
-
-        <div class="spotlight-card-actions">
-          <a class="button button-amber btn-sm" href="{{ profile_url }}">View Profile →</a>
-          <a class="button button-outline btn-sm" href="{{ url_for('comparison.compare_colleges', c1=col.slug) }}">Compare ⇄</a>
-        </div>
-      </article>
+    <div class="cards-grid-3 featured-cards-grid" data-live-featured-grid>
+      {% for item in featured_colleges[:4] %}
+        {{ CollegeCard(item, back_query_url=back_query_url, saved_ids=saved_ids, is_featured_card=true) }}
       {% endfor %}
-    </div>
-
-    <div class="spotlight-mobile-cue" aria-hidden="true">
-      <div class="spotlight-dots">
-        {% for _ in featured_colleges %}
-          <span class="spotlight-dot {% if loop.first %}active{% endif %}"></span>
-        {% endfor %}
-      </div>
-      <span class="muted-text" style="font-size:11.5px;">Swipe cards → · More colleges below ↓</span>
     </div>
   </div>
 </section>

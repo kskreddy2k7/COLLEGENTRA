@@ -383,6 +383,8 @@ def remove_career():
 @student_bp.route("/my-future/colleges")
 @login_required
 def my_colleges():
+    from services.college_service import enrich_colleges
+
     db = get_db()
     if is_supabase_enabled():
         rows = _enrich_saved_colleges(db, sb_list_saved_colleges(str(current_user.user_id)))
@@ -393,7 +395,8 @@ def my_colleges():
             .where(SavedCollege.user_id == current_user.user_id)
             .order_by(SavedCollege.saved_at.desc())
         ).all()
-    return render_template("student/saved_colleges.html", rows=rows)
+    saved_items = enrich_colleges(db, [col for col, _ in rows]) if rows else []
+    return render_template("student/saved_colleges.html", rows=rows, saved_items=saved_items)
 
 
 @student_bp.route("/my-future/colleges/save", methods=["POST"])

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "components/_hero.html" import page_hero %}
+{% from "components/_college_card.html" import CollegeCard with context %}
 {% block title %}Saved Colleges — My Future Space{% endblock %}
 {% block content %}
 {{ page_hero(
@@ -10,22 +11,10 @@
   breadcrumb_html='<a href="' ~ url_for('student.my_future') ~ '">← My Future Space</a>'
 ) }}
 <section class="section">
-  {% if rows %}
-  <div class="cards-grid-2">
-    {% for col, saved in rows %}
-    <article class="college-card">
-      <span class="kicker">{{ col.institution_type | display_val }} · {{ col.state | display_val }}</span>
-      <h3><a href="{{ url_for('colleges.college_detail', slug=col.slug) }}">{{ col.college_name }}</a></h3>
-      <p class="muted-text">{{ col.city | display_val }}, {{ col.state | display_val }}</p>
-      <div class="college-card-actions">
-        <a class="button button-dark btn-sm" href="{{ url_for('colleges.college_detail', slug=col.slug) }}">View Profile →</a>
-        <form method="post" action="{{ url_for('student.remove_college') }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <input type="hidden" name="college_id" value="{{ col.college_id }}">
-          <button class="button button-ghost btn-sm" type="submit">Remove</button>
-        </form>
-      </div>
-    </article>
+  {% if saved_items %}
+  <div class="cards-grid-3">
+    {% for item in saved_items %}
+      {{ CollegeCard(item, back_query_url=url_for('student.my_colleges'), is_saved_page=true) }}
     {% endfor %}
   </div>
   {% else %}

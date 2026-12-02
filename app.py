@@ -161,11 +161,17 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
             db_session.close()
 
     # Evaluate brand assets and load critical CSS once per worker boot (zero per-request disk overhead)
+    import hashlib
     static_dir = Path(app.static_folder)
     cached_brand_assets = ensure_brand_assets(static_dir)
     critical_css_path = static_dir / "css" / "critical.min.css"
     cached_critical_css = critical_css_path.read_text(encoding="utf-8") if critical_css_path.exists() else ""
-    asset_version = app.config.get("ASSET_VERSION", "20261202-1")
+    hasher = hashlib.sha256()
+    for rel_asset in ("css/app.min.css", "js/app.min.js"):
+        ap = static_dir / rel_asset
+        if ap.exists():
+            hasher.update(ap.read_bytes())
+    asset_version = f"20261202-{hasher.hexdigest()[:8]}"
 
     def _read_freshness_label() -> str:
         meta_file = Path(app.config["SYNC_REPORTS_DIR"]) / "auto_refresh_meta.json"
@@ -174,10 +180,10 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
                 m = json.loads(meta_file.read_text(encoding="utf-8"))
                 ts = m.get("last_success_utc")
                 if ts:
-                    return f"{str(ts)[:16].replace('T', ' ')} UTC"
+                    return f"Updated {str(ts)[:10]}"
             except Exception:
                 pass
-        return "2026-12-02 · Synced Catalog"
+        return "Explore colleges across India."
 
     # Template helpers & filters
     @app.context_processor

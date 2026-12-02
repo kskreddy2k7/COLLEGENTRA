@@ -205,8 +205,9 @@ def test_accessibility_decision_flow_and_guided_tour_assets(client):
     assert "Who can apply for this course?" in adm_html
     assert "eligible students choose courses and colleges based on their exam rank" in adm_html
 
-    # Footer visitor last-updated stamp
-    assert "Information last updated:" in html
+    # Footer visitor-friendly copy (no internal "Synced Catalog" jargon)
+    assert "Explore colleges across India." in html
+    assert "Synced Catalog" not in html
 
     # Clean /robots.txt for SEO 100
     rob = client.get("/robots.txt")
@@ -323,19 +324,21 @@ def test_featured_colleges_priority_no_duplication_and_dynamic_order(test_app):
 
     client = test_app.test_client()
 
-    # Homepage shows compact COLLEGENTRA SPOTLIGHT -> Colleges Worth Exploring with zero campus card images or fake stars
+    # Homepage shows compact COLLEGENTRA SPOTLIGHT -> Colleges Worth Exploring using unified CollegeCard
     home_html = client.get("/").get_data(as_text=True)
     assert "COLLEGENTRA SPOTLIGHT" in home_html
     assert "Colleges Worth Exploring" in home_html
-    assert "spotlight-card-tier-1" in home_html
+    assert "college-card-unified" in home_html
+    assert "college-card-tier-1" in home_html
     assert "Browse All Colleges" in home_html
     assert "Zenith National Institute" in home_html
     assert "out of 5" not in home_html
 
-    # /colleges default view puts Spotlight Showcase at top, All Colleges Across India below, and excludes showcased cards from lower grid
+    # /colleges default view puts Spotlight Showcase at top, All Colleges Across India below, and uses unified CollegeCard
     dir_html = client.get("/colleges").get_data(as_text=True)
     assert "Colleges Worth Exploring" in dir_html
     assert "All Colleges Across India" in dir_html
+    assert "college-card-unified" in dir_html
     assert dir_html.count("data-college-id=\"COL-F-002\"") == 1
     assert "college-card-tier-3" in dir_html
     assert "Tier 2" in dir_html or "TIER 2" in dir_html
@@ -347,6 +350,10 @@ def test_featured_colleges_priority_no_duplication_and_dynamic_order(test_app):
     frag_html = frag.get_data(as_text=True)
     assert "All Colleges Across India" in frag_html
     assert "COLLEGENTRA SPOTLIGHT" not in frag_html
+
+    # NIRF University and Engineering sorting options return 200 cleanly
+    assert client.get("/colleges?sort=nirf_university").status_code == 200
+    assert client.get("/colleges?sort=nirf_engineering").status_code == 200
 
     # College profile displays Placement Percentage contextual explainer
     prof_html = client.get("/colleges/zenith-national-institute").get_data(as_text=True)
@@ -380,5 +387,5 @@ def test_featured_colleges_priority_no_duplication_and_dynamic_order(test_app):
     )
     dir_updated = client.get("/colleges").get_data(as_text=True)
     assert dir_updated.index("Midland Regional University") < dir_updated.index("Zenith National Institute")
-    # Tier 2 featured institution gets standard-tier-2 treatment (never falsely labeled Tier 1!)
-    assert "standard-tier-2" in dir_updated
+    # Tier 2 featured institution gets college-card-tier-2 treatment (never falsely labeled Tier 1!)
+    assert "college-card-tier-2" in dir_updated

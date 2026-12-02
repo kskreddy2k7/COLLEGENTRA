@@ -1,3 +1,4 @@
+{% from "components/_college_card.html" import CollegeCard with context %}
 <div class="directory-section-head">
   <div>
     <h2 style="margin:0;">All Colleges Across India</h2>
@@ -12,11 +13,8 @@
 <div class="toolbar-row toolbar-compact">
   <div>
     <p class="muted-text" style="margin:0;">
-      Total in directory: <strong data-live-college-total>{{ total_directory_colleges or results.total }}</strong> ·
-      Showing <strong>{{ results.total }}</strong> matching college(s) ·
-      Page <strong>{{ results.page }}</strong> of <strong>{{ results.total_pages }}</strong>
+      <strong>{{ total_directory_colleges or results.total }} colleges found</strong> · Page <strong>{{ results.page }}</strong> of <strong>{{ results.total_pages }}</strong>
     </p>
-    <small class="muted-text" data-freshness-label>Information last updated: {{ freshness_updated_label }}</small>
   </div>
 </div>
 
@@ -33,98 +31,9 @@
 {% endif %}
 
 {% if results['items'] %}
-  <div class="cards-grid-2 directory-cards-grid">
+  <div class="cards-grid-3 directory-cards-grid">
     {% for item in results['items'] %}
-    {% set col = item.college %}
-    {% set profile_url = url_for('colleges.college_detail', slug=col.slug, back=back_query_url) %}
-    {% set initials = ((col.short_name or col.college_name)[:2] | upper) %}
-    {% set tier_slug = ((col.collegentra_tier or 'tier-3') | lower | replace(' ', '-')) %}
-    {% set is_tier1 = ((col.collegentra_tier or '') | upper) == 'TIER 1' %}
-    <article class="college-card college-card-compact college-card-{{ tier_slug }}" data-college-id="{{ col.college_id }}" data-card-href="{{ profile_url }}">
-      <!-- TOP: Monogram, Name, Tier, NIRF, Verification -->
-      <div class="college-card-header">
-        <div class="college-emblem-badge {% if is_tier1 %}monogram-tier-1{% endif %}" aria-hidden="true">{{ initials }}</div>
-        <div class="college-title-block">
-          <div class="college-badge-row">
-            {% if col.collegentra_tier %}
-              <span class="tier-pill tier-{{ tier_slug }}">{{ col.collegentra_tier }}</span>
-            {% endif %}
-            {% if col.nirf_rank %}
-              <span class="pill-soft">NIRF #{{ col.nirf_rank }}{% if col.nirf_year %} ({{ col.nirf_year }}){% endif %}</span>
-            {% endif %}
-            <span class="badge badge-{{ col.verification_status | lower | replace(' ', '-') }}">{{ col.verification_status }}</span>
-          </div>
-          <h3><a href="{{ profile_url }}">{{ col.college_name }}{% if col.short_name and col.short_name != col.college_name %} <span class="short-alias">({{ col.short_name }})</span>{% endif %}</a></h3>
-        </div>
-      </div>
-
-      <!-- MIDDLE: City/State, Type, Ownership, Categories, Campus -->
-      <div class="college-compact-middle">
-        <p class="college-location-line">
-          <span>{{ col.city | display_val }}{% if col.district %}, {{ col.district }}{% endif %}, {{ col.state | display_val }}</span>
-          {% if item.campuses | length > 1 %} · <b>{{ item.campuses | length }} campuses</b>{% endif %}
-        </p>
-        <div class="college-meta-subline">
-          <span><strong>Type:</strong> {{ col.institution_type | display_val }}</span>
-          <span><strong>Ownership:</strong> {{ col.management_type | display_val }}</span>
-          {% if item.campuses %}<span><strong>Campus:</strong> {{ item.primary_campus | truncate(34) }}</span>{% endif %}
-        </div>
-        {% if item.departments %}
-        <div class="dept-chip-row" aria-label="Course categories">
-          {% for dep in item.departments[:3] %}
-            <span class="dept-chip">{{ dep }}</span>
-          {% endfor %}
-          {% if item.departments_count > 3 %}
-            <span class="dept-chip muted-chip">+{{ item.departments_count - 3 }} more</span>
-          {% endif %}
-        </div>
-        {% endif %}
-      </div>
-
-      <!-- BOTTOM: Course count, Annual tuition (never LPA), Median placement salary, Actions -->
-      <div class="college-metrics college-metrics-compact">
-        <div>
-          <small>Courses Listed</small>
-          <b>{{ item.courses_count if item.courses_count else 'See profile' }}</b>
-        </div>
-        <div>
-          <small>{% if item.official_min_fee %}Annual Tuition Fee{% else %}Indicative Tuition{% endif %}</small>
-          <b>
-            {% if item.official_min_fee %}
-              {{ item.official_min_fee | inr }}{% if item.official_max_fee and item.official_max_fee != item.official_min_fee %} – {{ item.official_max_fee | inr }}{% endif %}
-            {% elif item.min_fee %}
-              {{ item.min_fee | inr }} est.
-            {% else %}
-              Not published
-            {% endif %}
-          </b>
-        </div>
-        <div>
-          <small>Median Placement Salary</small>
-          <b>{% if item.verified_median %}{{ item.verified_median | inr(is_salary=True) }}{% if item.median_year %} <small>({{ item.median_year }})</small>{% endif %}{% else %}Not published{% endif %}</b>
-        </div>
-      </div>
-
-      <div class="college-card-actions">
-        <a class="button button-amber btn-sm" href="{{ profile_url }}">View Profile →</a>
-        <a class="button button-outline btn-sm" href="{{ url_for('comparison.compare_colleges', c1=col.slug) }}">Compare ⇄</a>
-        {% if current_user.is_authenticated and col.college_id not in saved_ids %}
-        <form method="post" action="{{ url_for('student.save_college') }}" style="display:inline;">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <input type="hidden" name="college_id" value="{{ col.college_id }}">
-          <input type="hidden" name="next" value="{{ back_query_url }}">
-          <button type="submit" class="button button-ghost btn-sm">+ Save</button>
-        </form>
-        {% elif not current_user.is_authenticated %}
-        <a class="button button-ghost btn-sm"
-           href="{{ url_for('auth.smart_prompt', intent='save_college', target_id=col.college_id, next=back_query_url) }}"
-           data-auth-prompt
-           data-prompt-title="Found a college you like?"
-           data-prompt-subtitle="Create your free account to save colleges and compare your favourites later."
-           data-prompt-href="{{ url_for('auth.smart_prompt', intent='save_college', target_id=col.college_id, next=back_query_url) }}">+ Save</a>
-        {% endif %}
-      </div>
-    </article>
+      {{ CollegeCard(item, back_query_url=back_query_url, saved_ids=saved_ids) }}
     {% endfor %}
   </div>
 

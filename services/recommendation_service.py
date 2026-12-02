@@ -613,6 +613,39 @@ def run_guided_discovery(
         )
 
     matches.sort(key=lambda m: (-m["exploratory_score"], m["college"].college_name.lower()))
+    top_matches = matches[:24]
+    if top_matches:
+        from services.college_service import enrich_colleges
+
+        enriched_map = {
+            e["college"].college_id: e
+            for e in enrich_colleges(session, [m["college"] for m in top_matches])
+        }
+        for m in top_matches:
+            extra = enriched_map.get(m["college"].college_id, {})
+            for k in (
+                "campuses",
+                "primary_campus",
+                "departments_count",
+                "degrees",
+                "specializations",
+                "courses_count",
+                "course_names",
+                "official_min_fee",
+                "official_max_fee",
+                "min_fee",
+                "max_fee",
+                "entrance_summary",
+                "verified_median",
+                "median_year",
+                "scholarships_count",
+                "scholarship_highlight",
+                "nirf_university_rank",
+                "nirf_engineering_rank",
+                "nirf_year",
+            ):
+                if k in extra:
+                    m[k] = extra[k]
 
     if total_colleges_in_db == 0:
         state_status = "DATA_NOT_AVAILABLE"

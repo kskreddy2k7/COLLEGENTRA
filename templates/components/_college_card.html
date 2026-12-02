@@ -1,0 +1,129 @@
+{% macro CollegeCard(item, back_query_url='/colleges', saved_ids=(), is_saved_page=false, is_featured_card=false, show_save=true) %}
+{% set col = item.college %}
+{% set profile_url = url_for('colleges.college_detail', slug=col.slug, back=back_query_url) %}
+{% set initials = ((col.short_name or col.college_name)[:2] | upper) %}
+{% set tier_slug = ((col.collegentra_tier or 'tier-3') | lower | replace(' ', '-')) %}
+{% set is_tier1 = ((col.collegentra_tier or '') | upper) == 'TIER 1' %}
+<article class="college-card college-card-unified college-card-{{ tier_slug }}{% if is_featured_card %} college-card-featured{% endif %}" data-college-id="{{ col.college_id }}" data-card-href="{{ profile_url }}">
+  <!-- A. HEADER: Initials, Tier badge, separate NIRF University / Engineering badges, Verification status -->
+  <div class="college-card-header">
+    <div class="college-emblem-badge {% if is_tier1 %}monogram-tier-1{% endif %}" aria-hidden="true">{{ initials }}</div>
+    <div class="college-title-block">
+      <div class="college-badge-row">
+        {% if col.collegentra_tier %}
+          <span class="tier-pill tier-{{ tier_slug }}">{{ col.collegentra_tier }}</span>
+        {% endif %}
+        {% if item.nirf_university_rank %}
+          <span class="pill-soft">NIRF University #{{ item.nirf_university_rank }}{% if item.nirf_year %} ({{ item.nirf_year }}){% endif %}</span>
+        {% endif %}
+        {% if item.nirf_engineering_rank %}
+          <span class="pill-soft">NIRF Engineering #{{ item.nirf_engineering_rank }}{% if item.nirf_year %} ({{ item.nirf_year }}){% endif %}</span>
+        {% endif %}
+        {% if col.verification_status and col.verification_status != 'Awaiting verification' %}
+          <span class="badge badge-{{ col.verification_status | lower | replace(' ', '-') }}" data-live-verif>{{ col.verification_status }}</span>
+        {% endif %}
+      </div>
+
+      <!-- B. IDENTITY: Full official name, City, District, State, Type, Ownership -->
+      <h3><a href="{{ profile_url }}">{{ col.college_name }}{% if col.short_name and col.short_name != col.college_name %} <span class="short-alias">({{ col.short_name }})</span>{% endif %}</a></h3>
+      <p class="college-location-line">
+        {{ col.city | display_val }}{% if col.district %}, {{ col.district }}{% endif %}, {{ col.state | display_val }}
+      </p>
+    </div>
+  </div>
+
+  <div class="college-meta-subline">
+    <span><strong>Type:</strong> {{ col.institution_type | display_val }}</span>
+    <span><strong>Ownership:</strong> {{ col.management_type | display_val }}</span>
+    {% if col.accreditation %}<span><strong>Accreditation:</strong> {{ col.accreditation | truncate(34) }}</span>{% endif %}
+  </div>
+
+  <!-- C. ACADEMIC INFORMATION: Departments, Categories, Degrees, Specialisations, Exams -->
+  {% set depts_list = item.departments or [] %}
+  {% if depts_list %}
+  <div class="dept-chip-row" aria-label="Departments and course categories">
+    {% for dep in depts_list[:3] %}
+      <span class="dept-chip">{{ dep }}</span>
+    {% endfor %}
+    {% if (item.departments_count or (depts_list | length)) > 3 %}
+      <span class="dept-chip muted-chip">+{{ (item.departments_count or (depts_list | length)) - 3 }} more</span>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if item.degrees or item.specializations %}
+  <div class="college-academic-line">
+    {% if item.degrees %}<span><strong>Degrees:</strong> {{ item.degrees | join(', ') }}</span>{% endif %}
+    {% if item.specializations %}<span><strong>Specialisations:</strong> {{ item.specializations | join(', ') | truncate(64) }}</span>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if item.entrance_summary %}
+  <p class="exam-route-line"><strong>Accepted Exams:</strong> {{ item.entrance_summary | truncate(82) }}</p>
+  {% endif %}
+
+  <!-- D. IMPORTANT INFORMATION: Tuition fee, Placement info, Scholarships (no fabricated values; never LPA for fees) -->
+  <div class="college-metrics college-metrics-compact">
+    <div>
+      <small>{% if item.fee_info %}{{ item.fee_info.label }}{% elif item.official_min_fee %}Annual Tuition Fee{% else %}Indicative Tuition{% endif %}</small>
+      <b>
+        {% if item.official_min_fee %}
+          {{ item.official_min_fee | inr }}{% if item.official_max_fee and item.official_max_fee != item.official_min_fee %} – {{ item.official_max_fee | inr }}{% endif %}
+        {% elif item.min_fee %}
+          {{ item.min_fee | inr }} est.
+        {% else %}
+          Not published
+        {% endif %}
+      </b>
+    </div>
+    <div>
+      <small>Scholarships</small>
+      <b>{% if item.scholarships_count %}{{ item.scholarships_count }} listed{% else %}Check profile{% endif %}</b>
+    </div>
+    <div>
+      <small>Median Placement Salary</small>
+      <b>{% if item.verified_median %}{{ item.verified_median | inr(is_salary=True) }}{% if item.median_year %} <small>({{ item.median_year }})</small>{% endif %}{% else %}Not published{% endif %}</b>
+    </div>
+  </div>
+
+  {% if item.eligibility_status %}
+  <p class="small-note" style="margin:0;">
+    <strong>Eligibility:</strong> <span class="badge badge-{{ item.eligibility_status | lower | replace(' ', '-') }}">{{ item.eligibility_status }}</span>
+    {% if item.eligibility_note %} · {{ item.eligibility_note | truncate(90) }}{% endif %}
+  </p>
+  {% endif %}
+
+  <!-- E. ACTIONS: View Profile, Compare, Save -->
+  <div class="college-card-actions">
+    <a class="button button-amber btn-sm" href="{{ profile_url }}">View Profile →</a>
+    <a class="button button-outline btn-sm" href="{{ url_for('comparison.compare_colleges', c1=col.slug) }}">Compare ⇄</a>
+    {% if is_saved_page %}
+      <form method="post" action="{{ url_for('student.remove_college') }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="college_id" value="{{ col.college_id }}">
+        <button class="button button-ghost btn-sm" type="submit">Remove</button>
+      </form>
+    {% elif show_save %}
+      {% if current_user.is_authenticated %}
+        {% if col.college_id in saved_ids %}
+          <span class="pill-soft" style="align-self:center;">Saved ✓</span>
+        {% else %}
+          <form method="post" action="{{ url_for('student.save_college') }}" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="college_id" value="{{ col.college_id }}">
+            <input type="hidden" name="next" value="{{ back_query_url }}">
+            <button type="submit" class="button button-ghost btn-sm">+ Save</button>
+          </form>
+        {% endif %}
+      {% else %}
+        <a class="button button-ghost btn-sm"
+           href="{{ url_for('auth.smart_prompt', intent='save_college', target_id=col.college_id, next=back_query_url) }}"
+           data-auth-prompt
+           data-prompt-title="Found a college you like?"
+           data-prompt-subtitle="Create your free account to save colleges and compare your favourites later."
+           data-prompt-href="{{ url_for('auth.smart_prompt', intent='save_college', target_id=col.college_id, next=back_query_url) }}">+ Save</a>
+      {% endif %}
+    {% endif %}
+  </div>
+</article>
+{% endmacro %}
