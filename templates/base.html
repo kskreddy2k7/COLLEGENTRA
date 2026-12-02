@@ -17,11 +17,10 @@
   {% if critical_css %}
     <style>{{ critical_css | safe }}</style>
   {% endif %}
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,500&family=Manrope:wght@700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-  <link rel="preload" as="style" href="{{ url_for('static', filename='css/app.min.css', v=asset_version) }}" onload="this.onload=null;this.rel='stylesheet'">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,500&family=Manrope:wght@700;800&display=optional" onload="this.onload=null;this.rel='stylesheet'">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.min.css', v=asset_version) }}">
   <noscript>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,500&family=Manrope:wght@700;800&display=swap">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.min.css', v=asset_version) }}">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,500&family=Manrope:wght@700;800&display=optional">
   </noscript>
   {% block head_extra %}{% endblock %}
 </head>

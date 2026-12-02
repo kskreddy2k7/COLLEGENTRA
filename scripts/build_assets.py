@@ -51,18 +51,18 @@ def build_webp_images() -> dict[str, tuple[int, int]]:
         with Image.open(jpg) as im:
             rgb = im.convert("RGB")
             desk = rgb.copy()
-            max_w = 820 if jpg.stem == "hero-campus" else 900
-            q_desk = 72 if jpg.stem == "hero-campus" else 78
+            max_w = 700 if jpg.stem == "hero-campus" else 860
+            q_desk = 66 if jpg.stem == "hero-campus" else 76
             if desk.width > max_w:
                 desk.thumbnail((max_w, max_w), Image.Resampling.LANCZOS)
             desk_out = jpg.with_suffix(".webp")
             desk.save(desk_out, format="WEBP", quality=q_desk, method=6)
 
-            # Mobile WebP (480px width matches mobile cards cleanly)
+            # Mobile WebP (420px width matches mobile cards cleanly)
             mob = rgb.copy()
-            mob.thumbnail((480, 480), Image.Resampling.LANCZOS)
+            mob.thumbnail((420, 420), Image.Resampling.LANCZOS)
             mob_out = jpg.with_name(f"{jpg.stem}-mobile.webp")
-            mob.save(mob_out, format="WEBP", quality=68, method=6)
+            mob.save(mob_out, format="WEBP", quality=64, method=6)
 
         report[desk_out.name] = (orig_bytes, desk_out.stat().st_size)
         report[mob_out.name] = (orig_bytes, mob_out.stat().st_size)

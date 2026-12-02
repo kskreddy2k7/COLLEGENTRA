@@ -5,7 +5,7 @@
   <link rel="preload"
         as="image"
         type="image/webp"
-        imagesrcset="{{ url_for('static', filename='illustrations/hero-campus-mobile.webp') }} 480w, {{ url_for('static', filename='illustrations/hero-campus.webp') }} 820w"
+        imagesrcset="{{ url_for('static', filename='illustrations/hero-campus-mobile.webp') }} 420w, {{ url_for('static', filename='illustrations/hero-campus.webp') }} 700w"
         imagesizes="(max-width: 720px) 92vw, 540px"
         fetchpriority="high">
 {% endblock %}
@@ -44,7 +44,7 @@
       <div class="hero-campus-frame">
         <picture>
           <source type="image/webp"
-                  srcset="{{ url_for('static', filename='illustrations/hero-campus-mobile.webp') }} 480w, {{ url_for('static', filename='illustrations/hero-campus.webp') }} 820w"
+                  srcset="{{ url_for('static', filename='illustrations/hero-campus-mobile.webp') }} 420w, {{ url_for('static', filename='illustrations/hero-campus.webp') }} 700w"
                   sizes="(max-width: 720px) 92vw, 540px">
           <img class="hero-campus-img"
                src="{{ url_for('static', filename='illustrations/hero-campus.jpg') }}"
@@ -168,7 +168,35 @@
       {% endfor %}
     </div>
 
-    <div class="family-spotlight-stage" id="homeFamilyStage" role="tabpanel" aria-live="polite"></div>
+    <div class="family-spotlight-stage" id="homeFamilyStage" role="tabpanel" aria-live="polite">
+      {% if family_nodes %}
+      {% set first_fam = family_nodes[0] %}
+      <div class="spot-head">
+        <div>
+          <span class="kicker">COURSE FAMILY · {{ first_fam.course_count }} PROGRAMMES</span>
+          <h3>{{ first_fam.family.name }}</h3>
+          <p class="spot-hook">{{ first_fam.family.concept_hook }}</p>
+        </div>
+        <a class="button button-amber btn-sm" href="/explore?family={{ first_fam.family.slug }}">Explore Visual Tree →</a>
+      </div>
+      <div class="spot-clusters-grid">
+        {% for cl in first_fam.clusters %}
+        <div class="spot-cluster">
+          <span class="spot-cluster-title">{{ cl.name }}</span>
+          <div class="spot-course-links">
+            {% for c in cl.courses[:5] %}
+            <a href="/courses/{{ c.slug }}" class="spot-course-node"><b>{{ c.short_name or c.course_name }}</b><small>{{ c.degree_label or '' }}</small></a>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="spot-footer">
+        <a class="inline-link" href="/courses?family={{ first_fam.family.slug }}">View all {{ first_fam.course_count }} {{ first_fam.family.short_name }} programmes →</a>
+        <span class="muted-text">Related branches shown together — click any node to step inside.</span>
+      </div>
+      {% endif %}
+    </div>
   </div>
   <script id="homeFamiliesJson" type="application/json">
     [
@@ -216,7 +244,22 @@
       <button type="button" class="project-tab" role="tab" aria-selected="false" aria-controls="projectStage" data-proj="3">Flood-Safe Bridge &amp; GIS</button>
       <button type="button" class="project-tab" role="tab" aria-selected="false" aria-controls="projectStage" data-proj="4">Accessible App UX &amp; Civic Plan</button>
     </div>
-    <div class="project-stage" id="projectStage" role="tabpanel"></div>
+    <div class="project-stage" id="projectStage" role="tabpanel">
+      <div class="proj-grid">
+        <div class="proj-main">
+          <span class="kicker">Computers &amp; Digital Technology</span>
+          <h3>Campus Bus &amp; UPI Payment Backend</h3>
+          <p>Real-time bus location tracker and encrypted student fee ledger handling hundreds of concurrent requests.</p>
+          <div class="proj-tools"><strong>Tools &amp; Environment:</strong> Python, JavaScript, SQLite/PostgreSQL, Linux, Git</div>
+        </div>
+        <div class="proj-meta">
+          <span class="spot-cluster-title">Subjects That Power This</span>
+          <div class="tag-row"><span class="tag-chip">Data Structures</span><span class="tag-chip">Databases (SQL)</span><span class="tag-chip">Computer Networks</span><span class="tag-chip">APIs &amp; Cloud</span></div>
+          <span class="spot-cluster-title" style="margin-top:16px;display:block;">Courses Where You Build This</span>
+          <div class="tag-row"><a class="button button-outline btn-sm" href="/courses/computer-science-and-engineering">CSE ↗</a><a class="button button-outline btn-sm" href="/courses/information-technology">IT ↗</a><a class="button button-outline btn-sm" href="/courses/bca-computing">BCA ↗</a></div>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -348,8 +391,7 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>
       `;
     };
-    tabs.forEach(btn => btn.addEventListener("click", () => requestAnimationFrame(() => renderFamily(Number(btn.dataset.famIdx)))));
-    requestAnimationFrame(() => renderFamily(0));
+    tabs.forEach(btn => btn.addEventListener("click", () => renderFamily(Number(btn.dataset.famIdx))));
   }
 
   const projStage = document.getElementById("projectStage");
@@ -421,8 +463,7 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>
       `;
     };
-    projTabs.forEach(t => t.addEventListener("click", () => requestAnimationFrame(() => renderProj(Number(t.dataset.proj)))));
-    requestAnimationFrame(() => renderProj(0));
+    projTabs.forEach(t => t.addEventListener("click", () => renderProj(Number(t.dataset.proj))));
   }
 });
 </script>

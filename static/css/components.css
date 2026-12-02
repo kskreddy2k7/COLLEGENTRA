@@ -1212,6 +1212,16 @@
 @keyframes aiBounce { 0%, 80%, 100% { transform: scale(0.7); opacity: 0.5; } 40% { transform: scale(1); opacity: 1; } }
 
 /* Rich Footer */
+.world-explorer-section,
+.showcase-section,
+.career-section,
+.start-section,
+.ai-promo-section,
+.site-footer-rich {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
+}
+
 .site-footer-rich { border-top: 1px solid var(--line); background: var(--sand); padding: 50px 6% 28px; position: relative; z-index: 2; }
 .footer-grid { max-width: 1220px; margin: auto; display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 32px; }
 .footer-tagline { font-weight: 700; font-size: 13px; color: var(--cocoa); margin: 12px 0 6px; }
