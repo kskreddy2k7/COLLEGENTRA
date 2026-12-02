@@ -101,3 +101,7 @@ def test_connected_next_steps_ai_prompts_and_clean_empty_states(test_app, client
     assert "Compare This College With Another" in client.get("/colleges/vasavi-college-of-engineering").get_data(as_text=True)
     assert "Understand the Admission Process" in client.get("/compare/colleges").get_data(as_text=True)
     assert "Review the Colleges You're Interested In" in client.get("/admissions").get_data(as_text=True)
+
+    col_html = client.get("/colleges").get_data(as_text=True)
+    assert "Use filters to narrow this list by" in col_html
+    assert "Open Search &amp; Filter Options" in col_html

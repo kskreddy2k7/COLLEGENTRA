@@ -27,12 +27,26 @@
     <a class="pipe-node" href="{{ url_for('comparison.compare_colleges') }}"><b>5. Decision Studio</b><small>Compare trade-offs</small></a>
   </div>
 
-  <!-- Mobile filter drawer toggle -->
+  <!-- Mobile filter drawer toggle with plain-English guidance -->
   <div class="mobile-filter-bar">
-    <button type="button" class="button button-outline btn-sm" id="toggleCollegeFilters" aria-expanded="false" aria-controls="collegeFilterSidebar">
-      Filter Colleges {% if active_filter_count %}({{ active_filter_count }} active){% endif %} ▾
-    </button>
-    <span class="muted-text"><strong>{{ results.total }}</strong> college(s) found</span>
+    <div class="mobile-filter-top">
+      <span class="kicker">FIND COLLEGES THAT FIT YOU</span>
+      <span class="pill-soft"><strong>{{ results.total }}</strong> college(s) found</span>
+    </div>
+    <p class="mobile-filter-desc">
+      Use filters to narrow this list by <strong>state, course or branch, entrance exam, yearly tuition budget, or hostel</strong>.
+      {% if active_filter_count %}
+        <br><strong>{{ active_filter_count }} filter(s) currently applied.</strong>
+      {% endif %}
+    </p>
+    <div class="mobile-filter-actions">
+      <button type="button" class="button button-amber btn-sm mobile-filter-btn" id="toggleCollegeFilters" aria-expanded="false" aria-controls="collegeFilterSidebar" data-active-count="{{ active_filter_count }}">
+        Open Search &amp; Filter Options {% if active_filter_count %}({{ active_filter_count }} active){% endif %} ▾
+      </button>
+      {% if active_filter_count %}
+        <a href="{{ url_for('colleges.colleges_index') }}" class="clear-filters-link">Clear all</a>
+      {% endif %}
+    </div>
   </div>
 
   <div class="college-layout">
@@ -44,6 +58,7 @@
           <a href="{{ url_for('colleges.colleges_index') }}" class="clear-filters-link">Clear all ({{ active_filter_count }})</a>
           {% endif %}
         </div>
+        <p class="filter-guide-note">Fill in only what matters to you (state, course, exam, or max yearly tuition) and leave the rest open.</p>
 
         <div class="field suggest-field-wrap">
           <label class="field">

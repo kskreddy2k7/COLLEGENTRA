@@ -162,6 +162,11 @@ document.addEventListener("DOMContentLoaded", () => {
     filterToggle.addEventListener("click", () => {
       const open = filterSidebar.classList.toggle("is-open");
       filterToggle.setAttribute("aria-expanded", String(open));
+      const activeCount = Number(filterToggle.dataset.activeCount || "0");
+      const activeSuffix = activeCount > 0 ? ` (${activeCount} active)` : "";
+      filterToggle.textContent = open
+        ? `Hide Search & Filter Options${activeSuffix} ▴`
+        : `Open Search & Filter Options${activeSuffix} ▾`;
     });
   }
 
