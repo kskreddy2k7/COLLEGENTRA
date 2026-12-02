@@ -6,6 +6,7 @@ from flask_login import current_user
 
 from routes import get_db, get_sqlite_user_id, validate_csrf
 from services.ai_service import ask_ai_guide
+from services.guide_content_service import DEFAULT_SUGGESTED_QUESTIONS, get_context_suggestions
 
 ai_guide_bp = Blueprint("ai_guide", __name__)
 
@@ -14,12 +15,13 @@ ai_guide_bp = Blueprint("ai_guide", __name__)
 def ai_guide_page():
     context_page = request.args.get("context", "").strip()
     initial_q = request.args.get("q", "").strip()
-    ai_configured = bool(current_app.config.get("AI_PROVIDER") and current_app.config.get("AI_API_KEY"))
     return render_template(
         "ai/guide.html",
         context_page=context_page,
         initial_q=initial_q,
-        ai_configured=ai_configured,
+        starter_prompts=DEFAULT_SUGGESTED_QUESTIONS,
+        quick_prompts=get_context_suggestions(context_page=context_page),
+        ai_configured=False,
     )
 
 
@@ -42,8 +44,6 @@ def ai_guide_ask():
         context_page=(data.get("context_page") or "").strip(),
         user_id=user_id,
         excluded_types=current_app.config.get("EXCLUDED_COLLEGE_TYPES", ["IIT", "NIT", "IIIT"]),
-        ai_provider=current_app.config.get("AI_PROVIDER", ""),
-        ai_api_key=current_app.config.get("AI_API_KEY", ""),
-        ai_model=current_app.config.get("AI_MODEL", ""),
+        reset_session=bool(data.get("reset")),
     )
     return jsonify(reply)

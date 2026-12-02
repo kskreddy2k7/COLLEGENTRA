@@ -1,35 +1,29 @@
 {% extends "base.html" %}
 {% from "components/_hero.html" import page_hero %}
-{% block title %}COLLEGENTRA AI Guide — Grounded Education Assistant{% endblock %}
+{% block title %}COLLEGENTRA Guide — Student-Friendly Education Assistant{% endblock %}
 {% block content %}
 {{ page_hero(
-  eyebrow="COLLEGENTRA AI GUIDE · EDUCATIONAL GUIDANCE",
+  eyebrow="COLLEGENTRA GUIDE · FREE LOCAL EDUCATION ASSISTANT",
   title_html="Not sure what something means? <em>Ask us.</em>",
-  subtitle="We're here to help you understand your education options. Ask about degrees, courses, entrance exams, or college records—AI guidance assists your learning and never guarantees admission or career success.",
+  subtitle="Ask in simple English about courses after Class 12, degrees, entrance exams, counselling, fees, scholarships, or verified colleges—powered cleanly by COLLEGENTRA's local educational database.",
   image_file="page-ai-guide.jpg",
   pills=[
-    "Mode: " ~ ("External LLM + Database Records" if ai_configured else "Built-in Educational Assistant"),
+    "Built-in Local Knowledge & SQLite Records",
+    "No Paid API or Sign-In Required"
   ] + (["Context: " ~ context_page] if context_page else [])
 ) }}
 
 <section class="section">
   <div class="ai-layout">
     <aside class="ai-prompts-card">
-      <h3>Example questions you can tap:</h3>
+      <h3>Suggested questions to ask:</h3>
       <div class="prompt-chip-list">
-        {% for prompt in [
-          'What is the difference between B.Tech and B.Sc?',
-          'Which courses are available after Class 12?',
-          'What is an entrance examination?',
-          'What is counselling?',
-          'How do I compare colleges?',
-          'What should I check before choosing a college?'
-        ] %}
+        {% for prompt in starter_prompts %}
         <button type="button" class="prompt-chip" data-prompt="{{ prompt }}">{{ prompt }}</button>
         {% endfor %}
       </div>
       <div class="notice-banner" style="margin-top:20px;">
-        <strong>Privacy &amp; Guidance Note:</strong> Your name and email are not shared with external AI providers. College-related answers use the records available in COLLEGENTRA's database—always verify official admissions and fees on the institution's portal.
+        <strong>Honest Guidance Note:</strong> Answers come strictly from COLLEGENTRA's curated educational guide and verified institutional database—not an external open-ended AI service. Always confirm current-year deadlines and cutoffs on official college portals.
       </div>
       <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;">
         <a class="button button-amber btn-sm" href="{{ url_for('support.contact_support', page='/ai-guide') }}">Contact the Team →</a>
@@ -38,16 +32,56 @@
     </aside>
 
     <div class="ai-chat-card">
+      <div class="ai-chat-header">
+        <div class="ai-header-brand">
+          <div class="ai-emblem-badge" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+              <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+            </svg>
+          </div>
+          <div>
+            <div class="ai-header-title">COLLEGENTRA GUIDE</div>
+            <div class="ai-header-status">
+              <span class="ai-status-dot" id="aiStatusDot"></span>
+              <span id="aiStatusText">Ready to help</span>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="button button-ghost btn-sm" id="aiResetBtn" title="Start a fresh conversation">New Chat</button>
+      </div>
+
       <div class="ai-messages" id="aiMessages" aria-live="polite">
-        <div class="ai-msg ai-msg-bot">
-          <div class="ai-msg-role">COLLEGENTRA Guide</div>
-          <div class="ai-msg-body">Hi! Ask me about degrees, courses, career options, or college information. You can ask in simple words — I'm here to help you understand your options.</div>
+        <div class="ai-msg ai-msg-bot" data-initial-welcome="1">
+          <div class="ai-msg-head">
+            <div class="ai-msg-role">COLLEGENTRA Guide</div>
+            <span class="ai-topic-pill">Ready</span>
+          </div>
+          <div class="ai-msg-body">
+            <p>Hi! 👋 Welcome to COLLEGENTRA. Ask me anything in simple words about courses after Class 12, engineering branches, degrees, entrance exams, counselling, fees, scholarships, or colleges.</p>
+          </div>
+          <div class="ai-followups">
+            {% for qp in quick_prompts %}
+            <button type="button" class="ai-followup-btn" data-prompt="{{ qp }}">{{ qp }}</button>
+            {% endfor %}
+          </div>
         </div>
       </div>
-      <form class="ai-input-bar" id="aiForm">
-        <input type="text" id="aiInput" value="{{ initial_q }}" placeholder="Ask a question about degrees, courses, careers, or colleges..." required maxlength="1500">
-        <button type="submit" class="button button-dark" id="aiSendBtn">Ask →</button>
-      </form>
+
+      <div class="ai-input-wrap">
+        <form class="ai-input-bar" id="aiForm">
+          <textarea
+            id="aiInput"
+            rows="1"
+            placeholder="Ask a question about courses, fees, exams, or colleges..."
+            required
+            maxlength="1500"
+            aria-label="Ask COLLEGENTRA Guide"
+          >{{ initial_q }}</textarea>
+          <button type="submit" class="button button-dark btn-sm" id="aiSendBtn" disabled>Send →</button>
+        </form>
+        <div class="ai-input-hint">Press <strong>Enter</strong> to send · <strong>Shift + Enter</strong> for a new line</div>
+      </div>
     </div>
   </div>
 </section>
@@ -60,31 +94,128 @@ document.addEventListener("DOMContentLoaded", () => {
   const input = document.getElementById("aiInput");
   const messages = document.getElementById("aiMessages");
   const sendBtn = document.getElementById("aiSendBtn");
+  const resetBtn = document.getElementById("aiResetBtn");
+  const statusDot = document.getElementById("aiStatusDot");
+  const statusText = document.getElementById("aiStatusText");
   const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
   const contextPage = {{ context_page | tojson }};
+  const starterQuickPrompts = {{ quick_prompts | tojson }};
   let sessionId = null;
+  let isBusy = false;
 
-  const appendMsg = (sender, text, citations = [], handoff = null) => {
+  const autoResize = () => {
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 132) + "px";
+    sendBtn.disabled = isBusy || !input.value.trim();
+  };
+
+  const setBusy = (busy) => {
+    isBusy = busy;
+    sendBtn.disabled = busy || !input.value.trim();
+    sendBtn.textContent = busy ? "…" : "Send →";
+    statusDot.classList.toggle("is-busy", busy);
+    statusText.textContent = busy ? "Searching guide & database…" : "Ready to help";
+  };
+
+  const createWelcomeNode = () => {
+    const wrap = document.createElement("div");
+    wrap.className = "ai-msg ai-msg-bot";
+    const head = document.createElement("div");
+    head.className = "ai-msg-head";
+    const role = document.createElement("div");
+    role.className = "ai-msg-role";
+    role.textContent = "COLLEGENTRA Guide";
+    const pill = document.createElement("span");
+    pill.className = "ai-topic-pill";
+    pill.textContent = "Ready";
+    head.append(role, pill);
+
+    const body = document.createElement("div");
+    body.className = "ai-msg-body";
+    const p = document.createElement("p");
+    p.textContent = "Hi! 👋 Welcome to COLLEGENTRA. Ask me anything in simple words about courses after Class 12, engineering branches, degrees, entrance exams, counselling, fees, scholarships, or colleges.";
+    body.append(p);
+
+    const fups = document.createElement("div");
+    fups.className = "ai-followups";
+    starterQuickPrompts.forEach(q => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ai-followup-btn";
+      btn.textContent = q;
+      btn.addEventListener("click", () => submitQuestion(q));
+      fups.append(btn);
+    });
+
+    wrap.append(head, body, fups);
+    return wrap;
+  };
+
+  const appendLoadingMsg = () => {
+    const wrap = document.createElement("div");
+    wrap.className = "ai-msg ai-msg-bot";
+    const role = document.createElement("div");
+    role.className = "ai-msg-role";
+    role.textContent = "COLLEGENTRA Guide";
+    const dots = document.createElement("div");
+    dots.className = "ai-typing-dots";
+    dots.innerHTML = "<span></span><span></span><span></span>";
+    wrap.append(role, dots);
+    messages.append(wrap);
+    messages.scrollTop = messages.scrollHeight;
+    return wrap;
+  };
+
+  const appendMsg = (sender, text, {
+    answerHtml = "",
+    topicLabel = "",
+    citations = [],
+    suggestedQuestions = [],
+    handoff = null,
+  } = {}) => {
     const wrap = document.createElement("div");
     wrap.className = `ai-msg ${sender === "user" ? "ai-msg-user" : "ai-msg-bot"}`;
+
+    const head = document.createElement("div");
+    head.className = "ai-msg-head";
     const role = document.createElement("div");
     role.className = "ai-msg-role";
     role.textContent = sender === "user" ? "You" : "COLLEGENTRA Guide";
+    head.append(role);
+    if (sender !== "user" && topicLabel) {
+      const pill = document.createElement("span");
+      pill.className = "ai-topic-pill";
+      pill.textContent = topicLabel;
+      head.append(pill);
+    }
+
     const body = document.createElement("div");
     body.className = "ai-msg-body";
-    body.textContent = text;
-    wrap.append(role, body);
+    if (sender !== "user" && answerHtml) {
+      // answerHtml is escaped and sanitized server-side by render_safe_markdown()
+      body.innerHTML = answerHtml;
+    } else {
+      const p = document.createElement("p");
+      p.textContent = text;
+      body.append(p);
+    }
+    wrap.append(head, body);
 
     if (citations && citations.length) {
       const cites = document.createElement("div");
       cites.className = "ai-citations";
       citations.forEach(c => {
+        if (!c || !c.url) return;
         const a = document.createElement("a");
         a.href = c.url;
-        a.textContent = c.label + " ↗";
+        if (/^https?:\/\//i.test(c.url)) {
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+        }
+        a.textContent = (c.label || "Source") + " ↗";
         cites.append(a);
       });
-      wrap.append(cites);
+      if (cites.childNodes.length) wrap.append(cites);
     }
 
     if (handoff && handoff.show) {
@@ -118,17 +249,33 @@ document.addEventListener("DOMContentLoaded", () => {
       wrap.append(box);
     }
 
+    if (sender !== "user" && suggestedQuestions && suggestedQuestions.length) {
+      const fups = document.createElement("div");
+      fups.className = "ai-followups";
+      suggestedQuestions.slice(0, 3).forEach(q => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ai-followup-btn";
+        btn.textContent = q;
+        btn.addEventListener("click", () => submitQuestion(q));
+        fups.append(btn);
+      });
+      wrap.append(fups);
+    }
+
     messages.append(wrap);
     messages.scrollTop = messages.scrollHeight;
   };
 
   const submitQuestion = async (q) => {
-    const trimmed = q.trim();
-    if (!trimmed) return;
+    const trimmed = (q || "").trim();
+    if (!trimmed || isBusy) return;
     appendMsg("user", trimmed);
     input.value = "";
-    sendBtn.disabled = true;
-    sendBtn.textContent = "Thinking…";
+    autoResize();
+    setBusy(true);
+    const loadingNode = appendLoadingMsg();
+
     try {
       const res = await fetch("/api/ai-guide/ask", {
         method: "POST",
@@ -136,29 +283,61 @@ document.addEventListener("DOMContentLoaded", () => {
         body: JSON.stringify({question: trimmed, session_id: sessionId, context_page: contextPage})
       });
       const data = await res.json();
+      loadingNode.remove();
       if (!res.ok) throw new Error(data.error || "Request failed");
       sessionId = data.session_id;
-      appendMsg("bot", data.answer, data.citations || [], data.human_handoff || null);
+      appendMsg("bot", data.answer || "", {
+        answerHtml: data.answer_html || "",
+        topicLabel: data.topic_label || "",
+        citations: data.citations || [],
+        suggestedQuestions: data.suggested_questions || [],
+        handoff: data.human_handoff || null,
+      });
     } catch (err) {
-      appendMsg("bot", "Sorry, I couldn't reach the guide service right now. You can contact the COLLEGENTRA team directly below.", [], {
-        show: true,
-        support_url: "/support?page=%2Fai-guide&q=" + encodeURIComponent(trimmed),
-        mailto_url: "mailto:official.i2flow.ai@gmail.com?subject=COLLEGENTRA%20Help%20Request&body=" + encodeURIComponent(trimmed),
-        instagram_url: "https://www.instagram.com/i2flow.ai/"
+      loadingNode.remove();
+      appendMsg("bot", "Sorry, I couldn't retrieve an answer right now. Please try again or contact our team directly below.", {
+        topicLabel: "Notice",
+        handoff: {
+          show: true,
+          support_url: "/support?page=%2Fai-guide&q=" + encodeURIComponent(trimmed),
+          mailto_url: "mailto:official.i2flow.ai@gmail.com?subject=COLLEGENTRA%20Help%20Request&body=" + encodeURIComponent(trimmed),
+          instagram_url: "https://www.instagram.com/i2flow.ai/"
+        }
       });
     } finally {
-      sendBtn.disabled = false;
-      sendBtn.textContent = "Ask →";
+      setBusy(false);
+      autoResize();
+      input.focus();
     }
   };
+
+  input.addEventListener("input", autoResize);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      if (input.value.trim()) submitQuestion(input.value);
+    }
+  });
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     submitQuestion(input.value);
   });
-  document.querySelectorAll(".prompt-chip").forEach(btn => {
-    btn.addEventListener("click", () => submitQuestion(btn.dataset.prompt));
+
+  document.querySelectorAll(".prompt-chip, .ai-followup-btn").forEach(btn => {
+    btn.addEventListener("click", () => submitQuestion(btn.dataset.prompt || btn.textContent));
   });
+
+  resetBtn.addEventListener("click", () => {
+    sessionId = null;
+    messages.innerHTML = "";
+    messages.append(createWelcomeNode());
+    input.value = "";
+    autoResize();
+    input.focus();
+  });
+
+  autoResize();
   if (input.value.trim()) {
     submitQuestion(input.value);
   }

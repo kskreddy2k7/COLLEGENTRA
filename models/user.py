@@ -160,6 +160,7 @@ class ConversationSession(Base):
     session_id: Mapped[str] = mapped_column(String, primary_key=True)
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.user_id", ondelete="CASCADE"))
     context_page: Mapped[str | None] = mapped_column(String)
+    context_state_json: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[str] = mapped_column(String, nullable=False)
 
 

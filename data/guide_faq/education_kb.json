@@ -1,0 +1,331 @@
+[
+  {
+    "id": "KB-GREET-HELLO",
+    "category": "greetings_general_help",
+    "title": "Greeting and Welcome",
+    "keywords": ["hi", "hello", "hey", "namaste", "hii", "hola", "good morning", "good afternoon", "good evening"],
+    "phrases": ["hi", "hello", "hey there", "good morning", "good evening"],
+    "follow_up_topics": [
+      "What courses can I choose after Class 12?",
+      "Explain B.Tech and B.Sc.",
+      "What entrance exams should I write?",
+      "What is the fee for VIT CSE?"
+    ],
+    "citations": [
+      {"label": "Guided Discovery", "url": "/discover"},
+      {"label": "Explore Colleges", "url": "/colleges"}
+    ],
+    "answer_markdown": "Hi! 👋 Welcome to COLLEGENTRA. I'm here to help you understand courses, degrees, entrance exams, fees, scholarships, and colleges in simple words.\n\nWhat would you like to explore today?"
+  },
+  {
+    "id": "KB-GREET-THANKS",
+    "category": "greetings_general_help",
+    "title": "Thank You",
+    "keywords": ["thank", "thanks", "thankyou", "ty", "helpful", "appreciated"],
+    "phrases": ["thank you", "thanks a lot", "that helped", "very helpful"],
+    "follow_up_topics": [
+      "How do I select a good college?",
+      "What should I compare before joining a college?",
+      "Browse College Directory"
+    ],
+    "citations": [
+      {"label": "Browse Colleges", "url": "/colleges"},
+      {"label": "Decision Studio", "url": "/compare/colleges"}
+    ],
+    "answer_markdown": "You're welcome! 😊 Feel free to ask whenever you need help understanding courses, fees, admissions, or colleges."
+  },
+  {
+    "id": "KB-DEG-BTECH-VS-BSC",
+    "category": "degree_explanations",
+    "title": "Difference between B.Tech and B.Sc.",
+    "keywords": ["btech", "b.tech", "bsc", "b.sc", "difference", "compare", "vs", "between"],
+    "phrases": ["difference between b tech and b sc", "b.tech vs b.sc", "compare b.tech and b.sc", "btech vs bsc", "explain b.tech and b.sc"],
+    "follow_up_topics": [
+      "What is the difference between B.Tech CSE and AI & ML?",
+      "Which engineering branches are available?",
+      "What courses can I choose after Class 12?"
+    ],
+    "citations": [
+      {"label": "Compare B.Tech & B.Sc", "url": "/degrees"},
+      {"label": "B.Tech Degree Guide", "url": "/degrees/btech"},
+      {"label": "B.Sc Degree Guide", "url": "/degrees/bsc"}
+    ],
+    "answer_markdown": "**Direct answer:** **B.Tech** focuses on engineering design and building technical systems (usually 4 years), while **B.Sc** focuses on scientific concepts, analysis, and research (usually 3 years, or 4 years with Honours under NEP).\n\n| Feature | B.Tech / B.E. | B.Sc (Science) |\n| --- | --- | --- |\n| **Main focus** | Applied engineering & building products | Deep theory, experiments & scientific fundamentals |\n| **Duration** | 4 years (8 semesters) | 3 years (4 years for Hons/Research) |\n| **Typical path** | Software, core engineering, product roles | Research, analytics, IT, higher studies (M.Sc/PhD) |\n| **Common entry** | JEE Main, state CETs (KCET/EAPCET), BITSAT, VITEEE | Class 12 merit, CUET-UG, state portals |\n\n**Real-world example:** A B.Tech Computer Science student builds applications and system architectures, while a B.Sc Mathematics or Physics student focuses on mathematical modelling, data analysis, or scientific research.\n\n**What you can explore next:** Would you like to compare specific subjects like **B.Tech CSE vs BCA** or see colleges offering these degrees?"
+  },
+  {
+    "id": "KB-COURSE-AFTER-12",
+    "category": "course_information",
+    "title": "Courses available after Class 12",
+    "keywords": ["class 12", "12th", "after 12", "after class 12", "courses after", "options after", "stream"],
+    "phrases": ["courses after class 12", "what courses can i choose after class 12", "options after 12th", "after 12th courses"],
+    "follow_up_topics": [
+      "Which engineering branches are available?",
+      "What is BBA and B.Com?",
+      "How do I select a good college?"
+    ],
+    "citations": [
+      {"label": "Explore All Courses", "url": "/courses"},
+      {"label": "Understand Degrees", "url": "/degrees"},
+      {"label": "Guided Discovery", "url": "/discover"}
+    ],
+    "answer_markdown": "**Direct answer:** After Class 12 (non-medical pathways), you can choose across Engineering, Computing, Science, Business, Design, Law, and Media based on your subjects and interests.\n\n**Main undergraduate paths:**\n- **Engineering & Technology:** B.Tech / B.E. (CSE, ECE, Mechanical, Civil, AI & ML, Aerospace).\n- **Computing & IT:** BCA, B.Sc Computer Science, B.Sc Data Science.\n- **Science & Mathematics:** B.Sc Physics, Chemistry, Mathematics, Biotechnology, Agriculture.\n- **Management & Commerce:** BBA, B.Com, BMS, Economics.\n- **Creative, Legal & Humanities:** B.Des (Design), B.Arch (Architecture), BA LLB / BBA LLB (Law), BJMC (Media), B.A. Psychology.\n\n**Real-world example:** If you did not take Physics and Mathematics in Class 12, you can still pursue BCA, BBA, B.Com, Law, Design, or Humanities.\n\n**What you can explore next:** Use [Guided Discovery](/discover) or tell me what subjects you enjoy most in Class 12."
+  },
+  {
+    "id": "KB-BRANCH-CSE-VS-AIML",
+    "category": "branch_specialisations",
+    "title": "Difference between CSE and AI & ML",
+    "keywords": ["cse", "ai", "ml", "ai & ml", "aiml", "artificial intelligence", "machine learning", "difference", "vs"],
+    "phrases": ["difference between cse and ai", "cse vs ai & ml", "b.tech cse vs ai ml", "difference between b.tech cse and ai & ml"],
+    "follow_up_topics": [
+      "What careers come from B.Tech CSE?",
+      "Compare VIT and SRM for CSE.",
+      "What entrance exams should I write?"
+    ],
+    "citations": [
+      {"label": "Computer Science (CSE)", "url": "/courses/computer-science-and-engineering"},
+      {"label": "AI & Machine Learning", "url": "/courses/ai-and-ml"},
+      {"label": "Compare Courses", "url": "/compare/courses"}
+    ],
+    "answer_markdown": "**Direct answer:** **B.Tech CSE** gives a broad foundation across all areas of computing, whereas **B.Tech AI & ML** covers core computing first and then specialises heavily in data, statistics, and machine learning models.\n\n| Area | B.Tech CSE (Core) | B.Tech AI & ML |\n| --- | --- | --- |\n| **Core subjects** | Programming, Data Structures, OS, DBMS, Networks, Web/Cloud | Programming, Linear Algebra, Probability, Machine Learning, Neural Networks |\n| **Practical work** | Building apps, backend systems, databases, full-stack projects | Training prediction models, NLP, computer vision, data pipelines |\n| **Flexibility** | Broadest base for any tech role (SDE, Cloud, Cyber, AI) | Focused on AI/Data science, while still eligible for software jobs |\n| **Typical careers** | Software Engineer, Cloud Engineer, Backend Developer | ML Engineer, Data Scientist, AI Developer |\n\n**Real-world example:** A CSE graduate might build a payment platform backend, while an AI & ML graduate builds a fraud-detection model inside that platform.\n\n**What you can explore next:** Ask *\"Compare VIT and SRM for CSE\"* or explore [Compare Courses](/compare/courses)."
+  },
+  {
+    "id": "KB-ENG-BRANCHES",
+    "category": "engineering",
+    "title": "Engineering branches available in India",
+    "keywords": ["engineering", "branches", "branch", "mechanical", "ece", "civil", "eee", "core", "streams"],
+    "phrases": ["which engineering branches are available", "engineering branches", "types of engineering", "core branches"],
+    "follow_up_topics": [
+      "Difference between CSE and AI & ML",
+      "What is ECE vs EEE?",
+      "What entrance exams should I write?"
+    ],
+    "citations": [
+      {"label": "Explore Engineering Courses", "url": "/courses"},
+      {"label": "B.Tech Overview", "url": "/degrees/btech"}
+    ],
+    "answer_markdown": "**Direct answer:** Undergraduate B.Tech/B.E. engineering in India spans **Computing**, **Electronics**, **Mechanical & Robotics**, and **Infrastructure & Core Science** branches.\n\n- **Computing & Digital:** Computer Science (CSE), IT, AI & Machine Learning, Data Science, Cyber Security.\n- **Electronics & Power:** Electronics & Communication (ECE), Electrical & Electronics (EEE), VLSI Design, Embedded Systems.\n- **Machines & Design:** Mechanical, Mechatronics, Robotics, Automobile, Aerospace.\n- **Infrastructure & Process:** Civil Engineering, Chemical Engineering, Biotechnology.\n\n**Simple explanation:** You do not have to chase only one branch. Electronics (ECE), Mechanical, and Civil remain essential for semiconductors, EVs, robotics, and infrastructure.\n\n**What you can explore next:** Ask me about any branch (for example, *\"Explain ECE\"* or *\"What jobs come after Mechanical?\"*)."
+  },
+  {
+    "id": "KB-BRANCH-ECE-VS-EEE",
+    "category": "branch_specialisations",
+    "title": "Difference between ECE and EEE",
+    "keywords": ["ece", "eee", "electronics", "electrical", "vlsi", "vs"],
+    "phrases": ["ece vs eee", "difference between ece and eee", "explain ece"],
+    "follow_up_topics": [
+      "Which engineering branches are available?",
+      "What entrance exams should I write?"
+    ],
+    "citations": [
+      {"label": "Explore ECE", "url": "/courses/electronics-and-communication-engineering"},
+      {"label": "Explore EEE", "url": "/courses/electrical-and-electronics-engineering"}
+    ],
+    "answer_markdown": "**Direct answer:** **ECE** focuses on low-power electronic chips, embedded systems, and communication networks, while **EEE** covers high-power electrical systems alongside electronics.\n\n| Focus | ECE | EEE |\n| --- | --- | --- |\n| **Key topics** | Microprocessors, VLSI chips, signals, IoT, telecom | Motors, power grids, control systems, power electronics |\n| **Real-world example** | Smartphone processors and 5G hardware | Electric vehicle drives, substations, renewable grids |\n\n**What you can explore next:** Check colleges offering [ECE](/courses/electronics-and-communication-engineering) or ask about careers in semiconductors."
+  },
+  {
+    "id": "KB-CS-AI-PATH",
+    "category": "computer_science_ai",
+    "title": "Computer Science, Coding and AI",
+    "keywords": ["coding", "programming", "software", "computer science", "data science", "cyber security", "bca vs btech"],
+    "phrases": ["bca vs btech", "what is computer science", "software engineering", "learn coding"],
+    "follow_up_topics": [
+      "What is the difference between B.Tech CSE and AI & ML?",
+      "What is the fee at VIT?"
+    ],
+    "citations": [
+      {"label": "Computer Science (CSE)", "url": "/courses/computer-science-and-engineering"},
+      {"label": "BCA Guide", "url": "/degrees/bca"}
+    ],
+    "answer_markdown": "**Direct answer:** Computer Science and IT pathways teach how software, databases, networks, and intelligent systems work—through **B.Tech CSE** (4 years, strong math + systems engineering), **BCA** (3 years, application-focused software development), or **B.Sc CS / Data Science**.\n\n**Simple explanation:** If you like building websites, mobile apps, cloud tools, or AI models, you do not need to know coding before joining college—first-year courses start from fundamentals.\n\n**What you can explore next:** Ask *\"Difference between B.Tech CSE and AI & ML\"* or check [BCA](/degrees/bca)."
+  },
+  {
+    "id": "KB-SCI-MATH",
+    "category": "science_mathematics",
+    "title": "Science and Mathematics Degrees (B.Sc)",
+    "keywords": ["science", "mathematics", "maths", "physics", "chemistry", "biotechnology", "research", "bsc"],
+    "phrases": ["science and mathematics", "pure science", "what is b.sc", "what is bsc"],
+    "follow_up_topics": [
+      "Difference between B.Tech and B.Sc.",
+      "Courses after Class 12"
+    ],
+    "citations": [
+      {"label": "B.Sc Degree Guide", "url": "/degrees/bsc"},
+      {"label": "Explore Courses", "url": "/courses"}
+    ],
+    "answer_markdown": "**Direct answer:** **B.Sc (Bachelor of Science)** is a 3-year (or 4-year Honours) undergraduate degree for students who enjoy deep concepts in Physics, Mathematics, Statistics, Chemistry, Biotechnology, or Computer Science.\n\n**Simple explanation:** Unlike engineering which leans toward industrial product design, a B.Sc builds strong analytical and laboratory skills useful in research, data analytics, teaching, finance, and government exams.\n\n**Real-world example:** A B.Sc Statistics or Mathematics student often transitions into data analytics, quantitative finance, or M.Sc/PhD programmes.\n\n**What you can explore next:** Compare [B.Tech vs B.Sc](/degrees) or browse colleges offering science courses."
+  },
+  {
+    "id": "KB-MGMT-COMMERCE",
+    "category": "management_commerce",
+    "title": "Management and Commerce (BBA, B.Com, BMS)",
+    "keywords": ["bba", "bcom", "b.com", "bms", "commerce", "management", "business", "finance", "accounting", "economics"],
+    "phrases": ["what is bba", "what is b.com", "commerce courses", "management and commerce"],
+    "follow_up_topics": [
+      "What entrance exams should I write?",
+      "Courses after Class 12"
+    ],
+    "citations": [
+      {"label": "BBA Degree", "url": "/degrees/bba"},
+      {"label": "B.Com Degree", "url": "/degrees/bcom"}
+    ],
+    "answer_markdown": "**Direct answer:** **BBA** focuses on running businesses (marketing, HR, operations, strategy), while **B.Com** builds deeper expertise in accounting, taxation, finance, and auditing.\n\n- **BBA / BMS:** Project-oriented business management, often leading to corporate roles or an MBA later.\n- **B.Com:** Ideal if you aim for Chartered Accountancy (CA), banking, corporate finance, or commerce analytics.\n\n**What you can explore next:** Explore [BBA](/degrees/bba) or ask *\"What entrance exams apply for BBA?\"*"
+  },
+  {
+    "id": "KB-ARTS-HUMANITIES-LAW",
+    "category": "arts_humanities",
+    "title": "Arts, Humanities, Design and Law",
+    "keywords": ["arts", "humanities", "ba", "b.a.", "design", "bdes", "b.des", "law", "llb", "clat", "psychology", "journalism", "media", "architecture", "barch"],
+    "phrases": ["arts and humanities", "what is b.des", "what is integrated law", "what is ba", "law courses"],
+    "follow_up_topics": [
+      "What entrance exams should I write?",
+      "Courses after Class 12"
+    ],
+    "citations": [
+      {"label": "All Degree Guides", "url": "/degrees"},
+      {"label": "Law & Design Info", "url": "/admissions"}
+    ],
+    "answer_markdown": "**Direct answer:** Non-STEM undergraduate paths such as **B.A.** (Psychology, Economics, Public Policy), **B.Des** (Product/UX/Fashion Design), **B.Arch** (Architecture), **BA/BBA LLB** (5-year Integrated Law), and **BJMC** (Media) lead to strong creative, corporate, legal, and civil-service careers.\n\n**Simple explanation:** These fields test writing, reasoning, creativity, or visual problem solving—for example, CLAT opens national law universities, while UCEED/NATA assess design and architectural aptitude.\n\n**What you can explore next:** Check [All Degrees](/degrees) or [Entrance Exams & Admissions](/admissions)."
+  },
+  {
+    "id": "KB-EXAMS-GENERAL",
+    "category": "entrance_examinations",
+    "title": "Entrance Examinations in India",
+    "keywords": ["entrance", "exam", "exams", "jee", "bitsat", "viteee", "srmjeee", "cuet", "kcet", "eapcet", "mhtcet", "clat", "nata", "test"],
+    "phrases": ["what entrance exams should i write", "entrance examinations", "what is an entrance examination", "entrance exams"],
+    "follow_up_topics": [
+      "What is counselling?",
+      "Courses after Class 12",
+      "How do I select a good college?"
+    ],
+    "citations": [
+      {"label": "Entrance Exams & Admissions", "url": "/admissions"}
+    ],
+    "answer_markdown": "**Direct answer:** Entrance examinations are standardized tests used by national bodies, states, or private universities to allot seats fairly alongside or instead of Class 12 board marks.\n\n| Pathway | Key Entrance Exams |\n| --- | --- |\n| **Engineering (National / State)** | **JEE Main**, **AP EAPCET / TS EAPCET**, **KCET**, **MHT CET**, **WBJEE** |\n| **Private Deemed Universities** | **BITSAT** (BITS), **VITEEE** (VIT), **SRMJEEE** (SRM), **AEEE** (Amrita), **MET** (Manipal) |\n| **Central Univ / B.Sc / BBA / BA** | **CUET-UG**, **IPMAT** |\n| **Design, Arch & Law** | **UCEED / NID**, **NATA / JEE Paper 2**, **CLAT / AILET** |\n\n**Simple explanation:** You do not need to write every exam—most students shortlist 2 to 4 exams matching their preferred states and budget.\n\n**What you can explore next:** Ask *\"What is counselling?\"* or view [Admissions & Exam Calendar](/admissions)."
+  },
+  {
+    "id": "KB-ADMISSIONS-COUNSELLING",
+    "category": "admission_procedures",
+    "title": "Counselling and Admission Process",
+    "keywords": ["counselling", "counseling", "allotment", "choice filling", "admission", "merit", "procedure", "seat", "documents"],
+    "phrases": ["what is counselling", "how does counselling work", "admission procedure", "choice filling"],
+    "follow_up_topics": [
+      "What entrance exams should I write?",
+      "What should I compare before joining a college?",
+      "How can I get scholarships?"
+    ],
+    "citations": [
+      {"label": "Admissions & Counselling Guide", "url": "/admissions"}
+    ],
+    "answer_markdown": "**Direct answer:** **Counselling** is the official step-by-step online seat allotment process after an entrance exam or Class 12 results.\n\n**How it works step by step:**\n1. **Register on the official portal** (for example, state CET, JoSAA/CSAB, or university counselling portal) after results are announced.\n2. **Verify your documents** (Class 10/12 marksheets, rank card, category/income certificates if applicable).\n3. **Choice filling:** List your preferred colleges and branches strictly in order of your real preference.\n4. **Seat allotment & reporting:** Accept, upgrade, or freeze your allotted seat and pay the initial admission fee only on the official portal.\n\n**Note:** Official dates change every cycle—always confirm current counselling schedules directly on the conducting authority's website.\n\n**What you can explore next:** Ask *\"How do I select a good college?\"* or open the [Admissions Guide](/admissions)."
+  },
+  {
+    "id": "KB-COLLEGE-SELECT-COMPARE",
+    "category": "college_comparisons",
+    "title": "How to Select and Compare a Good College",
+    "keywords": ["select", "choose", "compare", "comparison", "good college", "check before", "best college", "decide"],
+    "phrases": ["how do i select a good college", "what should i compare before joining a college", "what should i check before choosing a college", "how to compare colleges"],
+    "follow_up_topics": [
+      "Compare VIT and SRM for CSE.",
+      "What are placement packages?",
+      "How can I get scholarships?"
+    ],
+    "citations": [
+      {"label": "Compare Colleges Tool", "url": "/compare/colleges"},
+      {"label": "Browse 93 Colleges", "url": "/colleges"}
+    ],
+    "answer_markdown": "**Direct answer:** Choose and compare colleges using verified recognition, **full annual cost (tuition + hostel)**, course fit, published **median placement packages**, and official source transparency—not advertisements alone.\n\n**5 practical checks for parents & students:**\n1. **Recognition:** UGC / AICTE approval plus **NAAC** grade or **NBA** accreditation.\n2. **Verified vs indicative fees:** Check tuition separately from hostel, mess, admission, and refundable deposits.\n3. **Exact campus match:** Multi-campus universities (like BITS or VIT) differ by campus.\n4. **Outcome evidence:** Look at **median salary** and graduating batch size, not just one highest package headline.\n5. **Scholarship rules:** Check renewal CGPA criteria before assuming a fee waiver lasts all 4 years.\n\n**What you can explore next:** Try comparing 2 colleges directly in [Compare Colleges](/compare/colleges) or ask me *\"Compare VIT and SRM for CSE\"*."
+  },
+  {
+    "id": "KB-SCHOLARSHIPS-GUIDE",
+    "category": "scholarships",
+    "title": "Scholarships and Financial Aid",
+    "keywords": ["scholarship", "scholarships", "waiver", "financial aid", "loan", "vidyalaxmi", "nsp", "merit waiver", "fees waiver"],
+    "phrases": ["what are scholarships", "how can i get scholarships", "education loan", "fee waiver"],
+    "follow_up_topics": [
+      "What is the fee for VIT CSE?",
+      "How do I select a good college?"
+    ],
+    "citations": [
+      {"label": "Scholarships & Financial Aid", "url": "/scholarships"}
+    ],
+    "answer_markdown": "**Direct answer:** Scholarships reduce college fees through **institutional merit waivers** (based on entrance ranks or Class 12 marks), **means-cum-merit aid** (based on family income), and **central/state government schemes**.\n\n- **University merit & need schemes:** Examples include VIT's GV Merit / STARS fee waivers or BITS Pilani Merit-cum-Need scholarships.\n- **Government portals:** National Scholarship Portal (**NSP**) and state fee-reimbursement schemes.\n- **Education loans:** [PM-Vidyalaxmi](https://pmvidyalaxmi.co.in/) simplifies applying to banks with transparent terms.\n\n**Important check for parents:** Most university merit scholarships require maintaining a minimum CGPA each year to renew.\n\n**What you can explore next:** Visit [Scholarships](/scholarships) or ask about scholarships at a specific college."
+  },
+  {
+    "id": "KB-PLACEMENTS-EXPLAINED",
+    "category": "placements",
+    "title": "Understanding Placement Packages (Median vs Average vs Highest)",
+    "keywords": ["placement", "placements", "package", "packages", "salary", "ctc", "median", "average", "highest", "lpa"],
+    "phrases": ["what are placement packages", "median vs average salary", "what is ctc", "placement statistics"],
+    "follow_up_topics": [
+      "How do I select a good college?",
+      "Compare VIT and SRM for CSE."
+    ],
+    "citations": [
+      {"label": "Browse College Profiles", "url": "/colleges"},
+      {"label": "Compare Colleges", "url": "/compare/colleges"}
+    ],
+    "answer_markdown": "**Direct answer:** **Median salary** (the middle student's package) gives the most honest picture of typical campus placements, whereas **highest package** usually reflects only one or two exceptional offers.\n\n| Metric | What it actually means for students |\n| --- | --- |\n| **Median salary (LPA)** | Half the placed students earned above this, half below—hard to skew by outliers. |\n| **Average salary** | Can look higher because of a few very large domestic/international offers. |\n| **CTC vs in-hand** | CTC includes bonuses, stocks, or insurance; monthly take-home pay is lower. |\n| **Reporting year** | Always check which graduating batch and NIRF submission year a figure belongs to. |\n\n**Simple takeaway:** Whenever placement figures are missing or unverified for a college, COLLEGENTRA labels them clearly as **Not published** rather than guessing.\n\n**What you can explore next:** Ask about a specific institution—for example, *\"What are BITS Pilani placements?\"*"
+  },
+  {
+    "id": "KB-FEES-GENERAL",
+    "category": "college_fees",
+    "title": "Understanding College Fees",
+    "keywords": ["fee", "fees", "tuition", "hostel fee", "caution deposit", "cost", "budget"],
+    "phrases": ["understanding college fees", "what is caution deposit", "why do fees vary"],
+    "follow_up_topics": [
+      "What is the fee for VIT CSE?",
+      "How can I get scholarships?",
+      "How do I select a good college?"
+    ],
+    "citations": [
+      {"label": "Browse Colleges & Fees", "url": "/colleges"}
+    ],
+    "answer_markdown": "**Direct answer:** A realistic college budget includes **annual tuition**, **hostel + mess charges** (if staying on campus), and **one-time admission/caution deposits**.\n\n**What to watch closely:**\n- Some private universities have rank-based tuition categories (for example, VIT Group A/B Category 1–5).\n- Government / aided seats filled via state counselling often cost much less than management or institute quotas.\n- Always separate verified official fees from indicative estimates.\n\n**What you can explore next:** Ask for fees at a specific institution—for example, *\"What is the fee at VIT?\"* or *\"What is PES University's fee?\"*"
+  },
+  {
+    "id": "KB-HOSTEL-FACILITIES",
+    "category": "hostel_facilities",
+    "title": "Hostel and Campus Facilities Checklist",
+    "keywords": ["hostel", "mess", "facilities", "accommodation", "campus life", "dorm", "wifi", "labs"],
+    "phrases": ["hostel and facilities", "how are hostels", "hostel rules", "campus facilities"],
+    "follow_up_topics": [
+      "How do I select a good college?",
+      "What is the fee at VIT?"
+    ],
+    "citations": [
+      {"label": "Browse Colleges", "url": "/colleges"}
+    ],
+    "answer_markdown": "**Direct answer:** When checking hostels and campus facilities, look separately at **hostel room fees**, **mess charges** (often billed per semester or separately), Wi-Fi/lab access, medical support, and distance from the city.\n\n**Simple tip:** In many colleges, hostel and mess charges add ₹80,000–₹1,80,000 per year depending on AC vs non-AC sharing rooms—so always check whether a college quotes hostel separately from tuition.\n\n**What you can explore next:** Open any college profile in [Explore Colleges](/colleges) to inspect published hostel and fee details."
+  },
+  {
+    "id": "KB-WHICH-COURSE-CHOOSE",
+    "category": "career_opportunities",
+    "title": "How to Choose a Course When Unsure",
+    "keywords": ["choose", "confused", "unsure", "recommend", "suggest", "which course", "career", "should i take"],
+    "phrases": ["which course should i choose", "what should i study", "confused about course", "help me choose a course"],
+    "follow_up_topics": [
+      "What courses can I choose after Class 12?",
+      "Difference between B.Tech and B.Sc.",
+      "Compare B.Tech CSE and AI & ML"
+    ],
+    "citations": [
+      {"label": "Take Guided Discovery", "url": "/discover"},
+      {"label": "Explore Courses", "url": "/courses"}
+    ],
+    "answer_markdown": "**Direct answer:** The right course matches what you enjoy studying, your Class 12 subject eligibility, and your preferred style of work—not just current hype.\n\n**Quick way to narrow your main options:**\n- **Like logic, coding & building systems?** Look at **B.Tech CSE / AI**, **BCA**, or **B.Sc Data Science**.\n- **Like hardware, machines & physical design?** Look at **ECE**, **Mechanical**, **Mechatronics**, **Civil**, or **B.Arch**.\n- **Like pure science & experiments?** Look at **B.Sc Physics, Maths, Chemistry, or Biotech**.\n- **Like business, law, people & creative media?** Look at **BBA**, **B.Com**, **B.Des**, or **Integrated Law**.\n\nTo help you narrow this down right away: **which Class 12 subjects do you enjoy most, or do you prefer hands-on building, business, research, or creative work?**"
+  },
+  {
+    "id": "KB-CAREERS-OVERVIEW",
+    "category": "career_opportunities",
+    "title": "Career Opportunities After Graduation",
+    "keywords": ["career", "careers", "job", "jobs", "scope", "future", "role", "roles"],
+    "phrases": ["career opportunities", "jobs after graduation", "what careers are available"],
+    "follow_up_topics": [
+      "What are placement packages?",
+      "What is the difference between B.Tech CSE and AI & ML?"
+    ],
+    "citations": [
+      {"label": "Explore Career Paths", "url": "/careers"}
+    ],
+    "answer_markdown": "**Direct answer:** Undergraduate degrees open doors across software engineering, core engineering, data & AI, product design, finance, consulting, law, media, and higher studies or civil services.\n\n**Simple truth for students & parents:** No degree automatically guarantees a job—internships, real projects, communication, and consistent practice alongside your degree make the biggest difference.\n\n**What you can explore next:** Browse [Careers](/careers) or ask about jobs for a specific course like *\"What jobs come after B.Tech CSE?\"*"
+  }
+]

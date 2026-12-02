@@ -747,6 +747,7 @@ CREATE TABLE IF NOT EXISTS conversation_sessions (
     session_id TEXT PRIMARY KEY,
     user_id INTEGER REFERENCES users(user_id) ON DELETE CASCADE,
     context_page TEXT,
+    context_state_json TEXT,
     created_at TEXT NOT NULL
 );
 
@@ -811,6 +812,14 @@ CREATE VIRTUAL TABLE IF NOT EXISTS careers_fts USING fts5(
     what_they_do,
     tools_and_tech,
     industries
+);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS guide_kb_fts USING fts5(
+    faq_id UNINDEXED,
+    category,
+    title,
+    keywords,
+    body
 );
 
 -- 14. Global Student & Parent Support, Feedback, Reviews, Suggestions & Updates

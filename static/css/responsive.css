@@ -161,6 +161,11 @@
   .start-panel, .ai-promo-card, .wizard-card, .profile-section-card { padding: 22px 16px; }
   .sticky-subnav { top: 66px; }
   .world-connector { display: none; }
+  .ai-chat-card { min-height: 440px; }
+  .ai-chat-header { padding: 12px 14px; }
+  .ai-messages { padding: 14px; max-height: 460px; }
+  .ai-msg { max-width: 95%; padding: 12px 14px; }
+  .ai-input-wrap { padding: 10px 12px 12px; }
 
   .contextual-help-strip {
     padding: 18px 16px;

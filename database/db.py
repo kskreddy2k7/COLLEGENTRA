@@ -189,6 +189,9 @@ class DatabaseManager:
                     ("nirf_placement_url", "TEXT"),
                     ("remarks", "TEXT"),
                 ],
+                "conversation_sessions": [
+                    ("context_state_json", "TEXT"),
+                ],
             }
             for table_name, cols in migrations.items():
                 existing_cols = {
