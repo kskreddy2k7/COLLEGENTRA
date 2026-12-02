@@ -1,5 +1,14 @@
 {% extends "base.html" %}
+{% from "components/_icons.html" import ui_icon %}
 {% block title %}COLLEGENTRA — Discover Your Path. Build the Future You Imagine.{% endblock %}
+{% block head_extra %}
+  <link rel="preload"
+        as="image"
+        type="image/webp"
+        imagesrcset="{{ url_for('static', filename='illustrations/hero-campus-mobile.webp') }} 520w, {{ url_for('static', filename='illustrations/hero-campus.webp') }} 960w"
+        imagesizes="(max-width: 720px) 92vw, 560px"
+        fetchpriority="high">
+{% endblock %}
 {% block content %}
 
 <!-- CINEMATIC SUNLIT HERO (Recreates Visual Design Reference) -->
@@ -27,18 +36,31 @@
 
     <div class="hero-visual-stage" aria-label="Sunlit university campus illustration with COLLEGENTRA emblem">
       <!-- Floating educational symbols -->
-      <div class="float-symbol sym-1" aria-hidden="true"><i data-lucide="atom"></i></div>
-      <div class="float-symbol sym-2 olive" aria-hidden="true"><i data-lucide="lightbulb"></i></div>
-      <div class="float-symbol sym-3" aria-hidden="true"><i data-lucide="graduation-cap"></i></div>
-      <div class="float-symbol sym-4 olive" aria-hidden="true"><i data-lucide="book-open"></i></div>
+      <div class="float-symbol sym-1" aria-hidden="true">{{ ui_icon('atom', 20) }}</div>
+      <div class="float-symbol sym-2 olive" aria-hidden="true">{{ ui_icon('lightbulb', 20) }}</div>
+      <div class="float-symbol sym-3" aria-hidden="true">{{ ui_icon('graduation-cap', 20) }}</div>
+      <div class="float-symbol sym-4 olive" aria-hidden="true">{{ ui_icon('book-open', 20) }}</div>
 
       <div class="hero-campus-frame">
-        <img class="hero-campus-img"
-             src="{{ url_for('static', filename='illustrations/hero-campus.jpg') }}"
-             alt="Sunlit university campus and golden meadow pathway">
+        <picture>
+          <source type="image/webp"
+                  srcset="{{ url_for('static', filename='illustrations/hero-campus-mobile.webp') }} 520w, {{ url_for('static', filename='illustrations/hero-campus.webp') }} 960w"
+                  sizes="(max-width: 720px) 92vw, 560px">
+          <img class="hero-campus-img"
+               src="{{ url_for('static', filename='illustrations/hero-campus.jpg') }}"
+               alt="Sunlit university campus and golden meadow pathway"
+               width="960"
+               height="843"
+               fetchpriority="high"
+               loading="eager"
+               decoding="async">
+        </picture>
         {% if brand_assets.has_hero %}
         <div class="hero-emblem-badge">
-          <img src="{{ url_for('static', filename='images/collegentra-emblem-hero.png') }}" alt="Official COLLEGENTRA emblem">
+          <picture>
+            <source type="image/webp" srcset="{{ url_for('static', filename='images/collegentra-emblem-hero.webp') }}">
+            <img src="{{ url_for('static', filename='images/collegentra-emblem-hero.png') }}" alt="Official COLLEGENTRA emblem" width="44" height="44" decoding="async">
+          </picture>
           <div>
             <b>COLLEGENTRA</b>
             <small>Understand before you choose</small>
@@ -66,25 +88,25 @@
       <p>Choose your starting point below—everything on COLLEGENTRA is written in plain language for students and parents.</p>
     </div>
     <div class="starting-points-grid">
-      <a class="starting-point-card reveal-on-scroll" href="{{ url_for('home.discover') }}">
+      <a class="starting-point-card" href="{{ url_for('home.discover') }}">
         <span class="sp-letter">A</span>
         <h3>I don't know what to study.</h3>
         <p>Answer five short questions about your interests, location, and budget.</p>
         <span class="sp-cta">Start Guided Discovery →</span>
       </a>
-      <a class="starting-point-card reveal-on-scroll" href="{{ url_for('courses.courses_index') }}">
+      <a class="starting-point-card" href="{{ url_for('courses.courses_index') }}">
         <span class="sp-letter">B</span>
         <h3>I know what I want to study.</h3>
         <p>Compare undergraduate courses and see what degrees teach in plain words.</p>
         <span class="sp-cta">Explore Courses &amp; Degrees →</span>
       </a>
-      <a class="starting-point-card reveal-on-scroll" href="{{ url_for('colleges.colleges_index') }}">
+      <a class="starting-point-card" href="{{ url_for('colleges.colleges_index') }}">
         <span class="sp-letter">C</span>
         <h3>I want to find colleges.</h3>
         <p>Search verified and directory institutions across India by course, city, or budget.</p>
         <span class="sp-cta">Browse College Directory →</span>
       </a>
-      <a class="starting-point-card reveal-on-scroll" href="{{ url_for('admissions.admissions_index') }}">
+      <a class="starting-point-card" href="{{ url_for('admissions.admissions_index') }}">
         <span class="sp-letter">D</span>
         <h3>I want to understand admissions.</h3>
         <p>Learn how entrance exams, counselling rounds, direct routes, and scholarships work.</p>
@@ -304,8 +326,8 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>
       `;
     };
-    tabs.forEach(btn => btn.addEventListener("click", () => renderFamily(Number(btn.dataset.famIdx))));
-    renderFamily(0);
+    tabs.forEach(btn => btn.addEventListener("click", () => requestAnimationFrame(() => renderFamily(Number(btn.dataset.famIdx)))));
+    requestAnimationFrame(() => renderFamily(0));
   }
 
   const projStage = document.getElementById("projectStage");
@@ -374,8 +396,8 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>
       `;
     };
-    projTabs.forEach(t => t.addEventListener("click", () => renderProj(Number(t.dataset.proj))));
-    renderProj(0);
+    projTabs.forEach(t => t.addEventListener("click", () => requestAnimationFrame(() => renderProj(Number(t.dataset.proj)))));
+    requestAnimationFrame(() => renderProj(0));
   }
 });
 </script>

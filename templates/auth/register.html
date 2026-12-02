@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "components/_icons.html" import ui_icon %}
 {% block title %}Create Free Account — COLLEGENTRA{% endblock %}
 {% block content %}
 <section class="auth-split-section">
@@ -18,12 +19,15 @@
       <p class="hero-lead">Create your COLLEGENTRA account to save your discoveries and build your personal education journey. Only essential fields are required—optional preferences can wait until later.</p>
 
       <div class="auth-illustration-card">
-        <img src="{{ url_for('static', filename='illustrations/page-discover.jpg') }}" alt="Calm student discovery studio overlooking campus">
+        <picture>
+          <source type="image/webp" srcset="{{ url_for('static', filename='illustrations/page-discover-mobile.webp') }} 520w, {{ url_for('static', filename='illustrations/page-discover.webp') }} 960w" sizes="(max-width: 720px) 92vw, 440px">
+          <img src="{{ url_for('static', filename='illustrations/page-discover.jpg') }}" alt="Calm student discovery studio overlooking campus" width="960" height="600" decoding="async" loading="lazy">
+        </picture>
       </div>
 
       <div class="auth-trust-badges">
-        <span><i data-lucide="bookmark-check"></i> Save courses, colleges &amp; careers</span>
-        <span><i data-lucide="lock"></i> Encrypted passwords · Delete anytime</span>
+        <span>{{ ui_icon('bookmark-check', 16) }} Save courses, colleges &amp; careers</span>
+        <span>{{ ui_icon('lock', 16) }} Encrypted passwords · Delete anytime</span>
       </div>
     </aside>
 

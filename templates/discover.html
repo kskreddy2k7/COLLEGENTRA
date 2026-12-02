@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "components/_hero.html" import page_hero %}
+{% from "components/_icons.html" import ui_icon %}
 {% block title %}Guided Discovery — COLLEGENTRA{% endblock %}
 {% block content %}
 {{ page_hero(
@@ -64,7 +65,7 @@
           ] %}
           <label class="radio-tile">
             <input type="radio" name="study_area" value="{{ val }}" {% if answers.study_area == val %}checked{% endif %} required>
-            <span class="radio-tile-icon" aria-hidden="true"><i data-lucide="{{ icon }}"></i></span>
+            <span class="radio-tile-icon" aria-hidden="true">{{ ui_icon(icon, 20) }}</span>
             <span><b>{{ label }}</b><small>{{ desc }}</small></span>
           </label>
           {% endfor %}
@@ -110,7 +111,7 @@
           ] %}
           <label class="radio-tile">
             <input type="radio" name="budget_max" value="{{ val }}" {% if (answers.budget_max or 'any') == val %}checked{% endif %} required>
-            <span class="radio-tile-icon" aria-hidden="true"><i data-lucide="{{ icon }}"></i></span>
+            <span class="radio-tile-icon" aria-hidden="true">{{ ui_icon(icon, 20) }}</span>
             <span><b>{{ label }}</b><small>{{ desc }}</small></span>
           </label>
           {% endfor %}
@@ -129,7 +130,7 @@
           ] %}
           <label class="radio-tile">
             <input type="radio" name="entrance" value="{{ val }}" {% if answers.entrance == val or (val == 'taken' and answers.entrance in ['eapcet','jee','other']) %}checked{% endif %} required>
-            <span class="radio-tile-icon" aria-hidden="true"><i data-lucide="{{ icon }}"></i></span>
+            <span class="radio-tile-icon" aria-hidden="true">{{ ui_icon(icon, 20) }}</span>
             <span><b>{{ label }}</b><small>{{ desc }}</small></span>
           </label>
           {% endfor %}
@@ -155,7 +156,7 @@
           ] %}
           <label class="radio-tile">
             <input type="checkbox" name="priorities" value="{{ val }}" {% if val in selected_prios %}checked{% endif %}>
-            <span class="radio-tile-icon" aria-hidden="true"><i data-lucide="{{ icon }}"></i></span>
+            <span class="radio-tile-icon" aria-hidden="true">{{ ui_icon(icon, 20) }}</span>
             <span><b>{{ label }}</b><small>{{ desc }}</small></span>
           </label>
           {% endfor %}

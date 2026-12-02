@@ -135,15 +135,23 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
         if db_session is not None:
             db_session.close()
 
+    # Evaluate brand assets and load critical CSS once per worker boot (zero per-request disk overhead)
+    static_dir = Path(app.static_folder)
+    cached_brand_assets = ensure_brand_assets(static_dir)
+    critical_css_path = static_dir / "css" / "critical.min.css"
+    cached_critical_css = critical_css_path.read_text(encoding="utf-8") if critical_css_path.exists() else ""
+    asset_version = app.config.get("ASSET_VERSION", "20261202-1")
+
     # Template helpers & filters
     @app.context_processor
     def inject_globals():
-        brand_assets = ensure_brand_assets(Path(app.static_folder))
         ctx_help = resolve_contextual_help(request.endpoint, request.path)
         return {
             "csrf_token": get_csrf_token,
             "excluded_college_types": app.config.get("EXCLUDED_COLLEGE_TYPES", ["IIT", "NIT", "IIIT"]),
-            "brand_assets": brand_assets,
+            "brand_assets": cached_brand_assets,
+            "critical_css": cached_critical_css,
+            "asset_version": asset_version,
             "contextual_help": ctx_help,
             "support_contact": {
                 "instagram_handle": OFFICIAL_INSTAGRAM_HANDLE,
@@ -155,6 +163,15 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
             "suggestion_categories": SUGGESTION_CATEGORIES,
             "visitor_roles": VISITOR_ROLES,
         }
+
+    @app.after_request
+    def apply_performance_headers(response):
+        path = request.path or ""
+        if path.startswith("/static/"):
+            response.headers["Cache-Control"] = "public, max-age=2592000, stale-while-revalidate=86400"
+        elif path.startswith(("/my-future", "/admin", "/login", "/register", "/auth/", "/reset-password", "/forgot-password")):
+            response.headers.setdefault("Cache-Control", "private, no-store")
+        return response
 
     @app.template_filter("display_val")
     def display_val_filter(value: Any, fallback: str = "Not published") -> str:

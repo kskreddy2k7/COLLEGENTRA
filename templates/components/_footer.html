@@ -3,7 +3,10 @@
     <div class="footer-about">
       <a class="brand footer-brand" href="{{ url_for('home.home') }}">
         {% if brand_assets.has_logo %}
-          <img class="brand-logo-img" style="display:block;width:36px;height:36px;" src="{{ url_for('static', filename='images/collegentra-emblem-transparent.png') }}" alt="COLLEGENTRA emblem">
+          <picture class="brand-logo-img" style="display:block;width:36px;height:36px;">
+            <source type="image/webp" srcset="{{ url_for('static', filename='images/collegentra-emblem-transparent.webp') }}">
+            <img src="{{ url_for('static', filename='images/collegentra-emblem-transparent.png') }}" alt="COLLEGENTRA emblem" width="36" height="36" loading="lazy" decoding="async">
+          </picture>
         {% else %}
           <span class="brand-seal-placeholder" aria-hidden="true">C</span>
         {% endif %}

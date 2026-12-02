@@ -26,8 +26,9 @@ class Config:
     BASE_DIR = BASE_DIR
     IS_VERCEL = IS_VERCEL
     SECRET_KEY = os.environ.get("SECRET_KEY", "collegentra-dev-secret-change-in-production")
-    TEMPLATES_AUTO_RELOAD = True
-    SEND_FILE_MAX_AGE_DEFAULT = 0
+    TEMPLATES_AUTO_RELOAD = bool(os.environ.get("FLASK_DEBUG") == "1")
+    SEND_FILE_MAX_AGE_DEFAULT = 2592000
+    ASSET_VERSION = os.environ.get("ASSET_VERSION", "20261202-1")
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "0") == "1"

@@ -56,27 +56,24 @@ def _restore_sb_discovery_to_session() -> dict | None:
 
 @home_bp.route("/")
 def home():
+    import time
+    cache_ttl = 300
+    cached = current_app.extensions.get("public_home_cache")
+    if cached and (time.monotonic() - cached["ts"] < cache_ttl) and not current_app.config.get("TESTING"):
+        return render_template("index.html", **cached["ctx"])
+
     db = get_db()
-    featured_degrees = list(
-        db.execute(select(Degree).order_by(Degree.sort_order).limit(6)).scalars().all()
-    )
-    featured_courses = list(
-        db.execute(select(Course).where(Course.is_featured == 1).limit(6)).scalars().all()
-    )
-    featured_careers = list(
-        db.execute(select(Career).where(Career.is_featured == 1).limit(6)).scalars().all()
-    )
     explore_data = get_explore_map_data(db)
     career_ecosystem = list_career_ecosystem(db)[:4]
-    return render_template(
-        "index.html",
-        featured_degrees=featured_degrees,
-        featured_courses=featured_courses,
-        featured_careers=featured_careers,
-        family_nodes=explore_data["family_nodes"],
-        total_courses=explore_data["total_courses"],
-        career_ecosystem=career_ecosystem,
-    )
+    ctx = {
+        "family_nodes": explore_data["family_nodes"],
+        "total_courses": explore_data["total_courses"],
+        "career_ecosystem": career_ecosystem,
+    }
+    if not current_app.config.get("TESTING"):
+        db.expunge_all()
+        current_app.extensions["public_home_cache"] = {"ts": time.monotonic(), "ctx": ctx}
+    return render_template("index.html", **ctx)
 
 
 @home_bp.route("/api/guidance", methods=["POST"])

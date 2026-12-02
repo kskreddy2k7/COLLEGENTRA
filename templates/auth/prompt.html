@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% from "components/_icons.html" import ui_icon %}
 {% block title %}{{ prompt_meta.title }} — COLLEGENTRA{% endblock %}
 {% block content %}
 <section class="auth-section">
   <div class="auth-card auth-prompt-card">
-    <div class="auth-prompt-icon" aria-hidden="true"><i data-lucide="bookmark-check"></i></div>
+    <div class="auth-prompt-icon" aria-hidden="true">{{ ui_icon('bookmark-check', 26) }}</div>
     <span class="kicker">{{ prompt_meta.kicker }}</span>
     <h1>{{ prompt_meta.title }}</h1>
     <p class="muted-text">{{ prompt_meta.subtitle }}</p>

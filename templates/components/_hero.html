@@ -21,13 +21,21 @@
       {% endif %}
     </div>
     <div class="page-hero-art-card">
-      {% if image_file %}
-        <img src="{{ url_for('static', filename='illustrations/' + image_file) }}" alt="{{ eyebrow }} illustration" loading="eager">
-      {% elif svg_variant == 'admissions' %}
-        <img src="{{ url_for('static', filename='illustrations/page-admissions.jpg') }}" alt="Sunlit arched pathway toward university library" loading="eager">
-      {% else %}
-        <img src="{{ url_for('static', filename='illustrations/hero-campus.jpg') }}" alt="COLLEGENTRA campus illustration" loading="eager">
-      {% endif %}
+      {% set chosen_img = image_file if image_file else ('page-admissions.jpg' if svg_variant == 'admissions' else 'hero-campus.jpg') %}
+      {% set chosen_stem = chosen_img.rsplit('.', 1)[0] %}
+      {% set chosen_alt = (eyebrow ~ ' illustration') if image_file else ('Sunlit arched pathway toward university library' if svg_variant == 'admissions' else 'COLLEGENTRA campus illustration') %}
+      <picture>
+        <source type="image/webp"
+                srcset="{{ url_for('static', filename='illustrations/' + chosen_stem + '-mobile.webp') }} 520w, {{ url_for('static', filename='illustrations/' + chosen_stem + '.webp') }} 960w"
+                sizes="(max-width: 720px) 92vw, 480px">
+        <img src="{{ url_for('static', filename='illustrations/' + chosen_img) }}"
+             alt="{{ chosen_alt }}"
+             width="960"
+             height="640"
+             fetchpriority="high"
+             loading="eager"
+             decoding="async">
+      </picture>
     </div>
   </div>
   <svg class="hero-curve-divider" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true">

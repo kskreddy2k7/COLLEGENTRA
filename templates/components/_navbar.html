@@ -1,8 +1,14 @@
 <header class="site-header">
   <a class="brand" href="{{ url_for('home.home') }}" aria-label="COLLEGENTRA home">
     {% if brand_assets.has_logo %}
-      <img class="brand-logo-img" src="{{ url_for('static', filename='images/collegentra-emblem-transparent.png') }}" alt="COLLEGENTRA emblem" width="40" height="40">
-      <img class="brand-logo-mobile" src="{{ url_for('static', filename='images/collegentra-emblem-mobile.png') }}" alt="COLLEGENTRA emblem" width="32" height="32">
+      <picture class="brand-logo-img">
+        <source type="image/webp" srcset="{{ url_for('static', filename='images/collegentra-emblem-transparent.webp') }}">
+        <img src="{{ url_for('static', filename='images/collegentra-emblem-transparent.png') }}" alt="COLLEGENTRA emblem" width="40" height="40" decoding="async">
+      </picture>
+      <picture class="brand-logo-mobile">
+        <source type="image/webp" srcset="{{ url_for('static', filename='images/collegentra-emblem-mobile.webp') }}">
+        <img src="{{ url_for('static', filename='images/collegentra-emblem-mobile.png') }}" alt="COLLEGENTRA emblem" width="32" height="32" decoding="async">
+      </picture>
     {% else %}
       <span class="brand-seal-placeholder" aria-hidden="true">C</span>
     {% endif %}

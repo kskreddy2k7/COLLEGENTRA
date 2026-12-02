@@ -1,10 +1,11 @@
+{% from "components/_icons.html" import ui_icon %}
 <section class="curved-showcase-wrap" aria-label="Core platform benefits and discovery worlds">
   <div class="curved-showcase-inner">
     <!-- Top 3 Key Benefits Row -->
     <div class="three-benefits-row reveal-on-scroll">
       <div class="benefit-pill-item">
         <div class="benefit-icon-box" aria-hidden="true">
-          <i data-lucide="compass"></i>
+          {{ ui_icon('compass', 22) }}
         </div>
         <div>
           <h3>Discover your possibilities.</h3>
@@ -13,7 +14,7 @@
       </div>
       <div class="benefit-pill-item">
         <div class="benefit-icon-box" aria-hidden="true">
-          <i data-lucide="graduation-cap"></i>
+          {{ ui_icon('graduation-cap', 22) }}
         </div>
         <div>
           <h3>Understand your education.</h3>
@@ -22,7 +23,7 @@
       </div>
       <div class="benefit-pill-item">
         <div class="benefit-icon-box" aria-hidden="true">
-          <i data-lucide="lightbulb"></i>
+          {{ ui_icon('lightbulb', 22) }}
         </div>
         <div>
           <h3>Plan your future.</h3>

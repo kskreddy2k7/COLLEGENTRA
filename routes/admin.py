@@ -127,6 +127,8 @@ def run_manual_sync():
             timeout=current_app.config.get("GOOGLE_SHEETS_TIMEOUT_SECONDS", 25),
         )
 
+    if summary.status == "success":
+        current_app.extensions.pop("public_home_cache", None)
     cat = "success" if summary.status in {"success", "dry_run"} else "error"
     flash(f"[{summary.status.upper()}] {summary.message}", cat)
     return redirect(url_for("admin.sync_dashboard"))

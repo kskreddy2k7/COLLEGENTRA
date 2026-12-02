@@ -22,7 +22,10 @@
       </div>
     </div>
     <div class="page-hero-art-card">
-      <img src="{{ url_for('static', filename='illustrations/page-degrees.jpg') }}" alt="Your personalized education planning space" loading="eager">
+      <picture>
+        <source type="image/webp" srcset="{{ url_for('static', filename='illustrations/page-degrees-mobile.webp') }} 520w, {{ url_for('static', filename='illustrations/page-degrees.webp') }} 960w" sizes="(max-width: 720px) 92vw, 480px">
+        <img src="{{ url_for('static', filename='illustrations/page-degrees.jpg') }}" alt="Your personalized education planning space" width="960" height="717" fetchpriority="high" loading="eager" decoding="async">
+      </picture>
     </div>
   </div>
   <svg class="hero-curve-divider" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true">

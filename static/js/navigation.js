@@ -6,11 +6,23 @@ document.addEventListener("DOMContentLoaded", () => {
   const mainNav = document.getElementById("mainNav");
   const backdrop = document.getElementById("mobileNavBackdrop");
 
+  let lastScrolled = false;
+  let scrollRafPending = false;
   const syncScrollHeader = () => {
+    scrollRafPending = false;
     if (!header) return;
-    header.classList.toggle("scrolled", window.scrollY > 12);
+    const isScrolled = window.scrollY > 12;
+    if (isScrolled !== lastScrolled) {
+      lastScrolled = isScrolled;
+      header.classList.toggle("scrolled", isScrolled);
+    }
   };
-  window.addEventListener("scroll", syncScrollHeader, { passive: true });
+  window.addEventListener("scroll", () => {
+    if (!scrollRafPending) {
+      scrollRafPending = true;
+      requestAnimationFrame(syncScrollHeader);
+    }
+  }, { passive: true });
   syncScrollHeader();
 
   const setDrawerState = (open) => {
