@@ -72,14 +72,26 @@ class Config:
     )
 
     # Read-only Google Sheets Export Synchronisation (no Google Cloud / OAuth required)
-    GOOGLE_SHEETS_SPREADSHEET_ID = os.environ.get(
-        "GOOGLE_SHEETS_SPREADSHEET_ID", "1LDjlNomwfchXL7FGzVzamX8jwk21IyjL"
+    GOOGLE_SHEETS_ID = (
+        os.environ.get("GOOGLE_SHEETS_ID")
+        or os.environ.get("GOOGLE_SHEETS_SPREADSHEET_ID")
+        or "1ps0eu9SYDx_dzwWwnq32oIdg9ZpiVwVw"
+    ).strip()
+    GOOGLE_SHEETS_SPREADSHEET_ID = GOOGLE_SHEETS_ID
+    GOOGLE_SHEETS_EXPORT_URL = (
+        os.environ.get("GOOGLE_SHEETS_EXPORT_URL")
+        or f"https://docs.google.com/spreadsheets/d/{GOOGLE_SHEETS_ID}/export?format=xlsx"
     ).strip()
     GOOGLE_SHEETS_URL = os.environ.get(
         "GOOGLE_SHEETS_URL",
-        f"https://docs.google.com/spreadsheets/d/{GOOGLE_SHEETS_SPREADSHEET_ID}/edit",
+        f"https://docs.google.com/spreadsheets/d/{GOOGLE_SHEETS_ID}/edit",
     ).strip()
-    GOOGLE_SHEETS_TIMEOUT_SECONDS = int(os.environ.get("GOOGLE_SHEETS_TIMEOUT_SECONDS", "25"))
+    SYNC_TIMEOUT_SECONDS = int(
+        os.environ.get("SYNC_TIMEOUT_SECONDS")
+        or os.environ.get("GOOGLE_SHEETS_TIMEOUT_SECONDS")
+        or "60"
+    )
+    GOOGLE_SHEETS_TIMEOUT_SECONDS = SYNC_TIMEOUT_SECONDS
     SYNC_REPORTS_DIR = TMP_BASE / "sync_reports" if IS_VERCEL else BASE_DIR / "data" / "sync_reports"
     DB_BACKUPS_DIR = TMP_BASE / "backups" if IS_VERCEL else BASE_DIR / "database" / "backups"
     EDUCATIONAL_CONTENT_DIR = BASE_DIR / "data" / "educational_content"

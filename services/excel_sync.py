@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from openpyxl import Workbook
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 
 from database.db import DatabaseManager
 from models.career import Career, CourseCareer
@@ -64,6 +64,11 @@ class SyncSummary:
     skipped_invalid: int = 0
     error_count: int = 0
     warning_count: int = 0
+    total_worksheets: int = 0
+    total_rows_read: int = 0
+    potential_deletions: int = 0
+    potential_deletion_details: dict[str, list[str]] = field(default_factory=dict)
+    pruned_records: int = 0
     backup_path: Path | None = None
     report_txt_path: Path | None = None
     errors_xlsx_path: Path | None = None
@@ -209,9 +214,13 @@ def _write_sync_reports(
         f"Workbook      : {summary.workbook_path}",
         f"Status        : {summary.status}",
         f"Backup        : {summary.backup_path or 'None (dry-run / no prior DB)'}",
+        f"Worksheets    : {summary.total_worksheets}",
+        f"Rows Read     : {summary.total_rows_read}",
         f"Inserted      : {summary.inserted}",
         f"Updated       : {summary.updated}",
         f"Unchanged     : {summary.unchanged}",
+        f"Potential Del : {summary.potential_deletions}",
+        f"Pruned Stale  : {summary.pruned_records}",
         f"Duplicates    : {summary.duplicate_count}",
         f"Missing FKs   : {summary.missing_relationship_count}",
         f"Skipped (Err) : {summary.skipped_invalid}",
@@ -223,8 +232,18 @@ def _write_sync_reports(
     ]
     for raw, canonical in validation.sheet_mappings.items():
         lines.append(f"  {raw} -> {canonical}")
+    if validation.skipped_info_sheets:
+        lines.append(f"  Info/guide sheets skipped: {', '.join(validation.skipped_info_sheets)}")
     if validation.unmapped_sheets:
         lines.append(f"  Unmapped sheets: {', '.join(validation.unmapped_sheets)}")
+
+    if summary.potential_deletion_details:
+        lines.append("")
+        lines.append("--- Potential Deletions (Database rows absent from incoming sheet; preserved safely) ---")
+        for sheet_name, stale_list in summary.potential_deletion_details.items():
+            preview = ", ".join(stale_list[:15])
+            suffix = f" ... (+{len(stale_list) - 15} more)" if len(stale_list) > 15 else ""
+            lines.append(f"  {sheet_name:18s} count={len(stale_list)} ids=[{preview}{suffix}]")
 
     if validation.unmapped_columns:
         lines.append("")
@@ -345,13 +364,18 @@ def _inspect_or_apply_row(
             if apply_changes:
                 setattr(instance, key, val)
 
-    if sheet == "Colleges" and apply_changes:
-        if not getattr(instance, "slug", None):
-            instance.slug = slugify(f"{instance.college_name}-{instance.college_id}")
-        if not getattr(instance, "verification_status", None):
-            instance.verification_status = "Awaiting verification"
+    if sheet == "Colleges":
+        if apply_changes:
+            if not getattr(instance, "slug", None):
+                instance.slug = slugify(f"{instance.college_name}-{instance.college_id}")
+            if not getattr(instance, "verification_status", None):
+                instance.verification_status = "Awaiting verification"
         if "__extra_meta__" in row:
-            instance.extra_metadata_json = json.dumps(row["__extra_meta__"], ensure_ascii=False)
+            serialized_meta = json.dumps(row["__extra_meta__"], ensure_ascii=False)
+            if getattr(instance, "extra_metadata_json", None) != serialized_meta:
+                changed = True
+                if apply_changes:
+                    instance.extra_metadata_json = serialized_meta
 
     if sheet == "Courses" and apply_changes and not getattr(instance, "slug", None):
         instance.slug = slugify(f"{instance.course_name}-{instance.course_id}")
@@ -387,6 +411,115 @@ def _backfill_programme_tuition(session: Any) -> None:
             cc_obj.tuition_fee = target_fee
 
 
+PUBLIC_CATALOG_SHEETS_REVERSE = (
+    "Verification_Log",
+    "Scholarships",
+    "Accreditations",
+    "Placements",
+    "Fees",
+    "Cutoffs",
+    "Admission_Routes",
+    "College_Courses",
+    "Campuses",
+    "Colleges",
+    "Entrance_Exams",
+    "Sources",
+)
+
+
+def _compute_potential_deletions(
+    session: Any,
+    validation: ValidationResult,
+) -> tuple[int, dict[str, list[str]]]:
+    """Identify existing public-catalog rows missing from incoming normalized sheets without deleting them."""
+    details: dict[str, list[str]] = {}
+    total = 0
+    for sheet in PUBLIC_CATALOG_SHEETS_REVERSE:
+        rows = validation.normalized_sheets.get(sheet, [])
+        if not rows or sheet not in SHEET_TO_MODEL:
+            continue
+        model_cls, pk_attr = SHEET_TO_MODEL[sheet]
+        incoming_pks = {r[pk_attr] for r in rows if r.get(pk_attr) is not None}
+        pk_col = getattr(model_cls, pk_attr)
+        existing_pks = [str(x) for x in session.execute(select(pk_col)).scalars().all() if x is not None]
+        stale = [pk for pk in existing_pks if pk not in incoming_pks]
+        if stale:
+            details[sheet] = stale
+            total += len(stale)
+    return total, details
+
+
+def _prune_stale_public_records(session: Any, validation: ValidationResult) -> int:
+    """Explicitly remove stale public college/reference rows after incoming rows are committed safely.
+
+    Never deletes private user accounts, saved items, comparisons, support logs, or curriculum tables.
+    """
+    from models.user import ApplicationTracker, ComparisonItem, SavedCollege
+
+    college_rows = validation.normalized_sheets.get("Colleges", [])
+    if not college_rows:
+        return 0
+
+    incoming_colleges_by_name = {
+        str(r.get("college_name") or "").strip().lower(): r["college_id"]
+        for r in college_rows
+        if r.get("college_name") and r.get("college_id")
+    }
+    incoming_college_ids = {r["college_id"] for r in college_rows if r.get("college_id")}
+    existing_colleges = session.execute(select(College.college_id, College.college_name)).all()
+    stale_college_ids = [cid for cid, _ in existing_colleges if cid not in incoming_college_ids]
+
+    for old_cid, old_name in existing_colleges:
+        if old_cid not in stale_college_ids:
+            continue
+        new_cid = incoming_colleges_by_name.get(str(old_name or "").strip().lower())
+        if new_cid and new_cid != old_cid:
+            # Remap user references where the institution name matches cleanly
+            for saved in session.execute(
+                select(SavedCollege).where(SavedCollege.college_id == old_cid)
+            ).scalars().all():
+                dup = session.execute(
+                    select(SavedCollege).where(
+                        SavedCollege.user_id == saved.user_id,
+                        SavedCollege.college_id == new_cid,
+                    )
+                ).scalar_one_or_none()
+                if dup is None:
+                    saved.college_id = new_cid
+            session.execute(
+                update(ApplicationTracker)
+                .where(ApplicationTracker.college_id == old_cid)
+                .values(college_id=new_cid)
+            )
+            for item in session.execute(
+                select(ComparisonItem).where(ComparisonItem.college_id == old_cid)
+            ).scalars().all():
+                dup_item = session.execute(
+                    select(ComparisonItem).where(
+                        ComparisonItem.comparison_id == item.comparison_id,
+                        ComparisonItem.college_id == new_cid,
+                    )
+                ).scalar_one_or_none()
+                if dup_item is None:
+                    item.college_id = new_cid
+
+    pruned = 0
+    if stale_college_ids:
+        for aux_model in (HostelCost, Facility, EligibilityRule, Recruiter):
+            session.execute(delete(aux_model).where(aux_model.college_id.in_(stale_college_ids)))
+
+    for sheet in PUBLIC_CATALOG_SHEETS_REVERSE:
+        rows = validation.normalized_sheets.get(sheet, [])
+        if not rows or sheet not in SHEET_TO_MODEL:
+            continue
+        model_cls, pk_attr = SHEET_TO_MODEL[sheet]
+        incoming_pks = {r[pk_attr] for r in rows if r.get(pk_attr) is not None}
+        pk_col = getattr(model_cls, pk_attr)
+        res = session.execute(delete(model_cls).where(pk_col.not_in(incoming_pks)))
+        pruned += int(res.rowcount or 0)
+    return pruned
+
+
 def _run_validated_sync(
     validation: ValidationResult,
     source_path: Path,
@@ -397,6 +530,7 @@ def _run_validated_sync(
     report_only: bool = False,
     strict: bool = False,
     force_rollback_test: bool = False,
+    prune_stale_public: bool = False,
 ) -> SyncSummary:
     batch_id = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S") + "-" + uuid.uuid4().hex[:6]
     started_at = datetime.now(timezone.utc).isoformat()
@@ -409,6 +543,8 @@ def _run_validated_sync(
         missing_relationship_count=validation.missing_relationship_count,
         error_count=len(validation.errors),
         warning_count=len(validation.warnings),
+        total_worksheets=validation.total_worksheets,
+        total_rows_read=validation.total_rows_read,
         validation=validation,
     )
 
@@ -451,11 +587,15 @@ def _run_validated_sync(
                     elif unc:
                         summary.unchanged += 1
                         summary.per_sheet_counts[sheet]["unchanged"] += 1
+            pot_del, pot_details = _compute_potential_deletions(preview_session, validation)
+            summary.potential_deletions = pot_del
+            summary.potential_deletion_details = pot_details
         summary.status = "report_only" if report_only else "dry_run"
         summary.message = (
             f"Dry run preview: {summary.inserted} new, {summary.updated} updated, "
-            f"{summary.unchanged} unchanged, {summary.duplicate_count} duplicate, "
-            f"{summary.missing_relationship_count} missing relationship, {summary.skipped_invalid} invalid skipped."
+            f"{summary.unchanged} unchanged, {summary.potential_deletions} potential deletions, "
+            f"{summary.duplicate_count} duplicate, {summary.missing_relationship_count} missing relationship, "
+            f"{summary.skipped_invalid} invalid skipped."
         )
     else:
         summary.backup_path = db_manager.backup(backups_dir, label="pre_sync")
@@ -483,15 +623,24 @@ def _run_validated_sync(
 
             _backfill_programme_tuition(session)
 
+            if prune_stale_public:
+                summary.pruned_records = _prune_stale_public_records(session, validation)
+                session.flush()
+            else:
+                pot_del, pot_details = _compute_potential_deletions(session, validation)
+                summary.potential_deletions = pot_del
+                summary.potential_deletion_details = pot_details
+
             if force_rollback_test:
                 raise RuntimeError("Simulated transaction failure for rollback verification.")
 
             session.commit()
             db_manager.rebuild_fts()
             summary.status = "success"
+            prune_note = f", {summary.pruned_records} stale pruned" if prune_stale_public else ""
             summary.message = (
                 f"Synchronized {summary.inserted} inserted, {summary.updated} updated, "
-                f"{summary.unchanged} unchanged; {summary.skipped_invalid} invalid skipped."
+                f"{summary.unchanged} unchanged{prune_note}; {summary.skipped_invalid} invalid skipped."
             )
         except Exception as exc:
             session.rollback()
@@ -542,6 +691,7 @@ def sync_workbook(
     report_only: bool = False,
     strict: bool = False,
     force_rollback_test: bool = False,
+    prune_stale_public: bool = False,
 ) -> SyncSummary:
     """Validate and synchronize a local Excel master workbook into SQLite safely."""
     db_manager.init_schema()
@@ -558,6 +708,7 @@ def sync_workbook(
         report_only=report_only,
         strict=strict,
         force_rollback_test=force_rollback_test,
+        prune_stale_public=prune_stale_public,
     )
 
 
@@ -570,6 +721,7 @@ def sync_frames(
     dry_run: bool = False,
     report_only: bool = False,
     strict: bool = False,
+    prune_stale_public: bool = False,
 ) -> SyncSummary:
     """Validate and synchronize normalized DataFrames (e.g. from Google Sheets CSV export) into SQLite."""
     db_manager.init_schema()
@@ -585,4 +737,5 @@ def sync_frames(
         dry_run=dry_run,
         report_only=report_only,
         strict=strict,
+        prune_stale_public=prune_stale_public,
     )

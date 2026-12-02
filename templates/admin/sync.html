@@ -29,36 +29,56 @@
       <p>
         <strong>Last Attempt:</strong> {% if last_attempt %}{{ (last_attempt.completed_at or last_attempt.started_at)[:19] | replace('T', ' ') }} UTC{% else %}None{% endif %}<br>
         <strong>Last Success:</strong> {% if last_success %}{{ last_success.completed_at[:19] | replace('T', ' ') }} UTC{% else %}None{% endif %}<br>
-        <strong>Rejected / Errors (Last Run):</strong> {{ last_attempt.records_skipped if last_attempt else 0 }} rejected · {{ last_attempt.error_count if last_attempt else 0 }} error(s)
+        <strong>Last Batch Changes:</strong>
+        {% if last_attempt %}
+          +{{ last_attempt.records_inserted }} inserted · ~{{ last_attempt.records_updated }} updated · {{ last_attempt.records_skipped }} skipped · {{ last_attempt.error_count }} error(s)
+        {% else %}
+          No batches run yet
+        {% endif %}
       </p>
     </article>
     <article class="info-card">
       <span class="kicker">READ-ONLY GOOGLE SHEETS SOURCE</span>
       <h3>ID: <code>{{ spreadsheet_id }}</code></h3>
-      <p>Connection Status: <strong>{% if last_attempt and last_attempt.status == 'success' %}Connected &amp; Healthy{% elif last_attempt and last_attempt.status == 'failed' %}Connection / Validation Error{% else %}Ready for Read-Only Sync{% endif %}</strong> · Automatic CSV GID discovery + XLSX fallback (no OAuth/JSON keys required).</p>
-      {% if spreadsheet_url %}
-        <a class="card-cta-link" href="{{ spreadsheet_url }}" target="_blank" rel="noopener noreferrer">Open Source Sheet ↗</a>
-      {% endif %}
+      <p>
+        <strong>Connection:</strong>
+        {% if sync_in_progress %}Sync running now…{% elif last_attempt and last_attempt.status == 'success' %}Connected &amp; Healthy{% elif last_attempt and last_attempt.status == 'failed' %}Connection / Validation Error{% else %}Ready for Public XLSX Sync{% endif %}<br>
+        {% if sheet_status and sheet_status.get('worksheet_count') %}
+          <strong>Workbook Scope:</strong> {{ sheet_status.worksheet_count }} tabs · {{ sheet_status.total_rows_read }} rows read<br>
+        {% endif %}
+        Public read-only XLSX export (no OAuth/JSON keys).
+      </p>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;">
+        {% if spreadsheet_url %}
+          <a class="card-cta-link" href="{{ spreadsheet_url }}" target="_blank" rel="noopener noreferrer">Open Source Sheet ↗</a>
+        {% endif %}
+        {% if has_report %}
+          <a class="card-cta-link" href="{{ url_for('admin.download_sync_report') }}">Download Report (.txt) ↓</a>
+        {% endif %}
+        {% if has_errors_xlsx %}
+          <a class="card-cta-link" href="{{ url_for('admin.download_sync_errors') }}">Download Issues (.xlsx) ↓</a>
+        {% endif %}
+      </div>
     </article>
   </div>
 
   <div class="detail-grid-2">
     <article class="detail-card">
-      <span class="kicker">GOOGLE SHEETS READ-ONLY CSV EXPORT</span>
-      <h3>Refresh directly from Google Sheets</h3>
-      <p class="small-note">Fetches every configured worksheet tab via Google Sheets read-only CSV export by <code>gid</code>, validates headers/relationships, creates a timestamped SQLite backup, and leaves existing data untouched if Google Sheets is unreachable.</p>
+      <span class="kicker">GOOGLE SHEETS PUBLIC XLSX EXPORT</span>
+      <h3>Sync from official Google Sheet</h3>
+      <p class="small-note">Downloads all worksheet tabs via public XLSX export, checks workbook integrity, creates a pre-sync SQLite backup, preserves student data, and keeps existing records safe on errors.</p>
       <div class="hero-actions" style="margin-top:16px;">
         <form method="post" action="{{ url_for('admin.run_manual_sync') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="source" value="google">
           <input type="hidden" name="mode" value="dry_run">
-          <button type="submit" class="hero-btn-secondary">Dry-Run Google Sheets Preview</button>
+          <button type="submit" class="hero-btn-secondary" {% if sync_in_progress %}disabled{% endif %}>Dry-Run Preview</button>
         </form>
         <form method="post" action="{{ url_for('admin.run_manual_sync') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="source" value="google">
           <input type="hidden" name="mode" value="live">
-          <button type="submit" class="hero-btn-primary">Sync Google Sheets Now →</button>
+          <button type="submit" class="hero-btn-primary" {% if sync_in_progress %}disabled{% endif %}>SYNC LATEST GOOGLE SHEET →</button>
         </form>
       </div>
     </article>

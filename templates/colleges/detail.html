@@ -244,24 +244,29 @@
                   <strong>{{ f.course_name | display_val('Programme Fee') }}</strong>
                   {% if f.campus_name %}<br><small>{{ f.campus_name }}</small>{% endif %}
                 </td>
-                <td>{{ f.fee_category | display_val('General / Standard') }}</td>
+                <td>
+                  {{ f.fee_category | display_val('General / Standard') }}
+                  {% if f.fee_type %}<br><small class="muted-text">{{ f.fee_type }}</small>{% endif %}
+                </td>
                 <td><strong>{{ f.tuition_fee_annual | inr }}</strong></td>
                 <td>{{ f.tuition_per_semester | inr }}</td>
                 <td>
-                  {% if f.admission_fee %}Adm: {{ f.admission_fee | inr }}<br>{% endif %}
-                  {% if f.registration_fee %}Reg: {{ f.registration_fee | inr }}<br>{% endif %}
-                  {% if f.examination_fee %}Exam: {{ f.examination_fee | inr }}{% endif %}
-                  {% if not f.admission_fee and not f.registration_fee and not f.examination_fee %}Not published{% endif %}
+                  {% if f.admission_fee is not none %}Adm: {{ f.admission_fee | inr }}<br>{% endif %}
+                  {% if f.registration_fee is not none %}Reg: {{ f.registration_fee | inr }}<br>{% endif %}
+                  {% if f.examination_fee is not none %}Exam: {{ f.examination_fee | inr }}<br>{% endif %}
+                  {% if f.caution_deposit is not none %}Caution: {{ f.caution_deposit | inr }}{% endif %}
+                  {% if f.admission_fee is none and f.registration_fee is none and f.examination_fee is none and f.caution_deposit is none %}Not published{% endif %}
                 </td>
                 <td>
-                  {% if f.hostel_fee %}Hostel: {{ f.hostel_fee | inr }}<br>{% endif %}
-                  {% if f.mess_fee %}Mess: {{ f.mess_fee | inr }}<br>{% endif %}
-                  {% if f.other_compulsory or f.other_fees_annual %}Other: {{ (f.other_compulsory or f.other_fees_annual) | inr }}{% endif %}
-                  {% if not f.hostel_fee and not f.mess_fee and not f.other_compulsory and not f.other_fees_annual %}Not published{% endif %}
+                  {% if f.hostel_fee is not none %}Hostel: {{ f.hostel_fee | inr }}<br>{% endif %}
+                  {% if f.mess_fee is not none %}Mess: {{ f.mess_fee | inr }}<br>{% endif %}
+                  {% if f.other_compulsory is not none or f.other_fees_annual is not none %}Other: {{ (f.other_compulsory if f.other_compulsory is not none else f.other_fees_annual) | inr }}{% endif %}
+                  {% if f.hostel_fee is none and f.mess_fee is none and f.other_compulsory is none and f.other_fees_annual is none %}Not published{% endif %}
                 </td>
                 <td>
                   {{ f.total_course_cost | inr(f.total_estimated_annual | inr) }}
                   {% if f.scholarship_condition %}<br><small><strong>Scholarship note:</strong> {{ f.scholarship_condition }}</small>{% endif %}
+                  {% if f.fee_notes %}<br><small class="muted-text">{{ f.fee_notes }}</small>{% endif %}
                 </td>
                 <td>
                   {{ f.academic_year | display_val }}<br><small>{{ f.last_verified_date or f.verification_status }}</small>

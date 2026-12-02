@@ -11,6 +11,7 @@ from urllib.parse import urlparse
 
 import pandas as pd
 
+from services.curated_master_adapter import adapt_curated_master_frames, is_curated_master_workbook
 from services.directory_sheet_adapter import adapt_directory_frames, is_directory_workbook
 from services.excel_template import SHEET_DEFINITIONS
 
@@ -494,9 +495,17 @@ PLACEHOLDER_MISSING_VALUES = {
     "na",
     "n/a",
     "not published",
+    "not published in source",
+    "not in source",
+    "not applicable",
+    "not announced",
+    "not announced or not verified",
+    "not available",
     "not specified",
     "not verified",
+    "varies",
     "tbd",
+    "tba",
     "-",
 }
 
@@ -523,6 +532,8 @@ class ValidationResult:
     invalid_row_keys: dict[str, set[int]] = field(default_factory=dict)
     duplicate_count: int = 0
     missing_relationship_count: int = 0
+    total_worksheets: int = 0
+    total_rows_read: int = 0
 
     @property
     def errors(self) -> list[ValidationIssue]:
@@ -674,8 +685,33 @@ class ExcelValidator:
 
     def validate_frames(self, raw_frames: dict[str, pd.DataFrame], source_path: Path | None = None) -> ValidationResult:
         result = ValidationResult(workbook_path=source_path or Path("google_sheets_source"))
+        result.total_worksheets = len(raw_frames)
+        result.total_rows_read = sum(len(df) for df in raw_frames.values() if df is not None)
 
-        if is_directory_workbook(raw_frames):
+        if is_curated_master_workbook(raw_frames):
+            info_tabs = [
+                k for k in raw_frames.keys()
+                if str(k).strip().upper() in {
+                    "START_HERE", "FEATURED_FIRST_PAGE", "COURSE_CATEGORIES",
+                    "NON_ENGINEERING_GUIDE", "COMPARISON_READINESS",
+                    "TIER_GUIDE", "IMPORT_AND_VALIDATION",
+                }
+            ]
+            result.skipped_info_sheets.extend(info_tabs)
+            adapted_frames, conflicts = adapt_curated_master_frames(raw_frames)
+            for c in conflicts:
+                result.issues.append(
+                    ValidationIssue(
+                        "WARNING",
+                        "Colleges",
+                        c.get("row"),
+                        c.get("record_id"),
+                        c.get("field"),
+                        c.get("message", ""),
+                    )
+                )
+            raw_frames = adapted_frames
+        elif is_directory_workbook(raw_frames):
             info_tabs = [
                 k for k in raw_frames.keys()
                 if str(k).strip().upper() in {
