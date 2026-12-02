@@ -261,14 +261,14 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
         return text if text else fallback
 
     @app.template_filter("inr")
-    def format_inr_filter(value: Any, fallback: str = "Not published") -> str:
+    def format_inr_filter(value: Any, fallback: str = "Not published", is_salary: bool = False) -> str:
         if value is None or value == "":
             return fallback
         try:
             num = float(value)
-            if num >= 100000:
+            if is_salary and num >= 100000:
                 lakhs = num / 100000.0
-                return f"₹{int(num):,} (₹{lakhs:.2f} LPA)" if lakhs >= 1 else f"₹{int(num):,}"
+                return f"₹{int(num):,} (₹{lakhs:.2f} LPA)"
             return f"₹{int(num):,}"
         except (TypeError, ValueError):
             return str(value)

@@ -386,9 +386,9 @@
               <tr>
                 <td><span class="pill-soft">{{ pr.scope_level or 'Institution' }}</span></td>
                 <td>{{ pr.graduating_batch | display_val }} · {{ pr.reporting_year | display_val }}</td>
-                <td><strong>{{ pr.median_salary | inr }}</strong></td>
-                <td>{{ pr.average_salary | inr }}</td>
-                <td>{{ pr.highest_salary | inr }}</td>
+                <td><strong>{{ pr.median_salary | inr(is_salary=True) }}</strong></td>
+                <td>{{ pr.average_salary | inr(is_salary=True) }}</td>
+                <td>{{ pr.highest_salary | inr(is_salary=True) }}</td>
                 <td>{% if pr.placement_percentage is not none %}{{ pr.placement_percentage }}%{% else %}Not published{% endif %}</td>
                 <td>{{ pr.students_eligible | display_val }} / {{ pr.students_placed | display_val }}</td>
                 <td>
@@ -416,9 +416,9 @@
               <tr>
                 <td><strong>{{ pr.programme_name or pr.branch_name | display_val }}</strong></td>
                 <td>{{ pr.graduating_batch | display_val }} · {{ pr.reporting_year | display_val }}</td>
-                <td><strong>{{ pr.median_salary | inr }}</strong></td>
-                <td>{{ pr.average_salary | inr }}</td>
-                <td>{{ pr.highest_salary | inr }}</td>
+                <td><strong>{{ pr.median_salary | inr(is_salary=True) }}</strong></td>
+                <td>{{ pr.average_salary | inr(is_salary=True) }}</td>
+                <td>{{ pr.highest_salary | inr(is_salary=True) }}</td>
                 <td>{% if pr.placement_percentage is not none %}{{ pr.placement_percentage }}%{% else %}Not published{% endif %}</td>
                 <td>{% if pr.report_url or pr.nirf_placement_url %}<a class="inline-link" href="{{ pr.report_url or pr.nirf_placement_url }}" target="_blank" rel="noopener noreferrer">Report ↗</a>{% else %}{{ pr.verification_status }}{% endif %}</td>
               </tr>

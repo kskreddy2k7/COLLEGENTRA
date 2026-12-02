@@ -67,7 +67,7 @@ def home():
     explore_data = get_explore_map_data(db)
     career_ecosystem = list_career_ecosystem(db)[:4]
     excluded_types = current_app.config.get("EXCLUDED_COLLEGE_TYPES", ["IIT", "NIT", "IIIT"])
-    featured_colleges = get_featured_colleges(db, excluded_types=excluded_types, limit=6)
+    featured_colleges = get_featured_colleges(db, excluded_types=excluded_types, limit=4)
     ctx = {
         "family_nodes": explore_data["family_nodes"],
         "total_courses": explore_data["total_courses"],

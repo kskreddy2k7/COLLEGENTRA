@@ -78,7 +78,7 @@ def colleges_index():
     featured_colleges = []
     featured_exclude_ids: set[str] | None = None
     if active_filter_count == 0 and sort_by == "recommended":
-        featured_colleges = get_featured_colleges(db, excluded_types=excluded_types, limit=8)
+        featured_colleges = get_featured_colleges(db, excluded_types=excluded_types, limit=4)
         featured_exclude_ids = {fc["college"].college_id for fc in featured_colleges}
 
     results = search_colleges(
@@ -107,24 +107,31 @@ def colleges_index():
                 .all()
             )
 
-    back_query_url = request.full_path.rstrip("?")
-    if not back_query_url.startswith("/colleges"):
-        back_query_url = "/colleges"
+    raw_back = request.full_path.rstrip("?")
+    # Strip partial=1 from back links so returning from a college profile opens the full page cleanly
+    if "partial=" in raw_back:
+        from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+        parsed = urlparse(raw_back)
+        clean_qs = [(k, v) for k, v in parse_qsl(parsed.query, keep_blank_values=True) if k != "partial"]
+        raw_back = urlunparse(parsed._replace(query=urlencode(clean_qs)))
+    back_query_url = raw_back if raw_back.startswith("/colleges") else "/colleges"
     total_directory_colleges = results["total"] + (len(featured_colleges) if featured_exclude_ids else 0)
-    return render_template(
-        "colleges/index.html",
-        results=results,
-        featured_colleges=featured_colleges,
-        total_directory_colleges=total_directory_colleges,
-        options=options,
-        filters=filters,
-        active_filter_count=active_filter_count,
-        back_query_url=back_query_url,
-        sort_by=sort_by,
-        excluded_types=excluded_types,
-        saved_ids=saved_ids,
-        master_excel_path=current_app.config["EXCEL_MASTER_PATH"],
-    )
+    template_ctx = {
+        "results": results,
+        "featured_colleges": featured_colleges,
+        "total_directory_colleges": total_directory_colleges,
+        "options": options,
+        "filters": filters,
+        "active_filter_count": active_filter_count,
+        "back_query_url": back_query_url,
+        "sort_by": sort_by,
+        "excluded_types": excluded_types,
+        "saved_ids": saved_ids,
+        "master_excel_path": current_app.config["EXCEL_MASTER_PATH"],
+    }
+    if request.args.get("partial") == "1" or request.headers.get("X-Requested-With") == "fetch":
+        return render_template("colleges/_results_fragment.html", **template_ctx)
+    return render_template("colleges/index.html", **template_ctx)
 
 
 @colleges_bp.route("/colleges/<slug>")
