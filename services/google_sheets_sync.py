@@ -98,8 +98,8 @@ def default_http_fetch(url: str, timeout: int = 60) -> tuple[bytes, str]:
 
 def validate_xlsx_bytes(raw_bytes: bytes, content_type: str = "") -> list[str]:
     """Verify downloaded payload is an actual readable XLSX workbook (not HTML login/error)."""
-    if not raw_bytes or len(raw_bytes) < 64:
-        raise RuntimeError("Downloaded Google Sheets payload is empty or truncated.")
+    if not raw_bytes:
+        raise RuntimeError("Downloaded Google Sheets payload is empty.")
 
     head_text = raw_bytes[:400].decode("utf-8", errors="ignore").lstrip().lower()
     if (
@@ -110,9 +110,12 @@ def validate_xlsx_bytes(raw_bytes: bytes, content_type: str = "") -> list[str]:
         or "accounts.google.com" in head_text
     ):
         raise RuntimeError(
-            "Google Spreadsheet returned an HTML login/error page instead of an XLSX file. "
+            "Google Spreadsheet is private or returned an HTML login/error page instead of XLSX data. "
             "Verify sharing is 'Anyone with the link - Viewer'."
         )
+
+    if len(raw_bytes) < 64:
+        raise RuntimeError("Downloaded Google Sheets payload is truncated.")
 
     if raw_bytes[:2] != b"PK":
         raise RuntimeError(

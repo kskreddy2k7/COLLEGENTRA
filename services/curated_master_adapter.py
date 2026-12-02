@@ -561,14 +561,14 @@ def adapt_curated_master_frames(
 
     # 8. Fee Records (FEE_RECORDS_2026_27 + FEE_UPDATES_2027_28) — NEVER merge academic years!
     fees_rows: list[dict[str, Any]] = []
-    seen_fee_ids: set[str] = set()
+    fee_key_counts: dict[str, int] = {}
     extra_campuses_seen: set[str] = {c["campus_id"] for c in campuses_rows}
 
     def _ingest_fee_row(rec: dict[str, Any], is_2027_sheet: bool) -> None:
         inst_name = _clean_cell(rec.get("institution"))
         camp_scope = _clean_cell(rec.get("campus_scope" if is_2027_sheet else "campus"))
         cid = _resolve_institution_id(inst_name, camp_scope, name_to_id)
-        if not cid:
+        if not cid or cid not in id_to_meta:
             warnings.append({"sheet": "Fees", "field": "institution", "message": f"Unmatched fee institution '{inst_name}'."})
             return
 
@@ -659,11 +659,11 @@ def adapt_curated_master_frames(
                 }
             )
 
-        sig = f"{cid}|{acad_year}|{camp_scope}|{prog}|{branch_cat}|{fee_type}|{amount}|{period}"
+        base_sig = f"{cid}|{acad_year}|{camp_scope}|{prog}|{branch_cat}|{fee_type}|{period}"
+        occ = fee_key_counts.get(base_sig, 0) + 1
+        fee_key_counts[base_sig] = occ
+        sig = f"{base_sig}|#{occ}"
         fee_id = _slug_id("FEE", sig)
-        if fee_id in seen_fee_ids:
-            return
-        seen_fee_ids.add(fee_id)
 
         fees_rows.append(
             {
