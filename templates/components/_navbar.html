@@ -55,6 +55,18 @@
     </a>
 
     <div class="mobile-drawer-footer">
+      <div class="mobile-drawer-lang notranslate" translate="no">
+        <span class="nav-item-label" style="display:block;margin-bottom:8px;">Language / భాష / भाषा</span>
+        <div class="mobile-lang-pills">
+          <button type="button" class="lang-pill-btn" data-set-lang="en">English</button>
+          <button type="button" class="lang-pill-btn" data-set-lang="te">తెలుగు</button>
+          <button type="button" class="lang-pill-btn" data-set-lang="hi">हिन्दी</button>
+          <button type="button" class="lang-pill-btn" data-set-lang="ta">தமிழ்</button>
+          <button type="button" class="lang-pill-btn" data-set-lang="kn">ಕನ್ನಡ</button>
+          <button type="button" class="lang-pill-btn" data-set-lang="ml">മലയാളം</button>
+        </div>
+        <a class="inline-link" href="{{ url_for('home.settings_page') }}" style="display:inline-block;margin-top:8px;font-size:12px;">Settings &amp; Accessibility →</a>
+      </div>
       {% if current_user.is_authenticated %}
         <a class="drawer-action-card" href="{{ url_for('student.my_future') }}">
           <span class="nav-item-label">My Future ↗</span>
@@ -70,6 +82,27 @@
   </nav>
 
   <div class="header-actions">
+    <div class="lang-switcher-wrap notranslate" translate="no">
+      <button type="button" class="lang-toggle-btn" id="langMenuToggle" aria-haspopup="true" aria-expanded="false" aria-controls="langDropdownMenu" aria-label="Choose language">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="2" y1="12" x2="22" y2="12"></line>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+        </svg>
+        <span data-current-lang-short>EN</span>
+        <span aria-hidden="true">▾</span>
+      </button>
+      <div class="lang-dropdown-menu" id="langDropdownMenu" hidden role="menu" aria-label="Language options">
+        <button type="button" class="lang-option-btn" data-set-lang="en" role="menuitem">English</button>
+        <button type="button" class="lang-option-btn" data-set-lang="te" role="menuitem">తెలుగు – Telugu</button>
+        <button type="button" class="lang-option-btn" data-set-lang="hi" role="menuitem">हिन्दी – Hindi</button>
+        <button type="button" class="lang-option-btn" data-set-lang="ta" role="menuitem">தமிழ் – Tamil</button>
+        <button type="button" class="lang-option-btn" data-set-lang="kn" role="menuitem">ಕನ್ನಡ – Kannada</button>
+        <button type="button" class="lang-option-btn" data-set-lang="ml" role="menuitem">മലയാളം – Malayalam</button>
+        <p class="lang-status-msg" data-translate-status hidden></p>
+        <a class="lang-settings-link" href="{{ url_for('home.settings_page') }}">Settings → Language &amp; Tour</a>
+      </div>
+    </div>
     {% if current_user.is_authenticated %}
       <a class="nav-cta" href="{{ url_for('student.my_future') }}">My Future <span aria-hidden="true">↗</span></a>
     {% else %}

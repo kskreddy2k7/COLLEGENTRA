@@ -107,66 +107,77 @@ def resolve_contextual_help(endpoint: str | None, path: str | None) -> dict[str,
         return {
             "page_label": "Homepage",
             "message": "Not sure where to begin? Ask us and we'll help you find the right place to start.",
+            "page_summary": "This is your starting point. You can take a 5-step Guided Discovery, explore degrees and courses, or jump straight to Colleges Worth Exploring.",
             "default_category": "General Question",
         }
     if ep.startswith("home.discover") or p.startswith("/discover"):
         return {
             "page_label": "Guided Discovery",
             "message": "Confused about any question? You can ask us before selecting an answer.",
+            "page_summary": "Answer 5 short questions about your interests, state and budget. COLLEGENTRA will suggest matching study options and colleges.",
             "default_category": "Guided Discovery",
         }
     if ep.startswith("courses.") or p.startswith("/courses") or p.startswith("/explore"):
         return {
             "page_label": "Courses",
             "message": "Don't understand a course or subject? Ask us to explain it in simple words.",
+            "page_summary": "Confused about which course to choose? Click any course to see what students learn, core subjects, practical work and future career roles.",
             "default_category": "Courses and Degrees",
         }
     if ep.startswith("education.") or p.startswith("/degrees"):
         return {
             "page_label": "Degrees",
             "message": "Not sure which degree is right for you? Ask us about the differences.",
+            "page_summary": "Compare degree types like B.Tech, B.Sc, BBA, BCA and B.Des so you understand their duration, subjects and who can apply.",
             "default_category": "Courses and Degrees",
         }
     if ep.startswith("careers.") or p.startswith("/careers"):
         return {
             "page_label": "Careers",
             "message": "Want to understand a career or its study path? We're happy to explain.",
+            "page_summary": "Explore real-world jobs and see which degrees, courses and skills help students reach those careers.",
             "default_category": "Career Guidance",
         }
     if ep == "colleges.college_detail" or (p.startswith("/colleges/") and p != "/colleges/"):
         return {
             "page_label": "College Profile",
             "message": "Need clarification about this college's fees, courses or admission information? Ask us.",
+            "page_summary": "Inside this profile, you can inspect verified Annual Tuition Fees, accepted entrance exams, NIRF rankings, placements and official application links.",
             "default_category": "College Information",
         }
     if ep.startswith("colleges.") or p.startswith("/colleges"):
         return {
             "page_label": "College Directory",
             "message": "Can't find the college you're looking for? Let us know.",
+            "page_summary": "Need help finding a college? Use filters for state, course, entrance exam or yearly budget, and click Compare to view colleges side by side.",
             "default_category": "College Information",
         }
     if ep.startswith("comparison.") or p.startswith("/compare"):
         return {
             "page_label": "Compare Colleges",
             "message": "Not sure how to interpret these differences? Ask us to explain the comparison.",
+            "page_summary": "Pick 2 to 4 colleges to compare their annual tuition fees, locations, courses, accreditations and median placement salaries side by side.",
             "default_category": "College Information",
         }
-    if ep == "admissions.scholarships_index" or p.startswith("/scholarships"):
+    if ep.startswith("admissions.scholarships_index") or p.startswith("/scholarships"):
         return {
             "page_label": "Scholarships",
             "message": "Need help understanding scholarship eligibility or benefits? Ask us.",
+            "page_summary": "Browse central, state and institutional scholarships to see eligibility rules, financial benefits and official portals.",
             "default_category": "Scholarships",
         }
     if ep.startswith("admissions.") or p.startswith("/admissions"):
         return {
             "page_label": "Admissions",
             "message": "Confused about entrance exams, counselling or applications? Ask us for guidance.",
+            "page_summary": "Not sure which entrance exam you need? Understand national and state exams, counselling rounds and official application websites.",
             "default_category": "Admissions",
         }
     if ep.startswith("ai_guide.") or p.startswith("/ai-guide"):
         return {
             "page_label": "AI Guide",
             "message": "Still need human help? Contact the COLLEGENTRA team.",
+            "page_summary": "Ask questions in plain words about courses, fees, budgets, exams or college choices—or contact our team directly below.",
             "default_category": "General Question",
         }
     if ep.startswith("student.") or p.startswith("/my-future") or p.startswith("/student"):

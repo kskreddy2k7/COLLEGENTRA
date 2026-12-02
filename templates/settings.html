@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "components/_hero.html" import page_hero %}
+{% block title %}Settings &amp; Language Preferences — COLLEGENTRA{% endblock %}
+{% block content %}
+{{ page_hero(
+  eyebrow="PERSONAL PREFERENCES · NO SIGN-IN REQUIRED",
+  title_html="Language, Tour &amp; <em>Accessibility Settings</em>",
+  subtitle="Choose your preferred language, restart or resume the guided tour, and adjust readability options anytime.",
+  image_file="hero-campus.jpg",
+  breadcrumb_html='<a href="' ~ url_for('home.home') ~ '">← Back to Homepage</a>'
+) }}
+
+<section class="section">
+  <div class="cards-grid-3" style="max-width:1220px;margin-inline:auto;align-items:stretch;">
+    <!-- 1. Language Preferences -->
+    <article class="info-card notranslate" translate="no">
+      <span class="kicker">LANGUAGE PREFERENCES</span>
+      <h3>Preferred Website Language</h3>
+      <p>Current selection: <strong data-current-lang-label>English</strong></p>
+      <div class="settings-lang-list" style="display:grid;gap:8px;margin-top:6px;">
+        <button type="button" class="lang-pill-btn" data-set-lang="en">English (Default)</button>
+        <button type="button" class="lang-pill-btn" data-set-lang="te">తెలుగు – Telugu</button>
+        <button type="button" class="lang-pill-btn" data-set-lang="hi">हिन्दी – Hindi</button>
+        <button type="button" class="lang-pill-btn" data-set-lang="ta">தமிழ் – Tamil</button>
+        <button type="button" class="lang-pill-btn" data-set-lang="kn">ಕನ್ನಡ – Kannada</button>
+        <button type="button" class="lang-pill-btn" data-set-lang="ml">മലയാളം – Malayalam</button>
+      </div>
+      <p class="small-note" data-translate-status hidden style="margin-top:8px;"></p>
+      <div style="margin-top:auto;padding-top:10px;">
+        <button type="button" class="button button-outline btn-sm" data-set-lang="en">Restore English</button>
+      </div>
+    </article>
+
+    <!-- 2. Learning Experience & Tour -->
+    <article class="info-card">
+      <span class="kicker">LEARNING EXPERIENCE</span>
+      <h3>Beginner Guided Tour</h3>
+      <p>Take a 10-step walkthrough of degrees, courses, colleges, fees, comparisons and the AI Guide.</p>
+      <div style="display:grid;gap:10px;margin-top:8px;">
+        <button type="button" class="button button-amber btn-sm js-restart-tour">Start / Restart Guided Tour →</button>
+        <button type="button" class="button button-outline btn-sm js-resume-tour" hidden>
+          Continue Guided Tour (<span data-resume-step-label>Resume</span>) →
+        </button>
+        <label class="settings-toggle-row">
+          <input type="checkbox" id="prefBeginnerMode" checked>
+          <span>Show beginner-friendly explanations</span>
+        </label>
+      </div>
+    </article>
+
+    <!-- 3. Accessibility -->
+    <article class="info-card">
+      <span class="kicker">ACCESSIBILITY &amp; COMFORT</span>
+      <h3>Display &amp; Motion Controls</h3>
+      <p>Adjust animations and reading size to make browsing comfortable on desktop or mobile.</p>
+      <div style="display:grid;gap:12px;margin-top:8px;">
+        <label class="settings-toggle-row">
+          <input type="checkbox" id="prefReduceMotion">
+          <span>Reduce animations &amp; smooth scrolling</span>
+        </label>
+        <label class="settings-toggle-row">
+          <input type="checkbox" id="prefReadableText">
+          <span>Readable larger text mode</span>
+        </label>
+      </div>
+      <p class="small-note" style="margin-top:auto;padding-top:10px;">Your preferences are saved automatically in your browser—no account needed.</p>
+    </article>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (!window.COLLEGENTRALang) return;
+  var prefs = window.COLLEGENTRALang.loadPrefs();
+  var beg = document.getElementById("prefBeginnerMode");
+  var red = document.getElementById("prefReduceMotion");
+  var txt = document.getElementById("prefReadableText");
+  if (beg) {
+    beg.checked = prefs.beginnerMode;
+    beg.addEventListener("change", function () { window.COLLEGENTRALang.savePrefs({ beginnerMode: beg.checked }); });
+  }
+  if (red) {
+    red.checked = prefs.reduceMotion;
+    red.addEventListener("change", function () { window.COLLEGENTRALang.savePrefs({ reduceMotion: red.checked }); });
+  }
+  if (txt) {
+    txt.checked = prefs.readableText;
+    txt.addEventListener("change", function () { window.COLLEGENTRALang.savePrefs({ readableText: txt.checked }); });
+  }
+});
+</script>
+{% endblock %}

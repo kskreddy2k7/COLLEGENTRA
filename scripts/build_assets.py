@@ -141,6 +141,7 @@ def build_bundles() -> tuple[int, int, int]:
     (css_dir / "app.min.css").write_text(app_css_min, encoding="utf-8")
 
     js_files = [
+        js_dir / "language_manager.js",
         js_dir / "navigation.js",
         js_dir / "interactions.js",
         js_dir / "support.js",

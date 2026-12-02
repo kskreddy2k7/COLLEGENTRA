@@ -54,6 +54,7 @@
 
   {% include "components/_footer.html" %}
   {% include "components/_global_support.html" %}
+  <div id="google_translate_element" class="gt-hidden-mount" aria-hidden="true"></div>
 
   <script src="{{ url_for('static', filename='js/app.min.js', v=asset_version) }}" defer></script>
   {% block scripts %}{% endblock %}

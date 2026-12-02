@@ -193,12 +193,25 @@ def test_accessibility_decision_flow_and_guided_tour_assets(client):
 
     # Guided tour logic & live polling bundled inside app.min.js
     js = client.get("/static/js/app.min.js").get_data(as_text=True)
-    assert "New to COLLEGENTRA? Let us show you around." in js
-    assert "Learn how to explore courses, colleges, fees and admissions in a few simple steps." in js
-    assert "Start tour" in js
-    assert "Skip for now" in js
+    assert "Welcome to COLLEGENTRA!" in js
+    assert "What language would you prefer to explore COLLEGENTRA in?" in js
+    assert "Start Guided Tour" in js
+    assert "Explore on My Own" in js
+    assert "collegentraTranslateInit" in js
     assert "/colleges/bits-pilani-pilani-campus" in js
     assert "/api/public-data/status" in js
+
+    # Header globe language dropdown & public /settings page
+    assert 'id="langMenuToggle"' in html
+    assert "తెలుగు – Telugu" in html
+    assert "हिन्दी – Hindi" in html
+    assert "A. UNDERSTAND THIS PAGE" in html
+    settings_resp = client.get("/settings")
+    assert settings_resp.status_code == 200
+    settings_html = settings_resp.get_data(as_text=True)
+    assert "Preferred Website Language" in settings_html
+    assert "Restore English" in settings_html
+    assert "Reduce animations" in settings_html
 
     # Admissions contextual glossary explainers & plain English
     adm_html = client.get("/admissions").get_data(as_text=True)

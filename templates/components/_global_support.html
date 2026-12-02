@@ -46,41 +46,52 @@
       </p>
 
       <div class="help-action-cards">
+        <button type="button" class="help-action-card" data-help-view="understand">
+          <span class="help-action-badge">A. UNDERSTAND THIS PAGE</span>
+          <strong>What is on {{ contextual_help.page_label }}? →</strong>
+          <small>{{ contextual_help.message }}</small>
+        </button>
+
         <a class="help-action-card" href="{{ url_for('ai_guide.ai_guide_page', context=request.path) }}">
-          <span class="help-action-badge">A. ASK AI</span>
+          <span class="help-action-badge">B. ASK AI GUIDE</span>
           <strong>Open COLLEGENTRA AI Guide →</strong>
-          <small>Get quick explanations about courses, colleges, admissions and careers.</small>
+          <small>Ask questions in simple language with this page's context.</small>
         </a>
 
-        <button type="button" class="help-action-card" data-help-view="contact" data-help-category="{{ contextual_help.default_category }}">
-          <span class="help-action-badge">B. CONTACT THE TEAM</span>
-          <strong>Ask the COLLEGENTRA Team →</strong>
-          <small>Still confused? Ask the COLLEGENTRA team directly via Email, Instagram, or message form.</small>
-        </button>
-
-        <button type="button" class="help-action-card" data-help-view="contact" data-help-category="Website Technical Problem">
-          <span class="help-action-badge">C. REPORT A PROBLEM</span>
-          <strong>Report Issue or Incorrect Info →</strong>
-          <small>Found something incorrect or having trouble using the website?</small>
-        </button>
-
-        <button type="button" class="help-action-card" data-help-view="idea">
-          <span class="help-action-badge">D. SHARE AN IDEA</span>
-          <strong>Suggest a Feature or Improvement →</strong>
-          <small>Have an idea that could make COLLEGENTRA better?</small>
+        <button type="button" class="help-action-card js-resume-tour" hidden>
+          <span class="help-action-badge">C. CONTINUE GUIDED TOUR</span>
+          <strong>Resume Guided Tour (<span data-resume-step-label>Continue</span>) →</strong>
+          <small>Pick up right where you left off in the step-by-step guide.</small>
         </button>
 
         <button type="button" class="help-action-card js-restart-tour">
-          <span class="help-action-badge">E. 1-MINUTE WALKTHROUGH</span>
-          <strong>Take a tour again →</strong>
-          <small>Step-by-step parent &amp; student tour of courses, colleges, fees, and comparisons.</small>
+          <span class="help-action-badge">D. START TOUR AGAIN</span>
+          <strong>Start Beginner Guided Tour →</strong>
+          <small>Step-by-step walkthrough of degrees, courses, colleges, fees and comparisons.</small>
+        </button>
+
+        <button type="button" class="help-action-card" data-help-view="contact" data-help-category="{{ contextual_help.default_category }}">
+          <span class="help-action-badge">E. CONTACT COLLEGENTRA TEAM</span>
+          <strong>Ask the COLLEGENTRA Team →</strong>
+          <small>Send a question, report incorrect info, or message via Email / Instagram.</small>
         </button>
       </div>
 
       <div class="help-quick-links">
+        <a href="{{ url_for('home.settings_page') }}">Language &amp; Tour Settings</a>
         <a href="{{ url_for('support.feedback_page') }}">Give Feedback</a>
-        <a href="{{ url_for('support.reviews_page') }}">Student &amp; Parent Reviews</a>
-        <a href="{{ url_for('support.whats_new_page') }}">What's New</a>
+        <a href="{{ url_for('support.reviews_page') }}">Reviews</a>
+      </div>
+    </div>
+
+    <!-- Sub-view A: Understand This Page -->
+    <div id="helpViewUnderstand" hidden>
+      <button type="button" class="help-back-btn" data-help-back>← Back to Help Options</button>
+      <h3 class="help-subhead">Understanding {{ contextual_help.page_label }}</h3>
+      <p class="help-panel-intro">{{ contextual_help.page_summary or contextual_help.message }}</p>
+      <div class="help-direct-channels" style="margin-top:12px;">
+        <a class="button button-amber btn-sm" href="{{ url_for('ai_guide.ai_guide_page', context=request.path) }}">Ask AI Guide About This Page →</a>
+        <button type="button" class="button button-outline btn-sm js-restart-tour">Take Guided Tour</button>
       </div>
     </div>
 

@@ -80,6 +80,12 @@ def home():
     return render_template("index.html", **ctx)
 
 
+@home_bp.route("/settings")
+def settings_page():
+    """Public Language, Learning Experience & Accessibility preferences page (no login required)."""
+    return render_template("settings.html")
+
+
 @home_bp.route("/api/guidance", methods=["POST"])
 def guidance():
     data = request.get_json(silent=True) or {}

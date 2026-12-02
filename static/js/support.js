@@ -9,6 +9,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!trigger || !panel || !backdrop) return;
 
   const viewMenu = document.getElementById("helpViewMenu");
+  const viewUnderstand = document.getElementById("helpViewUnderstand");
   const viewContact = document.getElementById("helpViewContact");
   const viewIdea = document.getElementById("helpViewIdea");
   const catSelect = document.getElementById("panelSupportCategory");
@@ -18,6 +19,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const showSubView = (name, categoryOverride = "") => {
     if (!viewMenu || !viewContact || !viewIdea) return;
     viewMenu.hidden = name !== "menu";
+    if (viewUnderstand) viewUnderstand.hidden = name !== "understand";
     viewContact.hidden = name !== "contact";
     viewIdea.hidden = name !== "idea";
 
