@@ -142,6 +142,7 @@ def build_bundles() -> tuple[int, int, int]:
 
     js_files = [
         js_dir / "language_manager.js",
+        js_dir / "analytics.js",
         js_dir / "navigation.js",
         js_dir / "interactions.js",
         js_dir / "support.js",

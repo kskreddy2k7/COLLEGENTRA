@@ -402,3 +402,45 @@ def test_featured_colleges_priority_no_duplication_and_dynamic_order(test_app):
     assert dir_updated.index("Midland Regional University") < dir_updated.index("Zenith National Institute")
     # Tier 2 featured institution gets college-card-tier-2 treatment (never falsely labeled Tier 1!)
     assert "college-card-tier-2" in dir_updated
+
+
+def test_ga4_conditional_loading_privacy_utm_and_events(test_app):
+    client = test_app.test_client()
+
+    # 1. When GA4_MEASUREMENT_ID is unset, zero GA4 script is emitted
+    test_app.config["GA4_MEASUREMENT_ID"] = ""
+    home_off = client.get("/").get_data(as_text=True)
+    assert "googletagmanager.com/gtag/js" not in home_off
+
+    # 2. Invalid IDs are rejected safely (preventing XSS)
+    test_app.config["GA4_MEASUREMENT_ID"] = 'G-BAD"><script>'
+    assert "googletagmanager.com/gtag/js" not in client.get("/").get_data(as_text=True)
+
+    # 3. Valid GA4_MEASUREMENT_ID loads exactly once with Consent Mode, send_page_view:false, no-ad signals
+    test_app.config["GA4_MEASUREMENT_ID"] = "G-TEST998877"
+    home_on = client.get("/").get_data(as_text=True)
+    assert home_on.count("https://www.googletagmanager.com/gtag/js?id=G-TEST998877") == 1
+    assert "send_page_view: false" in home_on
+    assert 'ad_storage: "denied"' in home_on
+    assert "allow_google_signals: false" in home_on
+
+    # 4. Bundled app.min.js includes UTM attribution, PII scrubbing, pushState tracking & all 5 events
+    js = client.get("/static/js/app.min.js").get_data(as_text=True)
+    for token in (
+        "utm_source",
+        "utm_medium",
+        "utm_campaign",
+        "college_profile_view",
+        "compare_college",
+        "official_admission_link_click",
+        "course_view",
+        "guided_tour_completed",
+        "doNotTrack",
+    ):
+        assert token in js
+
+    # 5. Comparison studio & settings privacy opt-out render cleanly
+    cmp_html = client.get("/compare/colleges").get_data(as_text=True)
+    assert "data-ga-compare-studio" in cmp_html
+    set_html = client.get("/settings").get_data(as_text=True)
+    assert "Allow anonymous usage analytics" in set_html

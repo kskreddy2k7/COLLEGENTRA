@@ -4,7 +4,11 @@
 {% set return_href = back_url if back_url else url_for('colleges.colleges_index') %}
 {% set apply_link = college.admission_website or (admission_routes[0].application_url if admission_routes and admission_routes[0].application_url else None) %}
 
-<section class="page-hero-illustrated">
+<section class="page-hero-illustrated"
+         data-ga-college-profile
+         data-ga-college-slug="{{ college.slug }}"
+         data-ga-college-tier="{{ college.collegentra_tier or '' }}"
+         data-ga-college-state="{{ college.state or '' }}">
   <div class="hero-sun-rays"></div>
   <div class="page-hero-grid">
     <div>
@@ -28,10 +32,10 @@
       </div>
       <div class="hero-actions">
         {% if college.official_website %}
-          <a class="hero-btn-primary" href="{{ college.official_website }}" target="_blank" rel="noopener noreferrer">Visit Official Website ↗</a>
+          <a class="hero-btn-primary" href="{{ college.official_website }}" target="_blank" rel="noopener noreferrer" data-ga-official-link="official_website" data-ga-college-slug="{{ college.slug }}">Visit Official Website ↗</a>
         {% endif %}
         {% if apply_link %}
-          <a class="hero-btn-secondary" href="{{ apply_link }}" target="_blank" rel="noopener noreferrer">Apply Now / Portal ↗</a>
+          <a class="hero-btn-secondary" href="{{ apply_link }}" target="_blank" rel="noopener noreferrer" data-ga-official-link="admission_portal" data-ga-college-slug="{{ college.slug }}">Apply Now / Portal ↗</a>
         {% endif %}
         <a class="hero-btn-secondary" href="{{ url_for('comparison.compare_colleges', c1=college.slug) }}">Add to Decision Studio ⇄</a>
         {% if current_user.is_authenticated %}

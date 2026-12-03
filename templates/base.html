@@ -27,6 +27,37 @@
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
   </script>
   <script defer src="/_vercel/insights/script.js"></script>
+  {% if ga4_measurement_id %}
+  <script async src="https://www.googletagmanager.com/gtag/js?id={{ ga4_measurement_id }}"></script>
+  <script>
+    window.COLLEGENTRA_GA4_ID = {{ ga4_measurement_id | tojson }};
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    (function(){
+      var dnt = (navigator.doNotTrack === "1" || window.doNotTrack === "1");
+      var optOut = false;
+      try {
+        var raw = window.localStorage.getItem("collegentra_prefs_v1");
+        if (raw) {
+          var p = JSON.parse(raw);
+          if (p && p.analyticsConsent === false) optOut = true;
+        }
+      } catch (_e) {}
+      gtag("consent", "default", {
+        ad_storage: "denied",
+        ad_user_data: "denied",
+        ad_personalization: "denied",
+        analytics_storage: (dnt || optOut) ? "denied" : "granted"
+      });
+      gtag("js", new Date());
+      gtag("config", window.COLLEGENTRA_GA4_ID, {
+        send_page_view: false,
+        allow_google_signals: false,
+        allow_ad_personalization_signals: false
+      });
+    })();
+  </script>
+  {% endif %}
   {% block head_extra %}{% endblock %}
 </head>
 <body>

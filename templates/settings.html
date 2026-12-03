@@ -62,8 +62,12 @@
           <input type="checkbox" id="prefReadableText">
           <span>Readable larger text mode</span>
         </label>
+        <label class="settings-toggle-row">
+          <input type="checkbox" id="prefAnalyticsConsent" checked>
+          <span>Allow anonymous usage analytics (no personal info)</span>
+        </label>
       </div>
-      <p class="small-note" style="margin-top:auto;padding-top:10px;">Your preferences are saved automatically in your browser—no account needed.</p>
+      <p class="small-note" style="margin-top:auto;padding-top:10px;">Your preferences are saved automatically in your browser—no account needed. <a class="inline-link" href="{{ url_for('auth.privacy') }}">Privacy Policy</a></p>
     </article>
   </div>
 </section>
@@ -77,6 +81,7 @@ document.addEventListener("DOMContentLoaded", function () {
   var beg = document.getElementById("prefBeginnerMode");
   var red = document.getElementById("prefReduceMotion");
   var txt = document.getElementById("prefReadableText");
+  var ana = document.getElementById("prefAnalyticsConsent");
   if (beg) {
     beg.checked = prefs.beginnerMode;
     beg.addEventListener("change", function () { window.COLLEGENTRALang.savePrefs({ beginnerMode: beg.checked }); });
@@ -88,6 +93,14 @@ document.addEventListener("DOMContentLoaded", function () {
   if (txt) {
     txt.checked = prefs.readableText;
     txt.addEventListener("change", function () { window.COLLEGENTRALang.savePrefs({ readableText: txt.checked }); });
+  }
+  if (ana) {
+    ana.checked = window.COLLEGENTRAAnalytics ? window.COLLEGENTRAAnalytics.isAllowed() : true;
+    ana.addEventListener("change", function () {
+      if (window.COLLEGENTRAAnalytics && window.COLLEGENTRAAnalytics.setConsent) {
+        window.COLLEGENTRAAnalytics.setConsent(ana.checked);
+      }
+    });
   }
 });
 </script>

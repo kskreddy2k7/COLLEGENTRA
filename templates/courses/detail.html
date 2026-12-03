@@ -2,7 +2,10 @@
 {% from "components/_hero.html" import page_hero %}
 {% block title %}{{ course.course_name }} — COLLEGENTRA Learning World{% endblock %}
 {% block content %}
-<section class="page-hero-illustrated">
+<section class="page-hero-illustrated"
+         data-ga-course-profile
+         data-ga-course-slug="{{ course.slug }}"
+         data-ga-course-degree="{{ course.degree_label or '' }}">
   <div class="hero-sun-rays"></div>
   <div class="page-hero-grid">
     <div>

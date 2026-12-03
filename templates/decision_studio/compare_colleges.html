@@ -9,7 +9,7 @@
   image_file="hero-campus.jpg"
 ) }}
 
-<section class="section">
+<section class="section" data-ga-compare-studio data-ga-compare-count="{{ items | length if items is defined else 0 }}">
   <form class="search-bar-panel" method="get" action="{{ url_for('comparison.compare_colleges') }}">
     <h3 style="margin-top:0;">Select up to 4 Colleges to Compare</h3>
     {% if available_colleges %}

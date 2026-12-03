@@ -185,6 +185,11 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
                 pass
         return "Explore colleges across India."
 
+    def _safe_ga4_id() -> str:
+        import re
+        raw = str(app.config.get("GA4_MEASUREMENT_ID") or "").strip()
+        return raw if re.fullmatch(r"G-[A-Za-z0-9]+", raw) else ""
+
     # Template helpers & filters
     @app.context_processor
     def inject_globals():
@@ -195,6 +200,7 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
             "brand_assets": cached_brand_assets,
             "critical_css": cached_critical_css,
             "asset_version": asset_version,
+            "ga4_measurement_id": _safe_ga4_id(),
             "contextual_help": ctx_help,
             "freshness_updated_label": _read_freshness_label(),
             "support_contact": {

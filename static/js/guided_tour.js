@@ -129,6 +129,9 @@
     }
     if (markStatus === "completed") {
       saveState({ active: false, step: 0, completed: true, dismissed: false });
+      if (window.COLLEGENTRAAnalytics && window.COLLEGENTRAAnalytics.track) {
+        window.COLLEGENTRAAnalytics.track("guided_tour_completed", { steps_total: TOUR_STEPS.length });
+      }
     } else if (markStatus === "paused") {
       var pausedIdx = typeof st.step === "number" ? st.step : 0;
       saveState({ active: false, step: pausedIdx, pausedStep: pausedIdx, dismissed: true });

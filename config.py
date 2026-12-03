@@ -116,6 +116,9 @@ class Config:
     SUPABASE_PUBLISHABLE_KEY = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "").strip()
     SUPABASE_ENABLED = bool(SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY)
 
+    # Free Google Analytics 4 (loaded strictly when GA4_MEASUREMENT_ID is configured)
+    GA4_MEASUREMENT_ID = os.environ.get("GA4_MEASUREMENT_ID", "").strip()
+
     COLLEGES_PER_PAGE = 12
     MAX_COMPARISON_COLLEGES = 4
 
