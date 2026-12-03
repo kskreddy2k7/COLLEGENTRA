@@ -244,6 +244,10 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
             response.headers["Cache-Control"] = "public, max-age=0, s-maxage=30, stale-while-revalidate=60"
         elif path == "/api/cron/refresh":
             response.headers["Cache-Control"] = "private, no-store"
+        elif path in {"/robots.txt", "/sitemap.xml"}:
+            response.headers["Cache-Control"] = "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400"
+            response.headers["CDN-Cache-Control"] = "public, s-maxage=3600, stale-while-revalidate=86400"
+            response.headers["Vercel-CDN-Cache-Control"] = "public, s-maxage=3600, stale-while-revalidate=86400"
         elif path.startswith("/api/public-data/"):
             response.headers["Cache-Control"] = "public, max-age=60, s-maxage=300, stale-while-revalidate=600"
             response.headers["CDN-Cache-Control"] = "public, s-maxage=300, stale-while-revalidate=600"
@@ -310,10 +314,103 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
 
     @app.route("/robots.txt")
     def robots_txt():
-        body = "User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /my-future/\n"
+        base_url = (app.config.get("SITE_BASE_URL") or "https://collegentra.vercel.app").rstrip("/")
+        body = (
+            "User-agent: *\n"
+            "Allow: /\n"
+            "Allow: /static/\n"
+            "Disallow: /admin/\n"
+            "Disallow: /my-future/\n"
+            "Disallow: /api/\n"
+            "Disallow: /auth/\n"
+            "Disallow: /login\n"
+            "Disallow: /register\n"
+            "Disallow: /forgot-password\n"
+            "Disallow: /reset-password\n"
+            "Disallow: /discover/results\n\n"
+            f"Sitemap: {base_url}/sitemap.xml\n"
+        )
         resp = make_response(body, 200)
         resp.headers["Content-Type"] = "text/plain; charset=utf-8"
-        resp.headers["Cache-Control"] = "public, max-age=86400, s-maxage=86400"
+        return resp
+
+    @app.route("/sitemap.xml")
+    def sitemap_xml():
+        import re
+        import xml.etree.ElementTree as ET
+        from sqlalchemy import select
+        from models.career import Career
+        from models.college import College
+        from models.course import Course, Degree
+        from services.college_service import _build_exclusion_clause
+
+        base_url = (app.config.get("SITE_BASE_URL") or "https://collegentra.vercel.app").rstrip("/")
+        urlset = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+        seen_locs: set[str] = set()
+        iso_date_re = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+        def _add_url(path_part: str, *, changefreq: str = "weekly", priority: str = "0.7", lastmod: str | None = None) -> None:
+            clean_path = "/" + path_part.lstrip("/") if path_part != "/" else "/"
+            loc = f"{base_url}{clean_path if clean_path != '/' else '/'}"
+            if loc in seen_locs:
+                return
+            seen_locs.add(loc)
+            url_el = ET.SubElement(urlset, "url")
+            ET.SubElement(url_el, "loc").text = loc
+            if lastmod and iso_date_re.match(lastmod.strip()):
+                ET.SubElement(url_el, "lastmod").text = lastmod.strip()
+            ET.SubElement(url_el, "changefreq").text = changefreq
+            ET.SubElement(url_el, "priority").text = priority
+
+        static_public_pages = [
+            ("/", "daily", "1.0"),
+            ("/colleges", "daily", "0.9"),
+            ("/courses", "weekly", "0.9"),
+            ("/degrees", "weekly", "0.8"),
+            ("/careers", "weekly", "0.8"),
+            ("/explore", "weekly", "0.8"),
+            ("/discover", "weekly", "0.8"),
+            ("/compare/colleges", "weekly", "0.8"),
+            ("/compare/courses", "weekly", "0.7"),
+            ("/admissions", "weekly", "0.8"),
+            ("/scholarships", "weekly", "0.8"),
+            ("/ai-guide", "weekly", "0.7"),
+            ("/support", "monthly", "0.5"),
+            ("/feedback", "monthly", "0.4"),
+            ("/reviews", "weekly", "0.5"),
+            ("/suggestions", "monthly", "0.4"),
+            ("/whats-new", "weekly", "0.5"),
+            ("/privacy", "yearly", "0.3"),
+            ("/terms", "yearly", "0.3"),
+        ]
+        for p_path, freq, prio in static_public_pages:
+            _add_url(p_path, changefreq=freq, priority=prio)
+
+        excluded_types = app.config.get("EXCLUDED_COLLEGE_TYPES", ["IIT", "NIT", "IIIT"])
+        excl_clause = _build_exclusion_clause(excluded_types)
+        with db_manager.session() as db_sess:
+            col_stmt = select(College.slug, College.last_verified_date).order_by(College.college_id)
+            if excl_clause is not None:
+                col_stmt = col_stmt.where(excl_clause)
+            for slug_val, verified_dt in db_sess.execute(col_stmt).all():
+                if slug_val:
+                    _add_url(f"/colleges/{slug_val}", changefreq="weekly", priority="0.8", lastmod=verified_dt)
+
+            for slug_val in db_sess.execute(select(Course.slug).order_by(Course.course_name)).scalars().all():
+                if slug_val:
+                    _add_url(f"/courses/{slug_val}", changefreq="monthly", priority="0.7")
+
+            for slug_val in db_sess.execute(select(Degree.slug).order_by(Degree.name)).scalars().all():
+                if slug_val:
+                    _add_url(f"/degrees/{slug_val}", changefreq="monthly", priority="0.6")
+
+            for slug_val in db_sess.execute(select(Career.slug).order_by(Career.title)).scalars().all():
+                if slug_val:
+                    _add_url(f"/careers/{slug_val}", changefreq="monthly", priority="0.6")
+
+        xml_bytes = ET.tostring(urlset, encoding="utf-8", xml_declaration=True)
+        resp = make_response(xml_bytes, 200)
+        resp.headers["Content-Type"] = "application/xml; charset=utf-8"
         return resp
 
     @app.route("/api/csrf-token")

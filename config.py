@@ -118,6 +118,7 @@ class Config:
 
     # Free Google Analytics 4 (loaded strictly when GA4_MEASUREMENT_ID is configured)
     GA4_MEASUREMENT_ID = os.environ.get("GA4_MEASUREMENT_ID", "").strip()
+    SITE_BASE_URL = os.environ.get("SITE_BASE_URL", "https://collegentra.vercel.app").strip().rstrip("/")
 
     COLLEGES_PER_PAGE = 12
     MAX_COMPARISON_COLLEGES = 4

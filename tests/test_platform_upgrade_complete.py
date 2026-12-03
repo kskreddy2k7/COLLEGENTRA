@@ -222,10 +222,31 @@ def test_accessibility_decision_flow_and_guided_tour_assets(client):
     assert "Explore colleges across India." in html
     assert "Synced Catalog" not in html
 
-    # Clean /robots.txt for SEO 100
+    # Clean /robots.txt & dynamic /sitemap.xml for SEO 100
     rob = client.get("/robots.txt")
     assert rob.status_code == 200
-    assert "User-agent: *" in rob.get_data(as_text=True)
+    rob_text = rob.get_data(as_text=True)
+    assert "User-agent: *" in rob_text
+    assert "Allow: /" in rob_text
+    assert "Disallow: /admin/" in rob_text
+    assert "Disallow: /my-future/" in rob_text
+    assert "Sitemap: https://collegentra.vercel.app/sitemap.xml" in rob_text
+
+    sm = client.get("/sitemap.xml")
+    assert sm.status_code == 200
+    assert "application/xml" in sm.headers.get("Content-Type", "")
+    import xml.etree.ElementTree as ET
+    root = ET.fromstring(sm.get_data(as_text=True))
+    ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    locs = [el.text for el in root.findall("s:url/s:loc", ns)]
+    assert len(locs) == len(set(locs))
+    assert "https://collegentra.vercel.app/" in locs
+    assert "https://collegentra.vercel.app/colleges" in locs
+    assert "https://collegentra.vercel.app/courses" in locs
+    for loc in locs:
+        assert loc.startswith("https://collegentra.vercel.app/")
+        assert "?" not in loc
+        assert not any(priv in loc for priv in ("/admin", "/my-future", "/login", "/register", "/api/", "/auth/", "/discover/results"))
 
     # Deferred CSRF token endpoint stays private, no-store
     csrf_resp = client.get("/api/csrf-token")
