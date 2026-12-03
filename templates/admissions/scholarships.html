@@ -10,7 +10,7 @@
   breadcrumb_html='<a href="' ~ url_for('admissions.admissions_index') ~ '">← Admissions</a>'
 ) }}
 
-<section class="section">
+<section class="section" data-ga-scholarship-page data-ga-scholarship-category="{{ provider_q or state_q or 'All Scholarships' }}">
   <form class="search-bar-panel" method="get" action="{{ url_for('admissions.scholarships_index') }}">
     <div class="search-grid">
       <label class="field"><span>State / Scope</span><input type="search" name="state" value="{{ state_q }}" placeholder="e.g. All India, Telangana..."></label>

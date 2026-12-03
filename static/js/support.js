@@ -134,6 +134,9 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         statusEl.className = "help-form-status is-success";
         statusEl.textContent = data.message || "Saved successfully.";
+        if (formId === "panelSupportForm" && window.COLLEGENTRAAnalytics && window.COLLEGENTRAAnalytics.track) {
+          window.COLLEGENTRAAnalytics.track("generate_lead", { lead_type: "support_request" });
+        }
         if (data.mailto_url) {
           const emailCopyLink = document.createElement("a");
           emailCopyLink.href = data.mailto_url;

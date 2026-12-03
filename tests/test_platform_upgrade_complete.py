@@ -424,23 +424,45 @@ def test_ga4_conditional_loading_privacy_utm_and_events(test_app):
     assert "ga-disable-" in home_on
     assert home_on.index("googletagmanager.com/gtag/js") < home_on.index("<style>")
 
-    # 4. Bundled app.min.js includes UTM attribution, PII scrubbing, pushState tracking & all 5 events
+    # 4. Bundled app.min.js includes UTM attribution, PII scrubbing, pushState tracking & all 12+ GA4 events
     js = client.get("/static/js/app.min.js").get_data(as_text=True)
     for token in (
         "utm_source",
         "utm_medium",
         "utm_campaign",
         "college_profile_view",
-        "compare_college",
-        "official_admission_link_click",
         "course_view",
-        "guided_tour_completed",
+        "college_filter_apply",
+        "compare_college",
+        "save_college",
+        "official_admission_link_click",
+        "scholarship_view",
+        "tutorial_begin",
+        "tutorial_complete",
+        "language_selected",
+        "ai_guide_question_submitted",
+        "generate_lead",
+        "sanitizeSearchTerm",
         "doNotTrack",
     ):
         assert token in js
 
-    # 5. Comparison studio & settings privacy opt-out render cleanly
+    # 5. Server-verified auth events (sign_up, login) & save_college emit pending GA4 events only on success
+    reg = client.post(
+        "/register",
+        data={"full_name": "Student One", "email": "ga4student@example.com", "password": "Password1234", "accepted_terms": "1"},
+        follow_redirects=True,
+    )
+    assert reg.status_code == 200
+    reg_html = reg.get_data(as_text=True)
+    assert "COLLEGENTRA_PENDING_GA_EVENTS" in reg_html
+    assert '"sign_up"' in reg_html
+    assert "ga4student@example.com" not in reg_html
+
+    # 6. Comparison studio, scholarships & settings privacy opt-out render cleanly
     cmp_html = client.get("/compare/colleges").get_data(as_text=True)
     assert "data-ga-compare-studio" in cmp_html
+    sch_html = client.get("/scholarships").get_data(as_text=True)
+    assert "data-ga-scholarship-page" in sch_html
     set_html = client.get("/settings").get_data(as_text=True)
     assert "Allow anonymous usage analytics" in set_html

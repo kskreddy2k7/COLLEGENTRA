@@ -285,6 +285,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const data = await res.json();
       loadingNode.remove();
       if (!res.ok) throw new Error(data.error || "Request failed");
+      if (window.COLLEGENTRAAnalytics && window.COLLEGENTRAAnalytics.track) {
+        window.COLLEGENTRAAnalytics.track("ai_guide_question_submitted", { page_context: contextPage || "/ai-guide" });
+      }
       sessionId = data.session_id;
       appendMsg("bot", data.answer || "", {
         answerHtml: data.answer_html || "",

@@ -4,8 +4,10 @@
 {% block content %}
 <section class="page-hero-illustrated"
          data-ga-course-profile
-         data-ga-course-slug="{{ course.slug }}"
-         data-ga-course-degree="{{ course.degree_label or '' }}">
+         data-ga-course-id="{{ course.course_id }}"
+         data-ga-course-category="{{ course.category or '' }}"
+         data-ga-degree-type="{{ course.degree_label or '' }}"
+         data-ga-specialisation="{{ course.sub_cluster or course.short_name or '' }}">
   <div class="hero-sun-rays"></div>
   <div class="page-hero-grid">
     <div>

@@ -130,7 +130,10 @@
     if (markStatus === "completed") {
       saveState({ active: false, step: 0, completed: true, dismissed: false });
       if (window.COLLEGENTRAAnalytics && window.COLLEGENTRAAnalytics.track) {
-        window.COLLEGENTRAAnalytics.track("guided_tour_completed", { steps_total: TOUR_STEPS.length });
+        window.COLLEGENTRAAnalytics.track("tutorial_complete", {
+          tutorial_name: "collegentra_beginner_tour",
+          completion_status: "completed"
+        });
       }
     } else if (markStatus === "paused") {
       var pausedIdx = typeof st.step === "number" ? st.step : 0;
@@ -169,6 +172,13 @@
 
   var showStep = function (idx) {
     var safeIdx = Math.max(0, Math.min(idx, TOUR_STEPS.length - 1));
+    if (safeIdx === 0 && window.COLLEGENTRAAnalytics && window.COLLEGENTRAAnalytics.track) {
+      window.COLLEGENTRAAnalytics.track(
+        "tutorial_begin",
+        { tutorial_name: "collegentra_beginner_tour", completion_status: "started" },
+        "tutorial_begin_session"
+      );
+    }
     var step = TOUR_STEPS[safeIdx];
     var currentPath = window.location.pathname || "/";
     if (step.path !== currentPath) {

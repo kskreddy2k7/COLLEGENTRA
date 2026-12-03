@@ -149,6 +149,7 @@ def login():
                 )
 
         login_user(user, remember=remember)
+        session.setdefault("_ga_pending_events", []).append({"event": "login", "params": {"method": "email"}})
         _sync_session_discovery_to_supabase(user)
         pending = session.pop("_pending_action", None)
         if not pending and intent.startswith("save_") and request.form.get("target_id"):
@@ -302,6 +303,7 @@ def register():
                 )
 
         login_user(user)
+        session.setdefault("_ga_pending_events", []).append({"event": "sign_up", "params": {"method": "email"}})
         _sync_session_discovery_to_supabase(user)
         pending = session.pop("_pending_action", None)
         action_redirect, action_msg = execute_pending_action(db, user, pending)
@@ -359,6 +361,7 @@ def auth_callback():
             flash(err or "Verification link is invalid or expired.", "error")
             return redirect(url_for("auth.login"))
         login_user(user)
+        session.setdefault("_ga_pending_events", []).append({"event": "sign_up", "params": {"method": "email"}})
         _sync_session_discovery_to_supabase(user)
         if otp_type == "recovery":
             return redirect(url_for("auth.reset_password"))

@@ -6,9 +6,12 @@
 
 <section class="page-hero-illustrated"
          data-ga-college-profile
+         data-ga-college-id="{{ college.college_id }}"
+         data-ga-campus-id="{{ campuses[0].campus_id if campuses else '' }}"
          data-ga-college-slug="{{ college.slug }}"
          data-ga-college-tier="{{ college.collegentra_tier or '' }}"
-         data-ga-college-state="{{ college.state or '' }}">
+         data-ga-college-state="{{ college.state or '' }}"
+         data-ga-institution-type="{{ college.institution_type or '' }}">
   <div class="hero-sun-rays"></div>
   <div class="page-hero-grid">
     <div>
@@ -32,10 +35,10 @@
       </div>
       <div class="hero-actions">
         {% if college.official_website %}
-          <a class="hero-btn-primary" href="{{ college.official_website }}" target="_blank" rel="noopener noreferrer" data-ga-official-link="official_website" data-ga-college-slug="{{ college.slug }}">Visit Official Website ↗</a>
+          <a class="hero-btn-primary" href="{{ college.official_website }}" target="_blank" rel="noopener noreferrer" data-ga-official-link="official_website" data-ga-college-id="{{ college.college_id }}" data-ga-admission-route="official_website">Visit Official Website ↗</a>
         {% endif %}
         {% if apply_link %}
-          <a class="hero-btn-secondary" href="{{ apply_link }}" target="_blank" rel="noopener noreferrer" data-ga-official-link="admission_portal" data-ga-college-slug="{{ college.slug }}">Apply Now / Portal ↗</a>
+          <a class="hero-btn-secondary" href="{{ apply_link }}" target="_blank" rel="noopener noreferrer" data-ga-official-link="admission_portal" data-ga-college-id="{{ college.college_id }}" data-ga-admission-route="admission_portal">Apply Now / Portal ↗</a>
         {% endif %}
         <a class="hero-btn-secondary" href="{{ url_for('comparison.compare_colleges', c1=college.slug) }}">Add to Decision Studio ⇄</a>
         {% if current_user.is_authenticated %}
@@ -334,7 +337,7 @@
               {% if r.description %}<p>{{ r.description }}</p>{% endif %}
               {% if r.eligibility %}<p class="small-note"><strong>Eligibility:</strong> {{ r.eligibility }}</p>{% endif %}
               {% if r.required_subjects %}<p class="small-note"><strong>Subjects:</strong> {{ r.required_subjects }}{% if r.min_marks_percent %} · Min {{ r.min_marks_percent }}%{% endif %}</p>{% endif %}
-              {% if r.application_url %}<a class="inline-link" href="{{ r.application_url }}" target="_blank" rel="noopener noreferrer">Official Application Link ↗</a>{% endif %}
+              {% if r.application_url %}<a class="inline-link" href="{{ r.application_url }}" target="_blank" rel="noopener noreferrer" data-ga-official-link="admission_route" data-ga-college-id="{{ college.college_id }}" data-ga-exam-name="{{ r.route_name }}" data-ga-admission-route="{{ r.route_name }}">Official Application Link ↗</a>{% endif %}
             </div>
             {% endfor %}
           {% elif not college.entrance_routes_summary %}

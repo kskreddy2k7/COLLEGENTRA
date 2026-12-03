@@ -408,9 +408,11 @@ def save_college():
     next_url = safe_next_or_default(request.form.get("next"), url_for("student.my_colleges"))
     col = db.get(College, college_id)
     if col:
+        saved_ok = False
         if is_supabase_enabled():
             sb_save_college(str(current_user.user_id), col, request.form.get("notes", "").strip() or None)
             flash(f"Saved {col.college_name} to My Future Space.", "success")
+            saved_ok = True
         else:
             exists = db.execute(
                 select(SavedCollege).where(
@@ -429,6 +431,17 @@ def save_college():
                 )
                 db.commit()
                 flash(f"Saved {col.college_name} to My Future Space.", "success")
+                saved_ok = True
+        if saved_ok:
+            session.setdefault("_ga_pending_events", []).append(
+                {
+                    "event": "save_college",
+                    "params": {
+                        "college_id": col.college_id,
+                        "college_tier": col.collegentra_tier or "",
+                    },
+                }
+            )
     return redirect(next_url)
 
 

@@ -139,6 +139,12 @@
     savePrefs({ lang: info.code });
     setGoogTransCookie(info.code);
     syncLanguageUI(info.code);
+    if (info.code !== prev && window.COLLEGENTRAAnalytics && window.COLLEGENTRAAnalytics.track) {
+      window.COLLEGENTRAAnalytics.track("language_selected", {
+        language_code: info.code,
+        language_name: info.label
+      });
+    }
 
     if (info.code === "en") {
       showTranslateStatus("");

@@ -194,6 +194,7 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
     @app.context_processor
     def inject_globals():
         ctx_help = resolve_contextual_help(request.endpoint, request.path)
+        pending_ga = session.pop("_ga_pending_events", None) if "_ga_pending_events" in session else None
         return {
             "csrf_token": optional_csrf_token,
             "excluded_college_types": app.config.get("EXCLUDED_COLLEGE_TYPES", ["IIT", "NIT", "IIIT"]),
@@ -201,6 +202,7 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
             "critical_css": cached_critical_css,
             "asset_version": asset_version,
             "ga4_measurement_id": _safe_ga4_id(),
+            "pending_ga_events": pending_ga,
             "contextual_help": ctx_help,
             "freshness_updated_label": _read_freshness_label(),
             "support_contact": {

@@ -267,6 +267,9 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         const qs = params.toString();
         const nextUrl = filterForm.getAttribute("action") + (qs ? `?${qs}` : "");
+        if (window.COLLEGENTRAAnalytics && window.COLLEGENTRAAnalytics.trackDirectoryQuery) {
+          window.COLLEGENTRAAnalytics.trackDirectoryQuery("college", fd);
+        }
         const sidebar = document.getElementById("collegeFilterSidebar");
         const toggleBtn = document.getElementById("toggleCollegeFilters");
         if (sidebar && sidebar.classList.contains("is-open")) {
