@@ -106,14 +106,8 @@
     if (window.COLLEGENTRALang && window.COLLEGENTRALang.savePrefs) {
       window.COLLEGENTRALang.savePrefs({ analyticsConsent: Boolean(allowed) });
     }
-    if (typeof window.gtag === "function") {
-      window.gtag("consent", "update", {
-        analytics_storage: allowed && !(navigator.doNotTrack === "1" || window.doNotTrack === "1") ? "granted" : "denied"
-      });
-    }
-    if (allowed) {
-      lastTrackedUrl = null;
-      trackPageView(window.location.href);
+    if (window.COLLEGENTRA_GA4_ID) {
+      window["ga-disable-" + window.COLLEGENTRA_GA4_ID] = !(allowed && !(navigator.doNotTrack === "1" || window.doNotTrack === "1"));
     }
   }
 
@@ -132,7 +126,8 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     captureUtmParams();
-    trackPageView(window.location.href);
+    // Initial page_view is sent by standard gtag('config', ...) in <head>; record it here to prevent duplicate page_view
+    lastTrackedUrl = sanitizeLocation(window.location.href).page_path;
 
     // 1. college_profile_view
     var colNode = document.querySelector("[data-ga-college-profile]");

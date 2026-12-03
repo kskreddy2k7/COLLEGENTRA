@@ -416,13 +416,13 @@ def test_ga4_conditional_loading_privacy_utm_and_events(test_app):
     test_app.config["GA4_MEASUREMENT_ID"] = 'G-BAD"><script>'
     assert "googletagmanager.com/gtag/js" not in client.get("/").get_data(as_text=True)
 
-    # 3. Valid GA4_MEASUREMENT_ID loads exactly once with Consent Mode, send_page_view:false, no-ad signals
+    # 3. Valid GA4_MEASUREMENT_ID loads exactly once immediately inside <head> with standard gtag config
     test_app.config["GA4_MEASUREMENT_ID"] = "G-TEST998877"
     home_on = client.get("/").get_data(as_text=True)
     assert home_on.count("https://www.googletagmanager.com/gtag/js?id=G-TEST998877") == 1
-    assert "send_page_view: false" in home_on
-    assert 'ad_storage: "denied"' in home_on
-    assert "allow_google_signals: false" in home_on
+    assert "gtag('config', 'G-TEST998877');" in home_on
+    assert "ga-disable-" in home_on
+    assert home_on.index("googletagmanager.com/gtag/js") < home_on.index("<style>")
 
     # 4. Bundled app.min.js includes UTM attribution, PII scrubbing, pushState tracking & all 5 events
     js = client.get("/static/js/app.min.js").get_data(as_text=True)
