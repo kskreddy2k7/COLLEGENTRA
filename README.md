@@ -5,7 +5,7 @@
 
 <p align="center">
   <a href="https://collegentra.vercel.app/">Live Application</a> ·
-  <a href="https://github.com/kskreddy2k7/COLLEGENTRA">Source Code</a> ·
+  <a href="https://github.com/kskreddy2k7/COLLEGENTRA">Public Repository · Portfolio Review</a> ·
   <a href="https://www.instagram.com/i2flow.ai/">i2flow</a>
 </p>
 
@@ -24,6 +24,22 @@ The application brings together college discovery, degree exploration, course in
 **Core principle:**
 
 > Understand before you choose. Choose without regret.
+
+## Project Ownership and Usage Notice
+
+**COLLEGENTRA is a proprietary project. Copyright © 2026 COLLEGENTRA. All rights reserved.**
+
+This repository is public so that visitors, recruiters and reviewers can inspect the project as part of its development portfolio. Public visibility does not mean that the project is open source or that permission is granted to reuse it.
+
+Unless written permission is obtained from the project owner, you may not:
+
+- Reproduce or redistribute the application or substantial portions of its source code.
+- Modify, rebrand, republish or create a competing or derivative version of the project.
+- Deploy, host or operate a copied version of COLLEGENTRA, whether publicly or privately.
+- Use the project name, logo, branding, visual design or original project materials as your own.
+- Sell, sublicense or commercially exploit the project or its materials.
+
+You may view the public repository for portfolio evaluation and learning about the project's high-level approach. This notice does not technically disable GitHub's public viewing, downloading or forking features. It states the owner's usage restrictions; it is not a technical copy-protection mechanism. See the accompanying `LICENSE` file for the project's proprietary terms.
 
 ## 2. Project Objectives
 
@@ -271,85 +287,18 @@ COLLEGENTRA/
 
 *This is a logical project structure based on the existing application organisation. Refer to the actual repository for the complete file inventory.*
 
-## 7. Installation and Local Development
+## 7. Public Project Access
 
-### Prerequisites
+COLLEGENTRA is available to explore through its hosted application. The public GitHub repository is provided for portfolio inspection and project transparency.
 
-- Python 3.10 or later, subject to the project's dependency compatibility.
-- Git.
-- A code editor such as Visual Studio Code.
-- pip.
+- **Live application:** https://collegentra.vercel.app/
+- **Public repository:** https://github.com/kskreddy2k7/COLLEGENTRA
 
-### Step 1: Clone the repository
+This portfolio README intentionally does not provide clone, local installation, configuration or self-hosting instructions. Access to a public repository is not permission to copy, run, deploy, modify or redistribute the project. Any request to evaluate or reuse the source beyond viewing it requires prior written permission from the project owner.
 
-```bash
-git clone https://github.com/kskreddy2k7/COLLEGENTRA.git
-```
+### Configuration and credentials
 
-### Step 2: Navigate to the project
-
-```bash
-cd COLLEGENTRA
-```
-
-### Step 3: Create a virtual environment
-
-```bash
-python -m venv venv
-```
-
-Activate on Windows:
-
-```powershell
-venv\Scripts\activate
-```
-
-Activate on macOS/Linux:
-
-```bash
-source venv/bin/activate
-```
-
-### Step 4: Install dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### Step 5: Configure environment variables
-
-Create a local `.env` file containing the configuration required by the application.
-
-Example structure:
-
-```env
-FLASK_ENV=development
-FLASK_DEBUG=1
-SECRET_KEY=replace-with-a-secure-random-value
-
-SESSION_COOKIE_SECURE=0
-
-# Optional email configuration
-SMTP_HOST=
-SMTP_PORT=587
-SMTP_USER=
-SMTP_PASSWORD=
-SMTP_FROM=
-```
-
-Use secure values in production. Never commit `.env` files, passwords, private keys or tokens to the repository.
-
-### Step 6: Run the application
-
-```bash
-python app.py
-```
-
-Open the configured local application URL, commonly:
-
-```text
-http://127.0.0.1:5000/
-```
+Operational configuration, private credentials, production environment variables, signing keys, database secrets and service-role keys must never be published. No secret or private access token should be committed to this repository.
 
 ---
 
@@ -477,28 +426,20 @@ Students and parents should verify final admission rules, eligibility, applicati
 
 ---
 
-## 12. Contributing
+## 12. Feedback and Enquiries
 
-Suggestions, issue reports and improvements are welcome.
+Feedback about the live application is welcome. Please use the project's official contact channel or repository issue tracker to report a problem.
 
-### Reporting an issue
+When reporting an issue, include:
+- A clear description of the problem.
+- The relevant page or module.
+- Steps to reproduce the issue on the live application.
+- Expected and observed behaviour.
+- Screenshots, where appropriate.
 
-When submitting an issue, include:
-- A clear description.
-- Relevant page or module.
-- Steps to reproduce the issue.
-- Expected behaviour.
-- Actual behaviour.
-- Screenshots or logs where appropriate.
+### Code contributions and reuse
 
-### Development guidelines
-
-- Preserve the existing application architecture.
-- Keep routes, services and data models organised.
-- Avoid hardcoding institutional data.
-- Use source-backed information.
-- Protect private configuration.
-- Test relevant functionality before submitting changes.
+The project is maintained by its owner. Do not submit copied code, derivative implementations, repackaged versions or deployment copies without obtaining written permission first. A public issue tracker or the ability to create a fork does not grant permission to use or redistribute the project.
 
 ---
 
@@ -507,7 +448,8 @@ When submitting an issue, include:
 | Resource | Link |
 |---|---|
 | Live Application | https://collegentra.vercel.app/ |
-| GitHub Repository | https://github.com/kskreddy2k7/COLLEGENTRA |
+| Public GitHub Repository (Portfolio Review) | https://github.com/kskreddy2k7/COLLEGENTRA |
+| Proprietary Usage Terms | [LICENSE](LICENSE) |
 | Developer Initiative | https://kskreddy2k7.github.io/i2flow/ |
 | i2flow Instagram | https://www.instagram.com/i2flow.ai/ |
 
@@ -525,4 +467,6 @@ COLLEGENTRA is being developed with the aim of making higher-education discovery
   <em>Understand before you choose. Choose without regret.</em>
   <br/><br/>
   Built with care by the COLLEGENTRA development team.
+  <br/>
+  Copyright © 2026 COLLEGENTRA. All Rights Reserved.
 </p>
