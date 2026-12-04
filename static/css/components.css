@@ -2793,3 +2793,133 @@ html.readable-text-mode li,
 html.readable-text-mode .small-note {
   font-size: 15px;
 }
+
+/* Post-Use Floating Feedback Reminder */
+.feedback-reminder-card[hidden] {
+  display: none !important;
+}
+.feedback-reminder-card {
+  position: fixed;
+  left: 22px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 94;
+  width: 352px;
+  max-width: calc(100vw - 44px);
+  background: var(--ivory);
+  color: var(--text);
+  border: 1.5px solid var(--champagne);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sun);
+  padding: 15px 16px;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+.feedback-reminder-card.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.feedback-reminder-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.feedback-reminder-head h2 {
+  margin: 2px 0 0;
+  font-size: 16px;
+  line-height: 1.25;
+  color: var(--cocoa);
+}
+.feedback-reminder-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--cocoa);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.feedback-reminder-close:hover {
+  border-color: var(--champagne);
+  background: var(--sand);
+}
+.feedback-reminder-desc {
+  margin: 8px 0 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.feedback-rating-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.feedback-rate-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--cocoa);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+.feedback-rate-btn:hover {
+  border-color: var(--champagne);
+  background: #FFF5DB;
+}
+.feedback-rate-btn.is-selected {
+  border-color: var(--cocoa);
+  background: linear-gradient(135deg, #FFF3D6 0%, #FBE2A4 100%);
+  box-shadow: 0 2px 8px rgba(113, 57, 31, 0.12);
+}
+.feedback-reminder-note-label {
+  display: block;
+  margin-bottom: 10px;
+}
+.feedback-reminder-note-label span {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cocoa);
+  margin-bottom: 4px;
+}
+.feedback-reminder-textarea {
+  width: 100%;
+  resize: vertical;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--text);
+  padding: 8px 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.feedback-reminder-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+@media (max-width: 720px) {
+  .feedback-reminder-card {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    padding: 13px 14px;
+  }
+}

@@ -13,14 +13,14 @@
   <div class="detail-grid-2">
     <article class="detail-card">
       {% if submitted %}
-      <div class="flash flash-success" style="margin-bottom:18px;">
+      <div class="flash flash-success" id="feedbackSubmittedBanner" data-feedback-submitted="1" style="margin-bottom:18px;">
         <strong>Feedback received.</strong> Thank you for helping make COLLEGENTRA clearer for Indian students and parents.
       </div>
       {% endif %}
 
       <form method="post" action="{{ url_for('support.feedback_page') }}" class="stack-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="page_context" value="{{ request.referrer or '/feedback' }}">
+        <input type="hidden" name="page_context" value="{{ prefill_page_ctx or request.referrer or '/feedback' }}">
         <div class="hp-trap" aria-hidden="true">
           <label>Leave blank <input type="text" name="website_url_hp" tabindex="-1" autocomplete="off"></label>
         </div>
@@ -36,11 +36,11 @@
             <span>Overall experience rating (optional)</span>
             <select name="rating">
               <option value="">No rating</option>
-              <option value="5">5 / 5 — Very clear and helpful</option>
-              <option value="4">4 / 5 — Mostly clear</option>
-              <option value="3">3 / 5 — Okay, needs some work</option>
-              <option value="2">2 / 5 — Somewhat confusing</option>
-              <option value="1">1 / 5 — Hard to understand</option>
+              <option value="5" {% if prefill_rating == '5' %}selected{% endif %}>5 / 5 — Very clear and helpful</option>
+              <option value="4" {% if prefill_rating == '4' %}selected{% endif %}>4 / 5 — Mostly clear</option>
+              <option value="3" {% if prefill_rating == '3' %}selected{% endif %}>3 / 5 — Okay, needs some work</option>
+              <option value="2" {% if prefill_rating == '2' %}selected{% endif %}>2 / 5 — Somewhat confusing</option>
+              <option value="1" {% if prefill_rating == '1' %}selected{% endif %}>1 / 5 — Hard to understand</option>
             </select>
           </label>
         </div>
@@ -58,7 +58,7 @@
 
         <label class="field">
           <span>What did you like?</span>
-          <textarea name="liked_text" rows="2" maxlength="1500" placeholder="Which page, explanation, or tool helped you most?"></textarea>
+          <textarea name="liked_text" rows="2" maxlength="1500" placeholder="Which page, explanation, or tool helped you most?">{% if prefill_comment and prefill_rating not in ['1', '2'] %}{{ prefill_comment }}{% endif %}</textarea>
         </label>
 
         <label class="field">
@@ -68,7 +68,7 @@
 
         <label class="field">
           <span>What would you like improved?</span>
-          <textarea name="improved_text" rows="2" maxlength="1500" placeholder="What should we simplify or clarify?"></textarea>
+          <textarea name="improved_text" rows="2" maxlength="1500" placeholder="What should we simplify or clarify?">{% if prefill_comment and prefill_rating in ['1', '2'] %}{{ prefill_comment }}{% endif %}</textarea>
         </label>
 
         <label class="field">

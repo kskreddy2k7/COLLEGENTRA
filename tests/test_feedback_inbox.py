@@ -274,3 +274,50 @@ def test_supabase_feedback_does_not_silently_succeed_on_failure(tmp_path, monkey
     body = res.get_data(as_text=True).lower()
     assert "could not save your feedback" in body
     assert "private feedback has been recorded" not in body
+
+
+def test_post_use_feedback_reminder_markup_prefill_and_inbox_flow(tmp_path):
+    db_file = tmp_path / "feedback_reminder.db"
+    app = _make_app(db_file)
+    _create_user(app, "admin@example.com", role="admin")
+    client = app.test_client()
+
+    # 1. Public page includes hidden feedback reminder card with accessible markup
+    home_html = client.get("/").get_data(as_text=True)
+    assert 'id="feedbackReminderCard"' in home_html
+    assert "Help us make COLLEGENTRA better." in home_html
+    assert 'id="feedbackReminderSubmit"' in home_html
+    assert 'id="feedbackReminderNotNow"' in home_html
+    assert 'id="feedbackReminderClose"' in home_html
+    assert 'data-rating="1"' in home_html and 'data-rating="5"' in home_html
+
+    # 2. Prefill from reminder: high rating -> liked_text; low rating -> improved_text
+    prefill_high = client.get("/feedback?rating=5&quick_comment=Clear+college+cards&from=/colleges").get_data(as_text=True)
+    assert '<option value="5" selected>' in prefill_high
+    assert "Clear college cards</textarea>" in prefill_high
+    assert 'value="/colleges"' in prefill_high
+    assert 'name="is_anonymous" value="1" checked' in prefill_high
+
+    prefill_low = client.get("/feedback?rating=2&quick_comment=Fees+filter+was+hard+to+find&from=/admissions").get_data(as_text=True)
+    assert '<option value="2" selected>' in prefill_low
+    assert "Fees filter was hard to find</textarea>" in prefill_low
+
+    # 3. Submitting prefilled feedback triggers submitted banner (90-day cooldown) & saves to Admin Inbox
+    post_res = client.post(
+        "/feedback",
+        data={
+            "visitor_role": "Parent",
+            "rating": "5",
+            "liked_text": "Clear college cards",
+            "is_anonymous": "1",
+            "page_context": "/colleges",
+        },
+        follow_redirects=True,
+    )
+    assert post_res.status_code == 200
+    assert 'id="feedbackSubmittedBanner"' in post_res.get_data(as_text=True)
+
+    _login(client, "admin@example.com")
+    inbox_html = client.get("/admin/support").get_data(as_text=True)
+    assert "Clear college cards" in inbox_html
+    assert "Page: /colleges" in inbox_html

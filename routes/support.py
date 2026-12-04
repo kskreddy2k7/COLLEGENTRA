@@ -208,10 +208,19 @@ def feedback_page():
         flash("Thank you! Your private feedback has been recorded for the COLLEGENTRA team.", "success")
         return redirect(url_for("support.feedback_page", submitted="1"))
 
+    raw_prefill_rating = (request.args.get("rating") or "").strip()
+    prefill_rating = raw_prefill_rating if raw_prefill_rating in {"1", "2", "3", "4", "5"} else ""
+    prefill_comment = (request.args.get("quick_comment") or "").strip()[:400]
+    raw_from = (request.args.get("from") or "").strip()
+    prefill_page_ctx = raw_from if raw_from.startswith("/") and not raw_from.startswith("//") else (request.referrer or "/feedback")
+
     return render_template(
         "support/feedback.html",
         submitted=request.args.get("submitted") == "1",
         visitor_roles=VISITOR_ROLES,
+        prefill_rating=prefill_rating,
+        prefill_comment=prefill_comment,
+        prefill_page_ctx=prefill_page_ctx,
     )
 
 

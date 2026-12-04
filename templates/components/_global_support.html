@@ -187,3 +187,58 @@
     </div>
   </div>
 </aside>
+
+<!-- Post-Use Floating Feedback Reminder (non-intrusive, bottom-left on desktop, above Need Help on mobile) -->
+<aside
+  class="feedback-reminder-card"
+  id="feedbackReminderCard"
+  role="dialog"
+  aria-modal="false"
+  aria-labelledby="feedbackReminderTitle"
+  aria-describedby="feedbackReminderDesc"
+  data-feedback-url="{{ url_for('support.feedback_page') }}"
+  data-current-path="{{ request.path }}"
+  hidden
+>
+  <div class="feedback-reminder-head">
+    <div>
+      <span class="kicker">QUICK FEEDBACK</span>
+      <h2 id="feedbackReminderTitle">Help us make COLLEGENTRA better.</h2>
+    </div>
+    <button type="button" class="feedback-reminder-close" id="feedbackReminderClose" aria-label="Close feedback reminder">✕</button>
+  </div>
+  <p class="feedback-reminder-desc" id="feedbackReminderDesc">
+    Have you found what you were looking for today? Your feedback helps us make college discovery easier for students and parents.
+  </p>
+  <div class="feedback-rating-row" role="radiogroup" aria-label="Rate your experience from unhappy to excellent">
+    <button type="button" class="feedback-rate-btn" role="radio" aria-checked="false" data-rating="1" aria-label="1 out of 5 — Unhappy">
+      <span aria-hidden="true">😞</span><span>1</span>
+    </button>
+    <button type="button" class="feedback-rate-btn" role="radio" aria-checked="false" data-rating="2" aria-label="2 out of 5 — Confused">
+      <span aria-hidden="true">😕</span><span>2</span>
+    </button>
+    <button type="button" class="feedback-rate-btn" role="radio" aria-checked="false" data-rating="3" aria-label="3 out of 5 — Okay">
+      <span aria-hidden="true">😐</span><span>3</span>
+    </button>
+    <button type="button" class="feedback-rate-btn" role="radio" aria-checked="false" data-rating="4" aria-label="4 out of 5 — Good">
+      <span aria-hidden="true">🙂</span><span>4</span>
+    </button>
+    <button type="button" class="feedback-rate-btn" role="radio" aria-checked="false" data-rating="5" aria-label="5 out of 5 — Excellent">
+      <span aria-hidden="true">😄</span><span>5</span>
+    </button>
+  </div>
+  <label class="feedback-reminder-note-label" for="feedbackReminderComment">
+    <span>Optional quick note</span>
+    <textarea
+      id="feedbackReminderComment"
+      class="feedback-reminder-textarea"
+      rows="2"
+      maxlength="400"
+      placeholder="What helped or felt unclear? (anonymous)"
+    ></textarea>
+  </label>
+  <div class="feedback-reminder-actions">
+    <button type="button" class="button button-amber btn-sm" id="feedbackReminderSubmit">Share My Feedback →</button>
+    <button type="button" class="button button-ghost btn-sm" id="feedbackReminderNotNow">Not Now</button>
+  </div>
+</aside>
