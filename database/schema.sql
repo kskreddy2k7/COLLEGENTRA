@@ -858,7 +858,10 @@ CREATE TABLE IF NOT EXISTS feedback_submissions (
     feature_request_text TEXT,
     mobile_easy TEXT,
     page_context TEXT,
-    created_at TEXT NOT NULL
+    status TEXT NOT NULL DEFAULT 'New',
+    admin_notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS public_reviews (

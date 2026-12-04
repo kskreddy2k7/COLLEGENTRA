@@ -19,6 +19,7 @@ from sqlalchemy import select
 
 from models.support import FeatureSuggestion
 from routes import csrf_required, get_db, get_sqlite_user_id
+from services.supabase_client import is_supabase_enabled, sb_create_feedback_submission
 from services.support_service import (
     ANNOUNCEMENT_CATEGORIES,
     OFFICIAL_INSTAGRAM_HANDLE,
@@ -35,6 +36,7 @@ from services.support_service import (
     list_approved_reviews,
     list_published_announcements,
     submit_public_review,
+    validate_feedback_payload,
 )
 
 support_bp = Blueprint("support", __name__)
@@ -143,11 +145,49 @@ def feedback_page():
         if spam_err:
             flash(spam_err, "error")
             return redirect(url_for("support.feedback_page"))
-        db = get_db()
-        uid = get_sqlite_user_id(current_user)
         raw_rating = (request.form.get("rating") or "").strip()
         rating_val = int(raw_rating) if raw_rating.isdigit() else None
         is_anon = request.form.get("is_anonymous") in {"1", "on", "true", "yes"}
+        page_ctx = request.form.get("page_context", request.referrer or "/")
+
+        if is_supabase_enabled():
+            cleaned, err = validate_feedback_payload(
+                visitor_role=request.form.get("visitor_role", "Student"),
+                is_anonymous=is_anon,
+                display_name=request.form.get("display_name", ""),
+                rating=rating_val,
+                liked_text=request.form.get("liked_text", ""),
+                confused_text=request.form.get("confused_text", ""),
+                improved_text=request.form.get("improved_text", ""),
+                feature_request_text=request.form.get("feature_request_text", ""),
+                mobile_easy=request.form.get("mobile_easy", ""),
+                page_context=page_ctx,
+            )
+            if err or not cleaned:
+                flash(err or "Could not save feedback.", "error")
+                return redirect(url_for("support.feedback_page"))
+            sb_uid = str(current_user.user_id) if current_user.is_authenticated else None
+            rec, sb_err = sb_create_feedback_submission(
+                visitor_role=cleaned["visitor_role"],
+                is_anonymous=cleaned["is_anonymous"],
+                display_name=cleaned["display_name"],
+                rating=cleaned["rating"],
+                liked_text=cleaned["liked_text"],
+                confused_text=cleaned["confused_text"],
+                improved_text=cleaned["improved_text"],
+                feature_request_text=cleaned["feature_request_text"],
+                mobile_easy=cleaned["mobile_easy"],
+                page_context=cleaned["page_context"],
+                user_id=sb_uid,
+            )
+            if sb_err or not rec:
+                flash(sb_err or "Could not save your feedback durably right now. Please try again.", "error")
+                return redirect(url_for("support.feedback_page"))
+            flash("Thank you! Your private feedback has been recorded for the COLLEGENTRA team.", "success")
+            return redirect(url_for("support.feedback_page", submitted="1"))
+
+        db = get_db()
+        uid = get_sqlite_user_id(current_user)
         rec, err = create_feedback_submission(
             db,
             visitor_role=request.form.get("visitor_role", "Student"),
@@ -159,7 +199,7 @@ def feedback_page():
             improved_text=request.form.get("improved_text", ""),
             feature_request_text=request.form.get("feature_request_text", ""),
             mobile_easy=request.form.get("mobile_easy", ""),
-            page_context=request.form.get("page_context", request.referrer or "/"),
+            page_context=page_ctx,
             user_id=uid,
         )
         if err or not rec:

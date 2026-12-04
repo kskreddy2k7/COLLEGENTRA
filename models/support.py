@@ -40,7 +40,10 @@ class FeedbackSubmission(Base):
     feature_request_text: Mapped[str | None] = mapped_column(Text)
     mobile_easy: Mapped[str | None] = mapped_column(String)
     page_context: Mapped[str | None] = mapped_column(String)
+    status: Mapped[str] = mapped_column(String, default="New")
+    admin_notes: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[str] = mapped_column(String, nullable=False)
+    updated_at: Mapped[str | None] = mapped_column(String)
 
 
 class PublicReview(Base):

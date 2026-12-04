@@ -4,14 +4,238 @@
 {% block content %}
 {{ page_hero(
   eyebrow="ADMINISTRATOR ONLY · SUPPORT &amp; MODERATION",
-  title_html="Support Inbox, Reviews &amp; <em>Announcements</em>",
-  subtitle="Review student &amp; parent messages, moderate community reviews before public display, triage feature suggestions, and publish official What's New updates.",
+  title_html="Feedback Inbox, Support &amp; <em>Moderation</em>",
+  subtitle="Review private student &amp; parent feedback, respond to support requests, moderate community reviews, triage suggestions, and publish What's New updates.",
   image_file="hero-campus.jpg",
-  breadcrumb_html='<a href="' ~ url_for('admin.sync_dashboard') ~ '">← Admin Data Sync Console</a>'
+  breadcrumb_html='<a href="' ~ url_for('student.my_future') ~ '">← My Future Space</a> · <a href="' ~ url_for('admin.sync_dashboard') ~ '">Admin Data Sync Console</a>'
 ) }}
 
+<style>
+  .admin-subnav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; padding: 10px 12px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-md); }
+  .admin-subnav a { padding: 7px 13px; border-radius: 99px; font-size: 13px; font-weight: 700; color: var(--cocoa); background: var(--ivory); border: 1px solid var(--line); }
+  .admin-subnav a:hover { border-color: var(--champagne); background: #FFF5DB; }
+  .fb-stats-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .fb-stat-card { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 14px 16px; }
+  .fb-stat-label { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); display: block; }
+  .fb-stat-value { font-family: var(--font-display); font-size: 22px; font-weight: 800; color: var(--cocoa); margin-top: 4px; display: block; }
+  .fb-stat-sub { font-size: 12px; color: var(--muted); }
+  .fb-filter-card { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 16px; margin-bottom: 18px; }
+  .fb-filter-grid { display: grid; grid-template-columns: 2fr repeat(4, minmax(0, 1fr)); gap: 10px; align-items: end; }
+  .fb-filter-grid-2 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 10px; align-items: end; margin-top: 10px; }
+  .fb-card { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 16px 18px; margin-bottom: 14px; }
+  .fb-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+  .fb-meta-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .fb-badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 800; border: 1px solid var(--line); background: var(--sand); color: var(--cocoa); }
+  .fb-status-new { background: #FFF3D6; border-color: var(--champagne); color: #8A4306; }
+  .fb-status-reviewed { background: #EEF2FF; border-color: #C7D2FE; color: #3730A3; }
+  .fb-status-planned { background: #F3E8FF; border-color: #D8B4FE; color: #6B21A8; }
+  .fb-status-in-progress { background: #FEF3C7; border-color: #FCD34D; color: #92400E; }
+  .fb-status-resolved { background: #ECFDF5; border-color: #A7F3D0; color: #065F46; }
+  .fb-body-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; }
+  .fb-field-box { background: var(--ivory); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--text); }
+  .fb-field-box strong { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cocoa); margin-bottom: 3px; }
+  .fb-admin-form { display: grid; grid-template-columns: 180px 1fr auto; gap: 10px; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  @media (max-width: 980px) {
+    .fb-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fb-filter-grid, .fb-filter-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 720px) {
+    .fb-stats-grid, .fb-filter-grid, .fb-filter-grid-2, .fb-body-grid, .fb-admin-form { grid-template-columns: 1fr; }
+  }
+</style>
+
 <section class="section">
-  <h2 class="sub-title" style="margin-top:0;">1. Support Requests &amp; Problem Reports ({{ support_requests | length }})</h2>
+  <nav class="admin-subnav" aria-label="Admin Console Sections">
+    <a href="#feedback-inbox">Feedback Inbox ({{ feedback_inbox.stats.total }})</a>
+    <a href="#support-requests">Support Requests ({{ support_requests | length }})</a>
+    <a href="#reviews-moderation">Reviews ({{ reviews | length }})</a>
+    <a href="#feature-suggestions">Suggestions ({{ suggestions | length }})</a>
+    <a href="#announcements">Announcements ({{ announcements | length }})</a>
+    <a href="{{ url_for('admin.sync_dashboard') }}">Data Sync ↻</a>
+  </nav>
+
+  <div id="feedback-inbox" style="margin-bottom:40px;">
+    <div class="card-top-meta" style="margin-bottom:12px;">
+      <div>
+        <span class="kicker">PRIVATE ADMIN FEEDBACK INBOX · {{ feedback_storage }}</span>
+        <h2 class="sub-title" style="margin:4px 0 0;">1. Private Feedback Inbox ({{ feedback_inbox.filtered_count }}{% if feedback_inbox.filtered_count != feedback_inbox.stats.total %} of {{ feedback_inbox.stats.total }}{% endif %})</h2>
+      </div>
+    </div>
+
+    {% if feedback_load_error %}
+    <div class="flash flash-error" style="margin-bottom:16px;">{{ feedback_load_error }}</div>
+    {% endif %}
+
+    <div class="fb-stats-grid">
+      <div class="fb-stat-card">
+        <span class="fb-stat-label">Total Submissions</span>
+        <span class="fb-stat-value">{{ feedback_inbox.stats.total }}</span>
+      </div>
+      <div class="fb-stat-card">
+        <span class="fb-stat-label">New</span>
+        <span class="fb-stat-value">{{ feedback_inbox.stats.new }}</span>
+      </div>
+      <div class="fb-stat-card">
+        <span class="fb-stat-label">Reviewed / Triaged</span>
+        <span class="fb-stat-value">{{ feedback_inbox.stats.reviewed }}</span>
+      </div>
+      <div class="fb-stat-card">
+        <span class="fb-stat-label">Average Rating</span>
+        <span class="fb-stat-value">{% if feedback_inbox.stats.avg_rating is not none %}{{ feedback_inbox.stats.avg_rating }} / 5{% else %}—{% endif %}</span>
+        <span class="fb-stat-sub">{{ feedback_inbox.stats.rated_count }} rated</span>
+      </div>
+      <div class="fb-stat-card">
+        <span class="fb-stat-label">Privacy Split</span>
+        <span class="fb-stat-value" style="font-size:17px;">{{ feedback_inbox.stats.anonymous }} Anon · {{ feedback_inbox.stats.identified }} Named</span>
+      </div>
+    </div>
+
+    <form method="get" action="{{ url_for('admin.support_console') }}#feedback-inbox" class="fb-filter-card">
+      <div class="fb-filter-grid">
+        <label class="field">
+          <span>Search feedback</span>
+          <input type="search" name="fb_q" value="{{ feedback_filters.q }}" placeholder="Text, page, #ID, note...">
+        </label>
+        <label class="field">
+          <span>Visitor Role</span>
+          <select name="fb_role">
+            <option value="">All roles</option>
+            {% for r in feedback_visitor_roles %}
+              <option value="{{ r }}" {% if feedback_filters.role == r %}selected{% endif %}>{{ r }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field">
+          <span>Rating</span>
+          <select name="fb_rating">
+            <option value="">All ratings</option>
+            {% for star in ['5', '4', '3', '2', '1'] %}
+              <option value="{{ star }}" {% if feedback_filters.rating == star %}selected{% endif %}>{{ star }} / 5</option>
+            {% endfor %}
+            <option value="none" {% if feedback_filters.rating == 'none' %}selected{% endif %}>No rating</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Identity</span>
+          <select name="fb_anon">
+            <option value="">All</option>
+            <option value="anonymous" {% if feedback_filters.anon == 'anonymous' %}selected{% endif %}>Anonymous only</option>
+            <option value="identified" {% if feedback_filters.anon == 'identified' %}selected{% endif %}>Identified only</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Status</span>
+          <select name="fb_status">
+            <option value="">All statuses</option>
+            {% for st in feedback_statuses %}
+              <option value="{{ st }}" {% if feedback_filters.status == st %}selected{% endif %}>{{ st }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+      <div class="fb-filter-grid-2">
+        <label class="field">
+          <span>From date</span>
+          <input type="date" name="fb_from" value="{{ feedback_filters.date_from }}">
+        </label>
+        <label class="field">
+          <span>To date</span>
+          <input type="date" name="fb_to" value="{{ feedback_filters.date_to }}">
+        </label>
+        <label class="field">
+          <span>Sort order</span>
+          <select name="fb_sort">
+            <option value="newest" {% if feedback_filters.sort != 'oldest' %}selected{% endif %}>Newest first</option>
+            <option value="oldest" {% if feedback_filters.sort == 'oldest' %}selected{% endif %}>Oldest first</option>
+          </select>
+        </label>
+        <div style="display:flex;gap:8px;">
+          <button type="submit" class="button button-dark btn-sm">Apply</button>
+          <a href="{{ url_for('admin.support_console') }}#feedback-inbox" class="button button-outline btn-sm">Reset</a>
+        </div>
+      </div>
+    </form>
+
+    {% if feedback_inbox.entries %}
+      {% for fb in feedback_inbox.entries %}
+      {% set status_slug = fb.status | lower | replace(' ', '-') %}
+      <article class="fb-card">
+        <div class="fb-card-head">
+          <div class="fb-meta-row">
+            <span class="fb-badge">#{{ fb.feedback_id }}</span>
+            <span class="fb-badge fb-status-{{ status_slug }}">{{ fb.status }}</span>
+            <span class="kicker">{{ fb.visitor_role }} · {{ 'Anonymous' if fb.is_anonymous else (fb.display_name or 'Identified Visitor') }}</span>
+          </div>
+          <div class="fb-meta-row">
+            <span class="pill-soft">{{ (fb.rating|string ~ '/5') if fb.rating else 'No rating' }}</span>
+            <span class="pill-soft">Mobile: {{ fb.mobile_easy or 'Not answered' }}</span>
+            <span class="pill-soft">Page: {{ fb.page_context or '/' }}</span>
+            <span class="small-note">{{ fb.created_at[:16] | replace('T', ' ') }} UTC</span>
+          </div>
+        </div>
+
+        <div class="fb-body-grid">
+          <div class="fb-field-box">
+            <strong>What They Liked</strong>
+            {{ fb.liked_text or 'Not provided' }}
+          </div>
+          <div class="fb-field-box">
+            <strong>What Confused Them</strong>
+            {{ fb.confused_text or 'Not provided' }}
+          </div>
+          <div class="fb-field-box">
+            <strong>Suggested Improvements</strong>
+            {{ fb.improved_text or 'Not provided' }}
+          </div>
+          <div class="fb-field-box">
+            <strong>Requested Features / Content</strong>
+            {{ fb.feature_request_text or 'Not provided' }}
+          </div>
+        </div>
+
+        {% if fb.updated_at and fb.updated_at != fb.created_at %}
+        <p class="small-note" style="margin-top:8px;">Last updated: {{ fb.updated_at[:16] | replace('T', ' ') }} UTC</p>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('admin.admin_update_feedback', feedback_id=fb.feedback_id) }}" class="fb-admin-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="fb_q" value="{{ feedback_filters.q }}">
+          <input type="hidden" name="fb_role" value="{{ feedback_filters.role }}">
+          <input type="hidden" name="fb_rating" value="{{ feedback_filters.rating }}">
+          <input type="hidden" name="fb_anon" value="{{ feedback_filters.anon }}">
+          <input type="hidden" name="fb_status" value="{{ feedback_filters.status }}">
+          <input type="hidden" name="fb_from" value="{{ feedback_filters.date_from }}">
+          <input type="hidden" name="fb_to" value="{{ feedback_filters.date_to }}">
+          <input type="hidden" name="fb_sort" value="{{ feedback_filters.sort }}">
+          <input type="hidden" name="fb_page" value="{{ feedback_inbox.page }}">
+          <select name="status" aria-label="Status for feedback {{ fb.feedback_id }}">
+            {% for st in feedback_statuses %}
+              <option value="{{ st }}" {% if fb.status == st %}selected{% endif %}>{{ st }}</option>
+            {% endfor %}
+          </select>
+          <input type="text" name="admin_notes" value="{{ fb.admin_notes or '' }}" maxlength="2000" placeholder="Private internal admin note...">
+          <button type="submit" class="button button-dark btn-sm">Save</button>
+        </form>
+      </article>
+      {% endfor %}
+
+      {% if feedback_inbox.total_pages > 1 %}
+      <nav class="pagination" aria-label="Feedback Inbox Pagination">
+        {% if feedback_inbox.has_prev %}
+          <a class="button button-outline btn-sm" href="{{ url_for('admin.support_console', fb_q=feedback_filters.q, fb_role=feedback_filters.role, fb_rating=feedback_filters.rating, fb_anon=feedback_filters.anon, fb_status=feedback_filters.status, fb_from=feedback_filters.date_from, fb_to=feedback_filters.date_to, fb_sort=feedback_filters.sort, fb_page=feedback_inbox.page - 1) }}#feedback-inbox">← Previous</a>
+        {% endif %}
+        <span class="pill-soft">Page {{ feedback_inbox.page }} of {{ feedback_inbox.total_pages }}</span>
+        {% if feedback_inbox.has_next %}
+          <a class="button button-outline btn-sm" href="{{ url_for('admin.support_console', fb_q=feedback_filters.q, fb_role=feedback_filters.role, fb_rating=feedback_filters.rating, fb_anon=feedback_filters.anon, fb_status=feedback_filters.status, fb_from=feedback_filters.date_from, fb_to=feedback_filters.date_to, fb_sort=feedback_filters.sort, fb_page=feedback_inbox.page + 1) }}#feedback-inbox">Next →</a>
+        {% endif %}
+      </nav>
+      {% endif %}
+    {% else %}
+      <div class="empty-state-box"><p>No feedback submissions match the current filters.</p></div>
+    {% endif %}
+  </div>
+
+  <h2 id="support-requests" class="sub-title">2. Support Requests &amp; Problem Reports ({{ support_requests | length }})</h2>
   {% if support_requests %}
   <div class="family-courses-list" style="margin-bottom:36px;">
     {% for r in support_requests %}
@@ -39,7 +263,7 @@
   <div class="empty-state-box" style="margin-bottom:36px;"><p>No support messages submitted yet.</p></div>
   {% endif %}
 
-  <h2 class="sub-title">2. Student &amp; Parent Reviews Moderation ({{ reviews | length }})</h2>
+  <h2 id="reviews-moderation" class="sub-title">3. Student &amp; Parent Reviews Moderation ({{ reviews | length }})</h2>
   {% if reviews %}
   <div class="family-courses-list" style="margin-bottom:36px;">
     {% for rev in reviews %}
@@ -76,7 +300,7 @@
   <div class="empty-state-box" style="margin-bottom:36px;"><p>No reviews awaiting moderation.</p></div>
   {% endif %}
 
-  <h2 class="sub-title">3. Feature Suggestions Triage ({{ suggestions | length }})</h2>
+  <h2 id="feature-suggestions" class="sub-title">4. Feature Suggestions Triage ({{ suggestions | length }})</h2>
   {% if suggestions %}
   <div class="family-courses-list" style="margin-bottom:36px;">
     {% for s in suggestions %}
@@ -104,7 +328,7 @@
   <div class="empty-state-box" style="margin-bottom:36px;"><p>No feature suggestions yet.</p></div>
   {% endif %}
 
-  <h2 class="sub-title">4. Official What's New Announcements</h2>
+  <h2 id="announcements" class="sub-title">5. Official What's New Announcements</h2>
   <div class="detail-grid-2" style="margin-bottom:24px;">
     <article class="detail-card">
       <span class="kicker">PUBLISH OFFICIAL UPDATE</span>
@@ -175,25 +399,5 @@
       {% endif %}
     </div>
   </div>
-
-  <h2 class="sub-title">5. Recent Private Feedback ({{ feedback_list | length }})</h2>
-  {% if feedback_list %}
-  <div class="cards-grid-2">
-    {% for fb in feedback_list %}
-    <article class="info-card">
-      <div class="card-top-meta">
-        <span class="kicker">{{ fb.visitor_role }} · {{ 'Anonymous' if fb.is_anonymous else (fb.display_name or 'Visitor') }}</span>
-        <span class="pill-soft">{{ (fb.rating|string ~ '/5') if fb.rating else 'No rating' }} · Mobile: {{ fb.mobile_easy or 'N/A' }}</span>
-      </div>
-      {% if fb.liked_text %}<p><strong>Liked:</strong> {{ fb.liked_text }}</p>{% endif %}
-      {% if fb.confused_text %}<p><strong>Confused:</strong> {{ fb.confused_text }}</p>{% endif %}
-      {% if fb.improved_text %}<p><strong>Improve:</strong> {{ fb.improved_text }}</p>{% endif %}
-      {% if fb.feature_request_text %}<p><strong>Feature request:</strong> {{ fb.feature_request_text }}</p>{% endif %}
-    </article>
-    {% endfor %}
-  </div>
-  {% else %}
-  <div class="empty-state-box"><p>No private feedback submissions yet.</p></div>
-  {% endif %}
 </section>
 {% endblock %}

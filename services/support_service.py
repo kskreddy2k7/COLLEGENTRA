@@ -58,6 +58,14 @@ SUGGESTION_STATUSES = (
     "Not Planned",
 )
 
+FEEDBACK_STATUSES = (
+    "New",
+    "Reviewed",
+    "Planned",
+    "In Progress",
+    "Resolved",
+)
+
 ANNOUNCEMENT_CATEGORIES = (
     "New Features",
     "Website Improvements",
@@ -249,6 +257,44 @@ def create_support_request(
     return record, None
 
 
+def validate_feedback_payload(
+    *,
+    visitor_role: str = "Student",
+    is_anonymous: bool = True,
+    display_name: str = "",
+    rating: int | None = None,
+    liked_text: str = "",
+    confused_text: str = "",
+    improved_text: str = "",
+    feature_request_text: str = "",
+    mobile_easy: str = "",
+    page_context: str = "",
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Validate and normalize private feedback input shared across storage backends."""
+    l_txt = _clean_text(liked_text, 1500)
+    c_txt = _clean_text(confused_text, 1500)
+    i_txt = _clean_text(improved_text, 1500)
+    f_txt = _clean_text(feature_request_text, 1500)
+    if not any([l_txt, c_txt, i_txt, f_txt, rating]):
+        return None, "Please fill in at least one feedback question or choose an optional rating."
+
+    safe_rating = rating if rating in {1, 2, 3, 4, 5} else None
+    clean_name = _clean_text(display_name, 100)
+    anon = bool(is_anonymous or not clean_name)
+    return {
+        "visitor_role": _validate_role(visitor_role),
+        "is_anonymous": anon,
+        "display_name": None if anon else clean_name,
+        "rating": safe_rating,
+        "liked_text": l_txt or None,
+        "confused_text": c_txt or None,
+        "improved_text": i_txt or None,
+        "feature_request_text": f_txt or None,
+        "mobile_easy": _clean_text(mobile_easy, 60) or None,
+        "page_context": _clean_text(page_context, 200) or None,
+    }, None
+
+
 def create_feedback_submission(
     session: Session,
     *,
@@ -265,28 +311,38 @@ def create_feedback_submission(
     user_id: int | None = None,
 ) -> tuple[FeedbackSubmission | None, str | None]:
     """Persist private product feedback (never exposed publicly)."""
-    l_txt = _clean_text(liked_text, 1500)
-    c_txt = _clean_text(confused_text, 1500)
-    i_txt = _clean_text(improved_text, 1500)
-    f_txt = _clean_text(feature_request_text, 1500)
-    if not any([l_txt, c_txt, i_txt, f_txt, rating]):
-        return None, "Please fill in at least one feedback question or choose an optional rating."
+    cleaned, err = validate_feedback_payload(
+        visitor_role=visitor_role,
+        is_anonymous=is_anonymous,
+        display_name=display_name,
+        rating=rating,
+        liked_text=liked_text,
+        confused_text=confused_text,
+        improved_text=improved_text,
+        feature_request_text=feature_request_text,
+        mobile_easy=mobile_easy,
+        page_context=page_context,
+    )
+    if err or not cleaned:
+        return None, err
 
-    safe_rating = rating if rating in {1, 2, 3, 4, 5} else None
-    anon = 1 if is_anonymous or not _clean_text(display_name, 100) else 0
+    now = _now_iso()
     rec = FeedbackSubmission(
         user_id=user_id,
-        visitor_role=_validate_role(visitor_role),
-        is_anonymous=anon,
-        display_name=None if anon else _clean_text(display_name, 100),
-        rating=safe_rating,
-        liked_text=l_txt or None,
-        confused_text=c_txt or None,
-        improved_text=i_txt or None,
-        feature_request_text=f_txt or None,
-        mobile_easy=_clean_text(mobile_easy, 60) or None,
-        page_context=_clean_text(page_context, 200) or None,
-        created_at=_now_iso(),
+        visitor_role=cleaned["visitor_role"],
+        is_anonymous=1 if cleaned["is_anonymous"] else 0,
+        display_name=cleaned["display_name"],
+        rating=cleaned["rating"],
+        liked_text=cleaned["liked_text"],
+        confused_text=cleaned["confused_text"],
+        improved_text=cleaned["improved_text"],
+        feature_request_text=cleaned["feature_request_text"],
+        mobile_easy=cleaned["mobile_easy"],
+        page_context=cleaned["page_context"],
+        status="New",
+        admin_notes=None,
+        created_at=now,
+        updated_at=now,
     )
     session.add(rec)
     session.commit()
@@ -480,3 +536,166 @@ def create_announcement(
     session.add(ann)
     session.commit()
     return ann, None
+
+
+def _normalize_feedback_row(raw: Any) -> dict[str, Any]:
+    """Normalize a SQLAlchemy FeedbackSubmission or Supabase dict into a uniform dict."""
+    if isinstance(raw, dict):
+        is_anon = bool(raw.get("is_anonymous", True))
+        status = str(raw.get("status") or "New")
+        return {
+            "feedback_id": int(raw.get("feedback_id") or 0),
+            "visitor_role": str(raw.get("visitor_role") or "Student"),
+            "is_anonymous": is_anon,
+            "display_name": None if is_anon else (raw.get("display_name") or None),
+            "rating": int(raw["rating"]) if raw.get("rating") is not None else None,
+            "liked_text": raw.get("liked_text") or None,
+            "confused_text": raw.get("confused_text") or None,
+            "improved_text": raw.get("improved_text") or None,
+            "feature_request_text": raw.get("feature_request_text") or None,
+            "mobile_easy": raw.get("mobile_easy") or None,
+            "page_context": raw.get("page_context") or None,
+            "status": status if status in FEEDBACK_STATUSES else "New",
+            "admin_notes": raw.get("admin_notes") or None,
+            "created_at": str(raw.get("created_at") or ""),
+            "updated_at": str(raw.get("updated_at") or raw.get("created_at") or ""),
+        }
+    is_anon = bool(getattr(raw, "is_anonymous", 1))
+    status = str(getattr(raw, "status", None) or "New")
+    return {
+        "feedback_id": int(raw.feedback_id),
+        "visitor_role": str(raw.visitor_role or "Student"),
+        "is_anonymous": is_anon,
+        "display_name": None if is_anon else (raw.display_name or None),
+        "rating": int(raw.rating) if raw.rating is not None else None,
+        "liked_text": raw.liked_text or None,
+        "confused_text": raw.confused_text or None,
+        "improved_text": raw.improved_text or None,
+        "feature_request_text": raw.feature_request_text or None,
+        "mobile_easy": raw.mobile_easy or None,
+        "page_context": raw.page_context or None,
+        "status": status if status in FEEDBACK_STATUSES else "New",
+        "admin_notes": getattr(raw, "admin_notes", None) or None,
+        "created_at": str(raw.created_at or ""),
+        "updated_at": str(getattr(raw, "updated_at", None) or raw.created_at or ""),
+    }
+
+
+def build_feedback_inbox(
+    raw_items: list[Any],
+    *,
+    q: str = "",
+    role: str = "",
+    rating: str = "",
+    anon: str = "",
+    status: str = "",
+    date_from: str = "",
+    date_to: str = "",
+    sort: str = "newest",
+    page: int = 1,
+    per_page: int = 10,
+) -> dict[str, Any]:
+    """Compute inbox summary metrics, apply search/filters/sorting, and paginate."""
+    all_rows = [_normalize_feedback_row(item) for item in raw_items]
+    total_count = len(all_rows)
+    new_count = sum(1 for r in all_rows if r["status"] == "New")
+    reviewed_count = sum(1 for r in all_rows if r["status"] != "New")
+    rated = [r["rating"] for r in all_rows if r["rating"] is not None]
+    avg_rating = round(sum(rated) / len(rated), 1) if rated else None
+    anonymous_count = sum(1 for r in all_rows if r["is_anonymous"])
+    identified_count = total_count - anonymous_count
+
+    filtered = list(all_rows)
+    clean_q = (q or "").strip().lower()
+    if clean_q:
+        q_num = clean_q.lstrip("#")
+        filtered = [
+            r for r in filtered
+            if (q_num.isdigit() and str(r["feedback_id"]) == q_num)
+            or clean_q in " ".join(
+                filter(
+                    None,
+                    [
+                        r["liked_text"],
+                        r["confused_text"],
+                        r["improved_text"],
+                        r["feature_request_text"],
+                        r["display_name"],
+                        r["page_context"],
+                        r["mobile_easy"],
+                        r["admin_notes"],
+                        r["visitor_role"],
+                    ],
+                )
+            ).lower()
+        ]
+
+    if role in VISITOR_ROLES:
+        filtered = [r for r in filtered if r["visitor_role"] == role]
+
+    if rating == "none":
+        filtered = [r for r in filtered if r["rating"] is None]
+    elif rating in {"1", "2", "3", "4", "5"}:
+        filtered = [r for r in filtered if r["rating"] == int(rating)]
+
+    if anon == "anonymous":
+        filtered = [r for r in filtered if r["is_anonymous"]]
+    elif anon == "identified":
+        filtered = [r for r in filtered if not r["is_anonymous"]]
+
+    if status in FEEDBACK_STATUSES:
+        filtered = [r for r in filtered if r["status"] == status]
+
+    if date_from:
+        filtered = [r for r in filtered if r["created_at"][:10] >= date_from]
+    if date_to:
+        filtered = [r for r in filtered if r["created_at"][:10] <= date_to]
+
+    reverse_sort = sort != "oldest"
+    filtered.sort(key=lambda r: (r["created_at"], r["feedback_id"]), reverse=reverse_sort)
+
+    filtered_count = len(filtered)
+    safe_per_page = max(1, min(per_page, 50))
+    total_pages = max(1, (filtered_count + safe_per_page - 1) // safe_per_page)
+    safe_page = max(1, min(page, total_pages))
+    start = (safe_page - 1) * safe_per_page
+    page_items = filtered[start : start + safe_per_page]
+
+    return {
+        "stats": {
+            "total": total_count,
+            "new": new_count,
+            "reviewed": reviewed_count,
+            "avg_rating": avg_rating,
+            "rated_count": len(rated),
+            "anonymous": anonymous_count,
+            "identified": identified_count,
+        },
+        "entries": page_items,
+        "filtered_count": filtered_count,
+        "page": safe_page,
+        "per_page": safe_per_page,
+        "total_pages": total_pages,
+        "has_prev": safe_page > 1,
+        "has_next": safe_page < total_pages,
+    }
+
+
+def update_feedback_submission(
+    session: Session,
+    feedback_id: int,
+    *,
+    status: str,
+    admin_notes: str = "",
+) -> tuple[bool, str | None]:
+    """Update workflow status and internal notes for a SQLite FeedbackSubmission."""
+    if status not in FEEDBACK_STATUSES:
+        return False, "Invalid feedback status."
+    rec = session.get(FeedbackSubmission, feedback_id)
+    if not rec:
+        return False, "Feedback submission not found."
+    rec.status = status
+    rec.admin_notes = _clean_text(admin_notes, 2000) or None
+    rec.updated_at = _now_iso()
+    session.commit()
+    return True, None

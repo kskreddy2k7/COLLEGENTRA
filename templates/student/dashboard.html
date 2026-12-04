@@ -12,6 +12,7 @@
         <a class="hero-btn-primary" href="{{ url_for('home.discover') }}">Continue Guided Discovery →</a>
         <a class="hero-btn-secondary" href="{{ url_for('student.my_profile') }}">Edit Profile &amp; Preferences</a>
         {% if current_user.role == 'admin' %}
+          <a class="hero-btn-secondary" href="{{ url_for('admin.support_console') }}#feedback-inbox">Feedback Inbox</a>
           <a class="hero-btn-secondary" href="{{ url_for('admin.sync_dashboard') }}">Admin Data Sync ↻</a>
           <a class="hero-btn-secondary" href="{{ url_for('admin.support_console') }}">Support &amp; Moderation</a>
         {% endif %}

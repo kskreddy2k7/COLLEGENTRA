@@ -25,11 +25,20 @@ from services.public_sheets_gateway import (
     invalidate_live_cache,
     maybe_auto_refresh_from_sheets,
 )
+from services.supabase_client import (
+    is_supabase_enabled,
+    sb_list_feedback_submissions,
+    sb_update_feedback_submission,
+)
 from services.support_service import (
     ANNOUNCEMENT_CATEGORIES,
+    FEEDBACK_STATUSES,
     SUGGESTION_STATUSES,
+    VISITOR_ROLES,
+    build_feedback_inbox,
     create_announcement,
     moderate_review,
+    update_feedback_submission,
     update_suggestion_status,
 )
 
@@ -206,6 +215,13 @@ def run_manual_sync():
     return redirect(url_for("admin.sync_dashboard"))
 
 
+@admin_bp.route("/admin/feedback")
+@login_required
+def feedback_inbox_redirect():
+    _require_admin()
+    return redirect(url_for("admin.support_console", **request.args.to_dict(flat=True)) + "#feedback-inbox")
+
+
 @admin_bp.route("/admin/support")
 @login_required
 def support_console():
@@ -216,11 +232,46 @@ def support_console():
         .scalars()
         .all()
     )
-    feedback_list = list(
-        db.execute(select(FeedbackSubmission).order_by(FeedbackSubmission.feedback_id.desc()).limit(50))
-        .scalars()
-        .all()
+
+    fb_filters = {
+        "q": request.args.get("fb_q", "").strip(),
+        "role": request.args.get("fb_role", "").strip(),
+        "rating": request.args.get("fb_rating", "").strip(),
+        "anon": request.args.get("fb_anon", "").strip(),
+        "status": request.args.get("fb_status", "").strip(),
+        "date_from": request.args.get("fb_from", "").strip(),
+        "date_to": request.args.get("fb_to", "").strip(),
+        "sort": request.args.get("fb_sort", "newest").strip().lower() or "newest",
+        "page": request.args.get("fb_page", 1, type=int) or 1,
+    }
+
+    feedback_load_error = None
+    if is_supabase_enabled():
+        raw_feedback, sb_err = sb_list_feedback_submissions()
+        if sb_err or raw_feedback is None:
+            feedback_load_error = sb_err or "Could not load feedback from Supabase."
+            raw_feedback = []
+    else:
+        raw_feedback = list(
+            db.execute(select(FeedbackSubmission).order_by(FeedbackSubmission.feedback_id.desc()))
+            .scalars()
+            .all()
+        )
+
+    feedback_inbox = build_feedback_inbox(
+        raw_feedback,
+        q=fb_filters["q"],
+        role=fb_filters["role"],
+        rating=fb_filters["rating"],
+        anon=fb_filters["anon"],
+        status=fb_filters["status"],
+        date_from=fb_filters["date_from"],
+        date_to=fb_filters["date_to"],
+        sort=fb_filters["sort"],
+        page=fb_filters["page"],
+        per_page=10,
     )
+
     reviews_list = list(
         db.execute(select(PublicReview).order_by(PublicReview.review_id.desc()).limit(50))
         .scalars()
@@ -239,13 +290,59 @@ def support_console():
     return render_template(
         "admin/support.html",
         support_requests=requests_list,
-        feedback_list=feedback_list,
+        feedback_inbox=feedback_inbox,
+        feedback_list=feedback_inbox["entries"],
+        feedback_filters=fb_filters,
+        feedback_statuses=FEEDBACK_STATUSES,
+        feedback_visitor_roles=VISITOR_ROLES,
+        feedback_load_error=feedback_load_error,
+        feedback_storage="Supabase Postgres (Durable)" if is_supabase_enabled() else "Local SQLite",
         reviews=reviews_list,
         suggestions=suggestions_list,
         announcements=announcements_list,
         suggestion_statuses=SUGGESTION_STATUSES,
         announcement_categories=ANNOUNCEMENT_CATEGORIES,
     )
+
+
+@admin_bp.route("/admin/feedback/<int:feedback_id>/update", methods=["POST"])
+@login_required
+@csrf_required
+def admin_update_feedback(feedback_id: int):
+    _require_admin()
+    status = request.form.get("status", "").strip()
+    admin_notes = (request.form.get("admin_notes") or "").strip()[:2000]
+    if status not in FEEDBACK_STATUSES:
+        flash("Invalid feedback status selected.", "error")
+    elif is_supabase_enabled():
+        ok, err = sb_update_feedback_submission(
+            feedback_id,
+            status=status,
+            admin_notes=admin_notes or None,
+        )
+        if ok:
+            flash(f"Feedback #{feedback_id} updated to '{status}'.", "success")
+        else:
+            flash(err or "Could not update feedback submission.", "error")
+    else:
+        db = get_db()
+        ok, err = update_feedback_submission(
+            db,
+            feedback_id,
+            status=status,
+            admin_notes=admin_notes,
+        )
+        if ok:
+            flash(f"Feedback #{feedback_id} updated to '{status}'.", "success")
+        else:
+            flash(err or "Could not update feedback submission.", "error")
+
+    redirect_params = {
+        k: request.form.get(k, "").strip()
+        for k in ("fb_q", "fb_role", "fb_rating", "fb_anon", "fb_status", "fb_from", "fb_to", "fb_sort", "fb_page")
+        if request.form.get(k, "").strip()
+    }
+    return redirect(url_for("admin.support_console", **redirect_params) + "#feedback-inbox")
 
 
 @admin_bp.route("/admin/support/request/<int:request_id>/status", methods=["POST"])

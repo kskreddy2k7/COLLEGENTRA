@@ -216,6 +216,11 @@ class DatabaseManager:
                 "conversation_sessions": [
                     ("context_state_json", "TEXT"),
                 ],
+                "feedback_submissions": [
+                    ("status", "TEXT NOT NULL DEFAULT 'New'"),
+                    ("admin_notes", "TEXT"),
+                    ("updated_at", "TEXT"),
+                ],
             }
             for table_name, cols in migrations.items():
                 existing_cols = {

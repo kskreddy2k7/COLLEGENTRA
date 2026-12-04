@@ -94,7 +94,9 @@ def _extract_user_fields(sb_user: Any, profile_row: dict[str, Any] | None = None
     confirmed_at = getattr(sb_user, "email_confirmed_at", None) or getattr(sb_user, "confirmed_at", None)
     profile_name = (profile_row or {}).get("full_name") or ""
     meta_name = meta.get("full_name") or ""
-    role = (profile_row or {}).get("role") or meta.get("role") or "student"
+    profile_role = (profile_row or {}).get("role")
+    meta_role = meta.get("role") if meta.get("role") in {"student", "parent"} else "student"
+    role = profile_role if profile_role in {"student", "parent", "admin"} else meta_role
     phone = (profile_row or {}).get("phone_number") or meta.get("phone_number")
     created_at = str(getattr(sb_user, "created_at", "") or (profile_row or {}).get("created_at") or "")
     return SupabaseUser(
@@ -739,3 +741,100 @@ def sb_delete_all_user_data(uid: str) -> None:
             client.table(tbl).delete().eq("user_id", uid).execute()
         except Exception as exc:
             logger.warning("Cleanup delete on %s failed for %s: %s", tbl, uid, exc)
+
+
+def sb_create_feedback_submission(
+    *,
+    visitor_role: str,
+    is_anonymous: bool,
+    display_name: str | None,
+    rating: int | None,
+    liked_text: str | None,
+    confused_text: str | None,
+    improved_text: str | None,
+    feature_request_text: str | None,
+    mobile_easy: str | None,
+    page_context: str | None,
+    user_id: str | None = None,
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Persist private feedback into Supabase Postgres via RLS (never silently fail)."""
+    client = get_rls_client() if user_id else create_supabase_client()
+    if not client:
+        client = create_supabase_client()
+    now = datetime.now(timezone.utc).isoformat()
+    payload: dict[str, Any] = {
+        "user_id": str(user_id) if user_id else None,
+        "visitor_role": visitor_role,
+        "is_anonymous": bool(is_anonymous),
+        "display_name": None if is_anonymous else display_name,
+        "rating": rating,
+        "liked_text": liked_text,
+        "confused_text": confused_text,
+        "improved_text": improved_text,
+        "feature_request_text": feature_request_text,
+        "mobile_easy": mobile_easy,
+        "page_context": page_context,
+        "status": "New",
+        "admin_notes": None,
+        "created_at": now,
+        "updated_at": now,
+    }
+    try:
+        resp = client.table("feedback_submissions").insert(payload).execute()
+        rows = getattr(resp, "data", None) or []
+        if not rows:
+            return None, "Could not save your feedback right now. Please try again."
+        return rows[0], None
+    except Exception as exc:
+        logger.warning("Supabase feedback insert failed: %s", exc)
+        return None, "Could not save your feedback right now. Please try again."
+
+
+def sb_list_feedback_submissions() -> tuple[list[dict[str, Any]] | None, str | None]:
+    """Fetch all private feedback submissions using the authenticated admin's RLS JWT."""
+    client = get_rls_client()
+    if not client:
+        return None, "Admin Supabase session is missing or expired."
+    try:
+        resp = (
+            client.table("feedback_submissions")
+            .select("*")
+            .order("created_at", desc=True)
+            .execute()
+        )
+        return list(getattr(resp, "data", None) or []), None
+    except Exception as exc:
+        logger.warning("Supabase feedback inbox query failed: %s", exc)
+        return None, "Could not load feedback from Supabase. Ensure migration 002_feedback_submissions.sql has been applied."
+
+
+def sb_update_feedback_submission(
+    feedback_id: int,
+    *,
+    status: str,
+    admin_notes: str | None,
+) -> tuple[bool, str | None]:
+    """Update feedback status and internal admin notes via admin RLS policy."""
+    client = get_rls_client()
+    if not client:
+        return False, "Admin Supabase session is missing or expired."
+    try:
+        resp = (
+            client.table("feedback_submissions")
+            .update(
+                {
+                    "status": status,
+                    "admin_notes": admin_notes,
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                }
+            )
+            .eq("feedback_id", feedback_id)
+            .execute()
+        )
+        rows = getattr(resp, "data", None) or []
+        if not rows:
+            return False, "Feedback submission not found or update not permitted."
+        return True, None
+    except Exception as exc:
+        logger.warning("Supabase feedback update failed for %s: %s", feedback_id, exc)
+        return False, "Could not update feedback submission in Supabase."
