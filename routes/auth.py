@@ -52,6 +52,15 @@ def _client_identifier() -> str:
     return forwarded or (request.remote_addr or "local")
 
 
+def _build_email_verification_callback_url() -> str:
+    """Build the trusted Supabase email verification callback URL from SITE_BASE_URL."""
+    base_url = (current_app.config.get("SITE_BASE_URL") or "https://collegentra.vercel.app").strip().rstrip("/")
+    if not base_url.startswith(("https://", "http://")):
+        base_url = "https://collegentra.vercel.app"
+    callback_path = url_for("auth.auth_callback", _external=False)
+    return f"{base_url}{callback_path}"
+
+
 def _sync_session_discovery_to_supabase(user) -> None:
     if not is_supabase_enabled():
         return
@@ -213,6 +222,7 @@ def register():
         phone_number = request.form.get("phone_number", "")
         education_stage = request.form.get("education_stage", "")
         role = request.form.get("role", "student")
+        role = role if role in {"student", "parent"} else "student"
 
         if confirm_password is not None and password != confirm_password:
             flash("Passwords do not match. Please enter the same password twice.", "error")
@@ -265,7 +275,7 @@ def register():
                 role=role,
                 phone_number=clean_phone_or_err,
                 education_stage=education_stage,
-                email_redirect_to=url_for("auth.auth_callback", _external=True),
+                email_redirect_to=_build_email_verification_callback_url(),
             )
             if res.get("error"):
                 flash(res["error"], "error")
@@ -335,7 +345,7 @@ def resend_verification():
     if not is_valid_email(normalize_email(email)):
         flash("Please enter a valid email address.", "error")
         return redirect(url_for("auth.login"))
-    _ok, msg = sb_resend_verification(email, email_redirect_to=url_for("auth.auth_callback", _external=True))
+    _ok, msg = sb_resend_verification(email, email_redirect_to=_build_email_verification_callback_url())
     flash(msg, "info")
     return render_template("auth/verify_pending.html", email=normalize_email(email))
 

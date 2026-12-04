@@ -573,3 +573,70 @@ def test_supabase_admin_authorization_blocks_metadata_escalation_and_profile_fai
     admin_client = app.test_client()
     assert admin_client.post("/login", data={"email": "real-admin@example.com", "password": "Password123"}).status_code == 302
     assert admin_client.get("/admin/support").status_code == 200
+
+
+def test_email_verification_callback_uses_configured_site_base_url_from_localhost(tmp_path, monkeypatch):
+    from routes import auth as auth_routes
+
+    db_path = tmp_path / "sb_redirect.db"
+    app = create_app(
+        {
+            "TESTING": True,
+            "WTF_CSRF_ENABLED": False,
+            "SUPABASE_ENABLED": True,
+            "SUPABASE_URL": "https://demo-project.supabase.co",
+            "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_demo_only",
+            "SITE_BASE_URL": "https://collegentra.vercel.app",
+            "DATABASE_PATH": db_path,
+            "SQLALCHEMY_DATABASE_URI": f"sqlite:///{db_path.as_posix()}",
+            "SYNC_REPORTS_DIR": tmp_path / "reports",
+            "DB_BACKUPS_DIR": tmp_path / "backups",
+        }
+    )
+
+    captured: dict[str, object] = {}
+
+    def fake_register(**kwargs):
+        captured["register_redirect"] = kwargs.get("email_redirect_to")
+        captured["register_role"] = kwargs.get("role")
+        return {
+            "user": SimpleNamespace(user_id="uid-1", email=kwargs["email"], role="student"),
+            "session_active": False,
+            "email_confirmation_required": True,
+            "error": None,
+        }
+
+    def fake_resend(email, email_redirect_to=None):
+        captured["resend_redirect"] = email_redirect_to
+        return True, "Verification email sent."
+
+    monkeypatch.setattr(auth_routes, "sb_register_user", fake_register)
+    monkeypatch.setattr(auth_routes, "sb_resend_verification", fake_resend)
+
+    client = app.test_client()
+
+    # Originating from localhost (127.0.0.1:5000) or spoofed Host must still use SITE_BASE_URL
+    reg = client.post(
+        "/register",
+        base_url="http://127.0.0.1:5000",
+        headers={"Host": "127.0.0.1:5000"},
+        data={
+            "full_name": "Student One",
+            "email": "student1@example.com",
+            "password": "Password123",
+            "confirm_password": "Password123",
+            "role": "admin",
+        },
+    )
+    assert reg.status_code == 200
+    assert captured["register_redirect"] == "https://collegentra.vercel.app/auth/callback"
+    assert captured["register_role"] == "student"
+
+    resend = client.post(
+        "/auth/resend-verification",
+        base_url="http://127.0.0.1:5000",
+        headers={"Host": "evil.example"},
+        data={"email": "student1@example.com"},
+    )
+    assert resend.status_code == 200
+    assert captured["resend_redirect"] == "https://collegentra.vercel.app/auth/callback"
