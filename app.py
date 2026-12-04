@@ -244,7 +244,7 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
             response.headers["Cache-Control"] = "public, max-age=0, s-maxage=30, stale-while-revalidate=60"
         elif path == "/api/cron/refresh":
             response.headers["Cache-Control"] = "private, no-store"
-        elif path in {"/robots.txt", "/sitemap.xml"}:
+        elif path in {"/robots.txt", "/sitemap.xml", "/ads.txt"}:
             response.headers["Cache-Control"] = "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400"
             response.headers["CDN-Cache-Control"] = "public, s-maxage=3600, stale-while-revalidate=86400"
             response.headers["Vercel-CDN-Cache-Control"] = "public, s-maxage=3600, stale-while-revalidate=86400"
@@ -330,6 +330,13 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
             "Disallow: /discover/results\n\n"
             f"Sitemap: {base_url}/sitemap.xml\n"
         )
+        resp = make_response(body, 200)
+        resp.headers["Content-Type"] = "text/plain; charset=utf-8"
+        return resp
+
+    @app.route("/ads.txt")
+    def ads_txt():
+        body = "google.com, pub-9972615640555476, DIRECT, f08c47fec0942fa0\n"
         resp = make_response(body, 200)
         resp.headers["Content-Type"] = "text/plain; charset=utf-8"
         return resp
