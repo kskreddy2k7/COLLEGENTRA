@@ -466,3 +466,110 @@ def test_supabase_full_auth_rls_and_my_future_flow(monkeypatch, tmp_path):
 
     # 8. Publishable key only: no service_role text anywhere in rendered HTML
     assert "service_role" not in mf_html
+
+
+def test_extract_user_fields_never_trusts_user_metadata_role():
+    from types import SimpleNamespace
+    from services.supabase_client import _extract_user_fields
+
+    sb_user_admin_meta = SimpleNamespace(
+        id="uid-1",
+        email="meta-admin@example.com",
+        user_metadata={
+            "role": "admin",
+            "full_name": "Meta Name",
+            "phone_number": "9876543210",
+        },
+        email_confirmed_at="2026-12-01T00:00:00Z",
+        created_at="2026-12-01T00:00:00Z",
+    )
+
+    # Missing profile -> must default to student (never admin or parent from user_metadata)
+    u_missing = _extract_user_fields(sb_user_admin_meta, profile_row=None)
+    assert u_missing.role == "student"
+    assert u_missing.full_name == "Meta Name"
+    assert u_missing.phone_number == "9876543210"
+
+    # user_metadata.role = "parent" with missing profile -> must STILL default to student
+    sb_user_parent_meta = SimpleNamespace(
+        id="uid-2",
+        email="meta-parent@example.com",
+        user_metadata={"role": "parent", "full_name": "Parent Meta"},
+        email_confirmed_at="2026-12-01T00:00:00Z",
+        created_at="2026-12-01T00:00:00Z",
+    )
+    assert _extract_user_fields(sb_user_parent_meta, profile_row=None).role == "student"
+
+    # Profile exists but role is missing or invalid -> defaults to student
+    assert _extract_user_fields(sb_user_admin_meta, profile_row={"full_name": "DB Name"}).role == "student"
+    assert _extract_user_fields(sb_user_admin_meta, profile_row={"role": "superadmin"}).role == "student"
+    assert _extract_user_fields(sb_user_admin_meta, profile_row={"role": ""}).role == "student"
+
+    # Trusted database roles ("student", "parent", "admin") override user_metadata cleanly
+    assert _extract_user_fields(sb_user_admin_meta, profile_row={"role": "student"}).role == "student"
+    assert _extract_user_fields(sb_user_admin_meta, profile_row={"role": "parent"}).role == "parent"
+    assert _extract_user_fields(sb_user_admin_meta, profile_row={"role": "admin"}).role == "admin"
+
+
+def test_supabase_admin_authorization_blocks_metadata_escalation_and_profile_failure(tmp_path, monkeypatch):
+    from services import supabase_client as sb_mod
+
+    backend = _FakeSupabaseBackend(require_email_confirm=False)
+    monkeypatch.setattr(sb_mod, "create_supabase_client", lambda access_token=None: _FakeSupabaseClient(backend, access_token))
+
+    db_path = tmp_path / "sb_admin_auth.db"
+    app = create_app(
+        {
+            "TESTING": True,
+            "WTF_CSRF_ENABLED": False,
+            "SUPABASE_ENABLED": True,
+            "SUPABASE_URL": "https://demo-project.supabase.co",
+            "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_demo_only",
+            "DATABASE_PATH": db_path,
+            "SQLALCHEMY_DATABASE_URI": f"sqlite:///{db_path.as_posix()}",
+            "SYNC_REPORTS_DIR": tmp_path / "reports",
+            "DB_BACKUPS_DIR": tmp_path / "backups",
+        }
+    )
+
+    # Seed verified user with malicious user_metadata.role = "admin", while DB profile is "student"
+    attacker_rec = {
+        "id": "uid-attacker",
+        "email": "attacker@example.com",
+        "password": "Password123",
+        "meta": {"role": "admin", "full_name": "Attacker"},
+        "confirmed": True,
+    }
+    backend.users_by_email["attacker@example.com"] = attacker_rec
+    backend.users_by_id["uid-attacker"] = attacker_rec
+    backend.tables["student_profiles"].append(
+        {"user_id": "uid-attacker", "full_name": "Attacker", "email": "attacker@example.com", "role": "student"}
+    )
+
+    attacker_client = app.test_client()
+    assert attacker_client.post("/login", data={"email": "attacker@example.com", "password": "Password123"}).status_code == 302
+    assert attacker_client.get("/admin/support").status_code == 403
+
+    # Even if profile lookup fails (returns None) during restore, user_metadata.role="admin" must STILL get 403
+    orig_fetch = sb_mod._fetch_or_seed_profile
+    monkeypatch.setattr(sb_mod, "_fetch_or_seed_profile", lambda client, sb_user: None)
+    assert attacker_client.get("/admin/support").status_code == 403
+
+    # Restore profile lookup and test legitimate DB admin role resolution
+    monkeypatch.setattr(sb_mod, "_fetch_or_seed_profile", orig_fetch)
+    real_admin_rec = {
+        "id": "uid-real-admin",
+        "email": "real-admin@example.com",
+        "password": "Password123",
+        "meta": {"role": "student", "full_name": "Real Admin"},
+        "confirmed": True,
+    }
+    backend.users_by_email["real-admin@example.com"] = real_admin_rec
+    backend.users_by_id["uid-real-admin"] = real_admin_rec
+    backend.tables["student_profiles"].append(
+        {"user_id": "uid-real-admin", "full_name": "Real Admin", "email": "real-admin@example.com", "role": "admin"}
+    )
+
+    admin_client = app.test_client()
+    assert admin_client.post("/login", data={"email": "real-admin@example.com", "password": "Password123"}).status_code == 302
+    assert admin_client.get("/admin/support").status_code == 200

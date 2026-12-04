@@ -95,8 +95,7 @@ def _extract_user_fields(sb_user: Any, profile_row: dict[str, Any] | None = None
     profile_name = (profile_row or {}).get("full_name") or ""
     meta_name = meta.get("full_name") or ""
     profile_role = (profile_row or {}).get("role")
-    meta_role = meta.get("role") if meta.get("role") in {"student", "parent"} else "student"
-    role = profile_role if profile_role in {"student", "parent", "admin"} else meta_role
+    role = profile_role if profile_role in {"student", "parent", "admin"} else "student"
     phone = (profile_row or {}).get("phone_number") or meta.get("phone_number")
     created_at = str(getattr(sb_user, "created_at", "") or (profile_row or {}).get("created_at") or "")
     return SupabaseUser(
