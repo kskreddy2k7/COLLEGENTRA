@@ -291,16 +291,24 @@ def test_post_use_feedback_reminder_markup_prefill_and_inbox_flow(tmp_path):
     assert 'id="feedbackReminderClose"' in home_html
     assert 'data-rating="1"' in home_html and 'data-rating="5"' in home_html
 
-    # 2. Prefill from reminder: high rating -> liked_text; low rating -> improved_text
-    prefill_high = client.get("/feedback?rating=5&quick_comment=Clear+college+cards&from=/colleges").get_data(as_text=True)
+    # 2. URL only accepts rating and validated internal 'from'; quick_comment is NEVER placed/read from URL
+    prefill_high = client.get("/feedback?rating=5&quick_comment=ShouldNotAppearInURL&from=/colleges").get_data(as_text=True)
+    assert 'id="feedbackPageForm"' in prefill_high
     assert '<option value="5" selected>' in prefill_high
-    assert "Clear college cards</textarea>" in prefill_high
+    assert "ShouldNotAppearInURL" not in prefill_high
     assert 'value="/colleges"' in prefill_high
     assert 'name="is_anonymous" value="1" checked' in prefill_high
 
-    prefill_low = client.get("/feedback?rating=2&quick_comment=Fees+filter+was+hard+to+find&from=/admissions").get_data(as_text=True)
-    assert '<option value="2" selected>' in prefill_low
-    assert "Fees filter was hard to find</textarea>" in prefill_low
+    prefill_bad_from = client.get("/feedback?rating=2&from=//evil.example").get_data(as_text=True)
+    assert '<option value="2" selected>' in prefill_bad_from
+    assert "evil.example" not in prefill_bad_from
+
+    # Verify JS bundle uses sessionStorage key and removes it immediately without putting quick_comment in URL
+    js_bundle = Path("static/js/app.min.js").read_text(encoding="utf-8")
+    assert '"quick_comment"' not in js_bundle
+    assert "'quick_comment'" not in js_bundle
+    assert "collegentra_fb_quick_comment_v1" in js_bundle
+    assert "removeItem(QUICK_COMMENT_KEY)" in js_bundle
 
     # 3. Submitting prefilled feedback triggers submitted banner (90-day cooldown) & saves to Admin Inbox
     post_res = client.post(

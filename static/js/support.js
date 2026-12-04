@@ -169,6 +169,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const SUBMIT_COOLDOWN_MS = 90 * 24 * 60 * 60 * 1000;
   const LOCAL_KEY = "collegentra_fb_reminder_v1";
   const SESSION_KEY = "collegentra_fb_session_v1";
+  const QUICK_COMMENT_KEY = "collegentra_fb_quick_comment_v1";
 
   const safeRead = (store, key) => {
     try {
@@ -202,6 +203,30 @@ document.addEventListener("DOMContentLoaded", () => {
   // Apply 90-day cooldown immediately upon successful /feedback submission
   if (document.getElementById("feedbackSubmittedBanner")) {
     setSuppression(SUBMIT_COOLDOWN_MS);
+  }
+
+  // On /feedback page, retrieve temporary quick comment from sessionStorage and remove it immediately
+  const feedbackForm = document.getElementById("feedbackPageForm");
+  if (feedbackForm) {
+    try {
+      const ssFeedback = window.sessionStorage;
+      const savedComment = ssFeedback ? ssFeedback.getItem(QUICK_COMMENT_KEY) : null;
+      if (savedComment !== null) {
+        ssFeedback.removeItem(QUICK_COMMENT_KEY);
+        const cleanComment = String(savedComment).trim().slice(0, 400);
+        if (cleanComment) {
+          const ratingSel = feedbackForm.querySelector('select[name="rating"]');
+          const ratingVal = ratingSel ? String(ratingSel.value || "") : "";
+          const targetName = ratingVal === "1" || ratingVal === "2" ? "improved_text" : "liked_text";
+          const targetField = feedbackForm.querySelector(`textarea[name="${targetName}"]`);
+          if (targetField && !targetField.value.trim()) {
+            targetField.value = cleanComment;
+          }
+        }
+      }
+    } catch (_err) {
+      // Gracefully ignore unavailable/disabled sessionStorage
+    }
   }
 
   const card = document.getElementById("feedbackReminderCard");
@@ -312,10 +337,27 @@ document.addEventListener("DOMContentLoaded", () => {
     submitBtn.addEventListener("click", () => {
       const baseUrl = card.dataset.feedbackUrl || "/feedback";
       const params = new URLSearchParams();
-      if (selectedRating) params.set("rating", selectedRating);
+      if (selectedRating && ["1", "2", "3", "4", "5"].includes(selectedRating)) {
+        params.set("rating", selectedRating);
+      }
+      const rawPath = String(card.dataset.currentPath || "/").trim();
+      const safeFrom = rawPath.startsWith("/") && !rawPath.startsWith("//") ? rawPath : "/";
+      params.set("from", safeFrom);
+
       const commentVal = commentEl ? commentEl.value.trim().slice(0, 400) : "";
-      if (commentVal) params.set("quick_comment", commentVal);
-      params.set("from", card.dataset.currentPath || "/");
+      try {
+        const ssStore = window.sessionStorage;
+        if (ssStore) {
+          if (commentVal) {
+            ssStore.setItem(QUICK_COMMENT_KEY, commentVal);
+          } else {
+            ssStore.removeItem(QUICK_COMMENT_KEY);
+          }
+        }
+      } catch (_err) {
+        // Gracefully ignore unavailable/disabled sessionStorage
+      }
+
       sessState.shownThisSession = true;
       safeWrite(ss, SESSION_KEY, sessState);
       window.location.href = `${baseUrl}?${params.toString()}`;

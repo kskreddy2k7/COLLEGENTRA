@@ -18,7 +18,7 @@
       </div>
       {% endif %}
 
-      <form method="post" action="{{ url_for('support.feedback_page') }}" class="stack-form">
+      <form method="post" action="{{ url_for('support.feedback_page') }}" id="feedbackPageForm" class="stack-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="page_context" value="{{ prefill_page_ctx or request.referrer or '/feedback' }}">
         <div class="hp-trap" aria-hidden="true">
@@ -58,7 +58,7 @@
 
         <label class="field">
           <span>What did you like?</span>
-          <textarea name="liked_text" rows="2" maxlength="1500" placeholder="Which page, explanation, or tool helped you most?">{% if prefill_comment and prefill_rating not in ['1', '2'] %}{{ prefill_comment }}{% endif %}</textarea>
+          <textarea name="liked_text" rows="2" maxlength="1500" placeholder="Which page, explanation, or tool helped you most?"></textarea>
         </label>
 
         <label class="field">
@@ -68,7 +68,7 @@
 
         <label class="field">
           <span>What would you like improved?</span>
-          <textarea name="improved_text" rows="2" maxlength="1500" placeholder="What should we simplify or clarify?">{% if prefill_comment and prefill_rating in ['1', '2'] %}{{ prefill_comment }}{% endif %}</textarea>
+          <textarea name="improved_text" rows="2" maxlength="1500" placeholder="What should we simplify or clarify?"></textarea>
         </label>
 
         <label class="field">
