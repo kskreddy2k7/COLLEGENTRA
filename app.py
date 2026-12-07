@@ -190,11 +190,37 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
         raw = str(app.config.get("GA4_MEASUREMENT_ID") or "").strip()
         return raw if re.fullmatch(r"G-[A-Za-z0-9]+", raw) else ""
 
+    def _canonical_base_url() -> str:
+        raw_base = (app.config.get("SITE_BASE_URL") or "https://collegentra.vercel.app").strip().rstrip("/")
+        if raw_base.startswith("http://collegentra.vercel.app"):
+            raw_base = "https://" + raw_base[len("http://"):]
+        if not raw_base.startswith("https://"):
+            return "https://collegentra.vercel.app"
+        return raw_base
+
+    def _is_noindex_path(path: str) -> bool:
+        clean = "/" + path.strip("/") if path.strip("/") else "/"
+        noindex_exact = {"/login", "/register", "/forgot-password", "/reset-password", "/discover/results"}
+        noindex_prefixes = ("/admin", "/my-future", "/auth")
+        return clean in noindex_exact or any(
+            clean == p or clean.startswith(p + "/") for p in noindex_prefixes
+        )
+
+    def _resolve_canonical_url(path: str) -> str:
+        clean = "/" + path.strip("/") if path.strip("/") else "/"
+        if _is_noindex_path(clean):
+            return ""
+        if clean == "/support":
+            clean = "/contact"
+        base = _canonical_base_url()
+        return f"{base}/" if clean == "/" else f"{base}{clean}"
+
     # Template helpers & filters
     @app.context_processor
     def inject_globals():
         ctx_help = resolve_contextual_help(request.endpoint, request.path)
         pending_ga = session.pop("_ga_pending_events", None) if "_ga_pending_events" in session else None
+        req_path = request.path or "/"
         return {
             "csrf_token": optional_csrf_token,
             "excluded_college_types": app.config.get("EXCLUDED_COLLEGE_TYPES", ["IIT", "NIT", "IIIT"]),
@@ -203,6 +229,8 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
             "asset_version": asset_version,
             "ga4_measurement_id": _safe_ga4_id(),
             "pending_ga_events": pending_ga,
+            "canonical_url": _resolve_canonical_url(req_path),
+            "robots_meta": "noindex, follow" if _is_noindex_path(req_path) else "",
             "contextual_help": ctx_help,
             "freshness_updated_label": _read_freshness_label(),
             "support_contact": {
@@ -269,6 +297,8 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
             response.headers["Vercel-CDN-Cache-Control"] = "public, s-maxage=300, stale-while-revalidate=600"
         else:
             response.headers.setdefault("Cache-Control", "private, no-store")
+        if _is_noindex_path(path):
+            response.headers["X-Robots-Tag"] = "noindex, follow"
         return response
 
     @app.template_filter("display_val")
@@ -314,7 +344,7 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
 
     @app.route("/robots.txt")
     def robots_txt():
-        base_url = (app.config.get("SITE_BASE_URL") or "https://collegentra.vercel.app").rstrip("/")
+        base_url = _canonical_base_url()
         body = (
             "User-agent: *\n"
             "Allow: /\n"
@@ -323,10 +353,6 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
             "Disallow: /my-future/\n"
             "Disallow: /api/\n"
             "Disallow: /auth/\n"
-            "Disallow: /login\n"
-            "Disallow: /register\n"
-            "Disallow: /forgot-password\n"
-            "Disallow: /reset-password\n"
             "Disallow: /discover/results\n\n"
             f"Sitemap: {base_url}/sitemap.xml\n"
         )
@@ -382,7 +408,7 @@ def create_app(config_overrides: dict[str, Any] | None = None) -> Flask:
             ("/admissions", "weekly", "0.8"),
             ("/scholarships", "weekly", "0.8"),
             ("/ai-guide", "weekly", "0.7"),
-            ("/support", "monthly", "0.5"),
+            ("/contact", "monthly", "0.5"),
             ("/feedback", "monthly", "0.4"),
             ("/reviews", "weekly", "0.5"),
             ("/suggestions", "monthly", "0.4"),

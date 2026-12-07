@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "components/_hero.html" import page_hero %}
 {% block title %}{{ course.course_name }} — COLLEGENTRA Learning World{% endblock %}
+{% block meta_description %}{{ course.course_name }}{% if course.degree_label %} ({{ course.degree_label }}){% endif %} — {{ (course.simple_explanation or course.concept_hook or '') | truncate(145, True, '...') }}{% endblock %}
 {% block content %}
 <section class="page-hero-illustrated"
          data-ga-course-profile
